@@ -37,7 +37,8 @@ export default function DashboardPage() {
   return (
     <div className="flex min-h-screen">
       <AdminSidebar />
-      <main className="flex-1 p-8">
+      {/* min-w-0: flex-1 の min-width 既定値 auto を解除し、PickupTimeline の overflow-x-auto を有効にして横突き抜けを防ぐ */}
+      <main className="flex-1 min-w-0 p-8">
         <h1 className="text-2xl font-black mb-6">ダッシュボード</h1>
 
         {stats ? (
