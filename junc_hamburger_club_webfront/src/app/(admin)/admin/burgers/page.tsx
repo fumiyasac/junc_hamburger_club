@@ -89,7 +89,7 @@ export default function AdminBurgersPage() {
                       <div className="flex items-center gap-3">
                         <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
                           {resolveBurgerImage(burger.id, burger.imageUrl) ? (
-                            <Image src={resolveBurgerImage(burger.id, burger.imageUrl)!} alt={burger.name} fill className="object-cover" />
+                            <Image src={resolveBurgerImage(burger.id, burger.imageUrl)!} alt={burger.name} fill sizes="40px" className="object-cover" />
                           ) : (
                             <div className="flex items-center justify-center h-full text-lg">🍔</div>
                           )}
