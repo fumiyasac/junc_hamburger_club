@@ -24,7 +24,7 @@ export default async function BurgerDetailPage({ params }: { params: Promise<{ i
       <div className="card overflow-hidden mt-4">
         <div className="relative h-72 bg-gray-100">
           {resolveBurgerImage(burger.id, burger.imageUrl) ? (
-            <Image src={resolveBurgerImage(burger.id, burger.imageUrl)!} alt={burger.name} fill className="object-cover" />
+            <Image src={resolveBurgerImage(burger.id, burger.imageUrl)!} alt={burger.name} fill sizes="(min-width: 768px) 768px, 100vw" className="object-cover" />
           ) : (
             <div className="flex items-center justify-center h-full text-7xl">🍔</div>
           )}

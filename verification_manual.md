@@ -32,7 +32,7 @@
 □ curl http://localhost:3000/health → {"status":"ok","service":"junc-user-api"}
 □ curl http://localhost:8081/health → {"status":"ok","service":"junc-admin-api"}
 □ Webフロントエンド起動済み（npm run dev）
-□ http://localhost:3001 にアクセスできることを確認
+□ http://localhost:3002 にアクセスできることを確認
 □ Flutterアプリがシミュレーター/エミュレーターで起動済み
 ```
 
@@ -411,7 +411,7 @@ curl -s http://localhost:3000/api/v1/orders \
 
 ### 一般ユーザー向けページ
 
-#### トップページ（`http://localhost:3001`）
+#### トップページ（`http://localhost:3002`）
 
 ```
 確認項目:
@@ -421,7 +421,7 @@ curl -s http://localhost:3000/api/v1/orders \
 □ フッターが表示される
 ```
 
-#### メニュー一覧（`http://localhost:3001/menu`）
+#### メニュー一覧（`http://localhost:3002/menu`）
 
 ```
 確認項目:
@@ -432,7 +432,7 @@ curl -s http://localhost:3000/api/v1/orders \
 
 ### 管理者ページ
 
-#### 管理者ログイン（`http://localhost:3001/admin/login`）
+#### 管理者ログイン（`http://localhost:3002/admin/login`）
 
 ```
 確認項目:
@@ -445,7 +445,7 @@ curl -s http://localhost:3000/api/v1/orders \
 □ 未認証で /admin/dashboard にアクセスすると /admin/login へリダイレクトされる
 ```
 
-#### 管理者ダッシュボード（`http://localhost:3001/admin/dashboard`）
+#### 管理者ダッシュボード（`http://localhost:3002/admin/dashboard`）
 
 ```
 確認項目:
@@ -454,7 +454,7 @@ curl -s http://localhost:3000/api/v1/orders \
 □ 左サイドバーにナビゲーションメニューがある
 ```
 
-#### 注文管理（`http://localhost:3001/admin/orders`）
+#### 注文管理（`http://localhost:3002/admin/orders`）
 
 ```
 確認項目:
@@ -846,16 +846,16 @@ flutter install -d booted
 
 | # | URL | 確認内容 | 結果 |
 |---|---|---|---|
-| 1 | `http://localhost:3001` | トップページが表示される | □ |
-| 2 | `http://localhost:3001/menu` | メニュー一覧が表示される（20件） | □ |
-| 3 | `http://localhost:3001/menu/1` | バーガー詳細が表示される | □ |
-| 4 | `http://localhost:3001/auth` | ログイン・登録画面が表示される | □ |
-| 5 | `http://localhost:3001/admin/login` | 管理者ログイン画面が表示される | □ |
+| 1 | `http://localhost:3002` | トップページが表示される | □ |
+| 2 | `http://localhost:3002/menu` | メニュー一覧が表示される（20件） | □ |
+| 3 | `http://localhost:3002/menu/1` | バーガー詳細が表示される | □ |
+| 4 | `http://localhost:3002/auth` | ログイン・登録画面が表示される | □ |
+| 5 | `http://localhost:3002/admin/login` | 管理者ログイン画面が表示される | □ |
 | 6 | 管理者ログイン | `admin@junc.com` でログインできる | □ |
-| 7 | `http://localhost:3001/admin/dashboard` | ダッシュボードが表示される | □ |
-| 8 | `http://localhost:3001/admin/orders` | 注文管理画面が表示される | □ |
-| 9 | `http://localhost:3001/admin/burgers` | バーガー管理画面が表示される | □ |
-| 10 | `http://localhost:3001/admin/users` | ユーザー管理画面が表示される | □ |
+| 7 | `http://localhost:3002/admin/dashboard` | ダッシュボードが表示される | □ |
+| 8 | `http://localhost:3002/admin/orders` | 注文管理画面が表示される | □ |
+| 9 | `http://localhost:3002/admin/burgers` | バーガー管理画面が表示される | □ |
+| 10 | `http://localhost:3002/admin/users` | ユーザー管理画面が表示される | □ |
 | 11 | 未認証でのアクセス | `/admin/dashboard` → `/admin/login` にリダイレクトされる | □ |
 
 ---

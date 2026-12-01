@@ -319,9 +319,9 @@ npm run dev
 
 **期待する出力:**
 ```
-   ▲ Next.js 15.x.x
-   - Local:        http://localhost:3001
-   - Network:      http://192.168.x.x:3001
+   ▲ Next.js 16.x.x
+   - Local:        http://localhost:3002
+   - Network:      http://192.168.x.x:3002
 
  ✓ Starting...
  ✓ Ready in x.xs
@@ -331,10 +331,10 @@ npm run dev
 
 | URL | 説明 |
 |---|---|
-| `http://localhost:3001` | 一般ユーザー向けトップページ |
-| `http://localhost:3001/menu` | バーガーメニュー一覧 |
-| `http://localhost:3001/admin/login` | 管理者ログイン画面 |
-| `http://localhost:3001/admin/dashboard` | 管理者ダッシュボード |
+| `http://localhost:3002` | 一般ユーザー向けトップページ |
+| `http://localhost:3002/menu` | バーガーメニュー一覧 |
+| `http://localhost:3002/admin/login` | 管理者ログイン画面 |
+| `http://localhost:3002/admin/dashboard` | 管理者ダッシュボード |
 
 **管理者ログイン情報:**
 - メール: `admin@junc.com`
@@ -630,14 +630,14 @@ rm -rf node_modules package-lock.json
 npm install
 ```
 
-#### `port 3001 already in use`
+#### `port 3002 already in use`
 
 ```bash
-lsof -i :3001       # 使用中のプロセスを確認
+lsof -i :3002       # 使用中のプロセスを確認
 kill -9 <PID>       # プロセスを終了
 
-# または別のポートで起動
-PORT=3002 npm run dev
+# または別のポートで起動 (package.json の `next dev -p 3002` を一時的に上書き)
+npx next dev -p 3003
 ```
 
 ---
@@ -683,7 +683,7 @@ adb reverse tcp:8081 tcp:8080
 □   → curl http://localhost:3000/health で {"status":"ok","service":"junc-user-api"} を確認
 □   → curl http://localhost:8081/health で {"status":"ok","service":"junc-admin-api"} を確認
 □ Webフロント: cd junc_hamburger_club_webfront && npm install && npm run dev
-□   → http://localhost:3001 でトップページを確認
+□   → http://localhost:3002 でトップページを確認
 □ Flutter: cd junc_hamburger_club_mobile && flutter pub get && flutter run
 □   → シミュレーター/エミュレーターでアプリが起動するのを確認
 □   → Android の場合: baseUrl を http://10.0.2.2:3000 に変更（または adb reverse）

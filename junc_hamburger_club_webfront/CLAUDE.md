@@ -1,6 +1,12 @@
 # CLAUDE.md — Web フロントエンド (Next.js)
 
-Next.js 15 (App Router) + TypeScript + Tailwind 3。詳細は [`../README.md`](../README.md) §7 を参照。
+Next.js 16 (App Router) + React 19.2 + TypeScript + Tailwind 3。詳細は [`../README.md`](../README.md) §7 を参照。
+
+- 本ディレクトリでは AI エージェント向け規約として **本 `CLAUDE.md` が優先**。`AGENTS.md` は Next.js 16 が `next dev` 実行時に自動生成・再追記するもので (`node_modules/next/dist/server/lib/generate-agent-files.js`)、Next.js ランタイム仕様の参照用。手で編集しても dev 起動で上書きされるため、コミットだけして放置する運用。
+
+- Lint は Next.js 16 で `next lint` が廃止され、ESLint 9 **flat config** (`eslint.config.mjs`) + `eslint src` 直接実行。
+- ルートガードを入れる場合 `middleware.ts` ではなく **`proxy.ts`** (Next.js 16 でリネーム、Node ランタイム専用)。設計メモは [`../docs/webfront_route_guard.md`](../docs/webfront_route_guard.md)
+- React 19.2 で `react-hooks/set-state-in-effect` と `react-hooks/purity` が追加された。現状は `useAuth` / `useAdminAuth` の localStorage hydration と `admin/orders` の `Date.now()` で warn が出るが、認証改修で解消する想定で warn に留めている (`eslint.config.mjs` 参照)
 
 ## ルートグループ
 
@@ -52,7 +58,7 @@ npm run dev          # http://localhost:3002
 npm run build
 npm run start
 npx tsc --noEmit     # 型チェックのみ
-npm run lint         # next lint --dir src
+npm run lint         # eslint src (Next.js 16 で next lint は廃止)
 npm test             # Vitest (ユニット)
 npm run e2e          # Playwright (バックエンド起動済み前提)
 ```
@@ -67,7 +73,7 @@ npm run e2e          # Playwright (バックエンド起動済み前提)
 - 配置: `src/**/__tests__/*.test.ts(x)`
 - 設定: `vitest.config.ts` + `src/test/setup.ts` (jsdom, @testing-library)
 - 実行: `npm test` (watch なら `npm run test:watch`)
-- フレームワーク選定理由: Next.js 15 公式推奨、Vite ベースで高速、Jest 互換 API
+- フレームワーク選定理由: Next.js 公式推奨、Vite ベースで高速、Jest 互換 API
 
 ### E2E テスト (Playwright)
 

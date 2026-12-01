@@ -39,7 +39,7 @@ jobs:
       - name: npm ci
         run: npm ci
 
-      - name: Lint (next lint --dir src)
+      - name: Lint (eslint src)
         run: npm run lint
 
       - name: Type check (tsc --noEmit)

@@ -12,7 +12,7 @@ AI コーディングエージェント向けのプロジェクトコンテキ�
 | `junc_hamburger_club_backend/user-api/` | TypeScript + Express | 3100 → 3000 |
 | `junc_hamburger_club_backend/admin-api/` | Go + Gin | 8081 → 8080 |
 | `junc_hamburger_club_backend/` (MySQL 8.0) | 両 API が共有する唯一の DB | 3307 → 3306 |
-| `junc_hamburger_club_webfront/` | Next.js 15 (App Router) + Tailwind 3 | 3002 |
+| `junc_hamburger_club_webfront/` | Next.js 16 (App Router) + React 19.2 + Tailwind 3 | 3002 |
 
 **最重要の関係**: `user-api` (TS) と `admin-api` (Go) は **同じ MySQL / 同じスキーマを共有** している。スキーマ変更は必ず `junc_hamburger_club_backend/init-db/01_schema.sql` 経由で行い、両 API のモデル定義もセットで更新すること。
 
@@ -37,6 +37,7 @@ AI コーディングエージェント向けのプロジェクトコンテキ�
 - [`architecture_guideline.md`](architecture_guideline.md) — アーキ全体図 / MVVM / Riverpod / DB ER 図
 - [`procedure_manual.md`](procedure_manual.md) — 環境構築手順書
 - [`verification_manual.md`](verification_manual.md) — 検証手順書
+- [`docs/webfront_route_guard.md`](docs/webfront_route_guard.md) — webfront 管理画面 `proxy.ts` ガード設計メモ (次タスクで実装予定)
 
 ## 推奨ワークフロー (Skills + Subagents)
 
@@ -114,6 +115,5 @@ PR の完了条件や実装直後の回帰確認では `scripts/smoke.sh` を回
 
 以下は既存ドキュメントの記述とリポジトリ現状の差分。作業時は **実コード側を正** とし、推測で埋めないこと。
 
-1. **Next.js ポート**: `architecture_guideline.md` §1 の図は `Port 3001` だが、実際は **3002** (`webfront/package.json` の `next dev -p 3002`, README §7 とも)
-2. **`guidance.md`**: `architecture_guideline.md` §9 のファイルマップに記載があるが、現在リポジトリに存在しない
-3. **Flutter のデータソース**: `pubspec.yaml` に Dio があり README §3 でも Dio 使用を謳うが、`mobile/lib/data/repositories/*.dart` の現行実装は `mock_data.dart` を返す構成で、user-api への実 HTTP 通信は未配線 (モック駆動)。実 API 配線は `flutter-api-integration` Skill に設計がまとめてあり、順次差し替え予定 (抽象 + Api 実装 + Mock 実装の 3 層化)
+1. **`guidance.md`**: `architecture_guideline.md` §9 のファイルマップに記載があるが、現在リポジトリに存在しない
+2. **Flutter のデータソース**: `pubspec.yaml` に Dio があり README §3 でも Dio 使用を謳うが、`mobile/lib/data/repositories/*.dart` の現行実装は `mock_data.dart` を返す構成で、user-api への実 HTTP 通信は未配線 (モック駆動)。実 API 配線は `flutter-api-integration` Skill に設計がまとめてあり、順次差し替え予定 (抽象 + Api 実装 + Mock 実装の 3 層化)

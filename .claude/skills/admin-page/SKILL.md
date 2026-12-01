@@ -7,7 +7,7 @@ description: Next.js 管理画面 (junc_hamburger_club_webfront/src/app/(admin)/
 
 管理画面は `src/app/(admin)/admin/<topic>/page.tsx` の形式で配置される。全ページ `'use client'` で、認証・API 呼び出し・レイアウトに定型パターンがある。
 
-前提は [`junc_hamburger_club_webfront/CLAUDE.md`](../../../junc_hamburger_club_webfront/CLAUDE.md) 参照。
+前提: Next.js 16 (`middleware.ts` ではなく **`proxy.ts`**、`next lint` 廃止で `eslint src` 直接実行、React 19.2)。詳細は [`junc_hamburger_club_webfront/CLAUDE.md`](../../../junc_hamburger_club_webfront/CLAUDE.md)、管理画面のサーバー側ガード設計は [`docs/webfront_route_guard.md`](../../../docs/webfront_route_guard.md) 参照。
 
 ## 既存ルート
 

@@ -59,6 +59,7 @@ function MenuCard({ burger }: { burger: Burger }) {
             src={resolveBurgerImage(burger.id, burger.imageUrl)!}
             alt={burger.name}
             fill
+            sizes="(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw"
             className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
