@@ -149,10 +149,12 @@ junc_hamburger_club/
 
 | 項目 | 技術 |
 |---|---|
-| フレームワーク | Next.js 15 (App Router) |
+| フレームワーク | Next.js 16 (App Router) |
 | 言語 | TypeScript |
+| UI ライブラリ | React 19.2 |
 | スタイリング | Tailwind CSS 3 |
 | レンダリング | RSC (公開サイト) + Client Components (管理画面) |
+| Lint | ESLint 9 flat config (`eslint.config.mjs`、Next.js 16 で `next lint` 廃止) |
 
 ---
 

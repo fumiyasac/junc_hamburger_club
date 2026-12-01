@@ -39,6 +39,28 @@ updates:
     labels:
       - dependencies
       - webfront
+    # Next.js + eslint-config-next はバージョン整合が強制される (major を揃えて bump する必要がある)
+    # ので patch/minor は 1 本の PR にまとめる。major は手動確認したいので groups に含めない。
+    groups:
+      nextjs-patch:
+        applies-to: version-updates
+        patterns:
+          - "next"
+          - "eslint-config-next"
+          - "@next/*"
+        update-types:
+          - "patch"
+          - "minor"
+      react-patch:
+        applies-to: version-updates
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+        update-types:
+          - "patch"
+          - "minor"
 
   # GitHub Actions (ワークフロー内の uses: バージョン)
   - package-ecosystem: github-actions

@@ -39,7 +39,7 @@ graph TB
     end
 
     subgraph Web["🌐 Webフロントエンド"]
-        NX["Next.js 15<br/>Port 3001"]
+        NX["Next.js 16<br/>Port 3002"]
     end
 
     APP -- "REST /api/v1/" --> UA
@@ -55,7 +55,7 @@ graph TB
 | **user-api** | TypeScript + Express.js | モバイル・Webからのユーザー向けリクエストを処理 |
 | **admin-api** | Go + Gin | 管理者向けAPI（メニュー管理・売上確認）|
 | **MySQL 8.0** | Docker コンテナ | すべてのデータを保存するデータベース |
-| **Next.js 15** | React + Tailwind CSS | ブラウザ版ユーザーUI・管理画面 |
+| **Next.js 16** | React 19.2 + Tailwind CSS | ブラウザ版ユーザーUI・管理画面 |
 
 ---
 
@@ -414,7 +414,7 @@ graph TB
 
 ### App Routerとは？
 
-Next.js 15 の **App Router** は、ファイルの場所がそのままURLになる仕組みです。
+Next.js 16 の **App Router** は、ファイルの場所がそのままURLになる仕組みです。
 
 ```
 junc_hamburger_club_webfront/
@@ -727,5 +727,5 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
 | **Backend** | Go + Gin | 高性能管理者API（/api/v1/admin/） |
 | **Backend** | MySQL 8.0 | リレーショナルデータベース |
 | **Backend** | Docker Compose | マルチコンテナ管理 |
-| **Web** | Next.js 15 App Router | SSR/RSC + 管理画面 |
+| **Web** | Next.js 16 App Router | SSR/RSC + 管理画面 |
 | **Web** | Tailwind CSS | ユーティリティファーストCSS |
