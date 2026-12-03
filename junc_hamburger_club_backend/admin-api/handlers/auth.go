@@ -14,9 +14,14 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// 管理者トークンの有効期限。
+// 1 シフトの長さに相当し、切れたら再ログイン。
+// (refresh token の導入は今回スコープ外)
+const adminTokenTTL = 8 * time.Hour
+
 type AuthHandler struct {
-	DB        *sql.DB
-	JWTSecret string
+	DB             *sql.DB
+	AdminJWTSecret string
 }
 
 func (h *AuthHandler) Login(c *gin.Context) {
@@ -40,17 +45,21 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
+	now := time.Now()
 	claims := middleware.AdminClaims{
 		AdminID: 1,
 		Email:   req.Email,
+		Role:    middleware.AdminRole,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Audience:  jwt.ClaimStrings{middleware.AdminAudience},
+			Issuer:    middleware.AdminIssuer,
+			ExpiresAt: jwt.NewNumericDate(now.Add(adminTokenTTL)),
+			IssuedAt:  jwt.NewNumericDate(now),
 		},
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	tokenStr, err := token.SignedString([]byte(h.JWTSecret))
+	tokenStr, err := token.SignedString([]byte(h.AdminJWTSecret))
 	if err != nil {
 		apierr.Internal(c, "トークンの生成に失敗しました")
 		return

@@ -70,9 +70,11 @@ jobs:
         working-directory: junc_hamburger_club_backend
         run: |
           cp .env.example .env
-          # JWT_SECRET は 32 文字以上必須 (#66)
+          # JWT_SECRET (user-api) / ADMIN_JWT_SECRET (admin-api) はどちらも 32 文字以上必須。
+          # 別々の秘密鍵を生成する (トークン分離のため、両者を同一値にしない)。
           echo "" >> .env
           echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
+          echo "ADMIN_JWT_SECRET=$(openssl rand -base64 48)" >> .env
 
       - name: Start backend (docker compose)
         working-directory: junc_hamburger_club_backend
