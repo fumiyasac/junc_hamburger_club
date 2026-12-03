@@ -21,7 +21,7 @@ func Setup(db *sql.DB, cfg *config.Config) *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "junc-admin-api"})
 	})
 
-	authH := &handlers.AuthHandler{DB: db, JWTSecret: cfg.JWTSecret}
+	authH := &handlers.AuthHandler{DB: db, AdminJWTSecret: cfg.AdminJWTSecret}
 	burgerH := &handlers.BurgerHandler{DB: db}
 	orderH := &handlers.OrderHandler{DB: db}
 	userH := &handlers.UserHandler{DB: db}
@@ -35,7 +35,7 @@ func Setup(db *sql.DB, cfg *config.Config) *gin.Engine {
 	api.POST("/login", authH.Login)
 
 	protected := api.Group("")
-	protected.Use(middleware.AdminAuth(cfg.JWTSecret))
+	protected.Use(middleware.AdminAuth(cfg.AdminJWTSecret))
 	{
 		protected.GET("/dashboard", dashH.GetStats)
 

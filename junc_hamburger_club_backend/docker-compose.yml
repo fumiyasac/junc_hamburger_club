@@ -62,7 +62,10 @@ services:
       DB_NAME: ${MYSQL_DATABASE:-junc_hamburger}
       DB_USER: ${MYSQL_USER:-junc_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:-junc_password}
-      JWT_SECRET: ${JWT_SECRET:-supersecretjwtsecret}
+      # admin 用トークンは user-api の JWT_SECRET と別の秘密鍵で署名・検証する
+      # (user access token で admin API が通る問題の防止)。
+      # 32 文字以上必須、未設定だと admin-api が起動時に Fatal する。
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET}
       # 管理画面ログインに使う資格情報。.env に定義し、未設定だとログイン不可
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}

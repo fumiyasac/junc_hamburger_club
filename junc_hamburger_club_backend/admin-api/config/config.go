@@ -13,34 +13,36 @@ import (
 const minJWTSecretLen = 32
 
 type Config struct {
-	DBHost     string
-	DBPort     string
-	DBName     string
-	DBUser     string
-	DBPassword string
-	JWTSecret  string
-	GinMode    string
+	DBHost         string
+	DBPort         string
+	DBName         string
+	DBUser         string
+	DBPassword     string
+	AdminJWTSecret string
+	GinMode        string
 }
 
 func Load() *Config {
-	secret := os.Getenv("JWT_SECRET")
+	// 管理者トークンは user-api の JWT_SECRET と分離する (一般ユーザー token で
+	// admin API が通る問題の防止)。
+	secret := os.Getenv("ADMIN_JWT_SECRET")
 	if secret == "" {
-		log.Fatal("[config] JWT_SECRET is required")
+		log.Fatal("[config] ADMIN_JWT_SECRET is required")
 	}
 	if len(secret) < minJWTSecretLen {
-		log.Fatalf("[config] JWT_SECRET must be at least %d chars (got %d)", minJWTSecretLen, len(secret))
+		log.Fatalf("[config] ADMIN_JWT_SECRET must be at least %d chars (got %d)", minJWTSecretLen, len(secret))
 	}
 	if secret == "secret" || secret == "change_me" {
-		log.Fatal("[config] JWT_SECRET must not be a placeholder value")
+		log.Fatal("[config] ADMIN_JWT_SECRET must not be a placeholder value")
 	}
 	return &Config{
-		DBHost:     getEnv("DB_HOST", "localhost"),
-		DBPort:     getEnv("DB_PORT", "3306"),
-		DBName:     getEnv("DB_NAME", "junc_hamburger"),
-		DBUser:     getEnv("DB_USER", "junc_user"),
-		DBPassword: getEnv("DB_PASSWORD", "junc_password"),
-		JWTSecret:  secret,
-		GinMode:    getEnv("GIN_MODE", "debug"),
+		DBHost:         getEnv("DB_HOST", "localhost"),
+		DBPort:         getEnv("DB_PORT", "3306"),
+		DBName:         getEnv("DB_NAME", "junc_hamburger"),
+		DBUser:         getEnv("DB_USER", "junc_user"),
+		DBPassword:     getEnv("DB_PASSWORD", "junc_password"),
+		AdminJWTSecret: secret,
+		GinMode:        getEnv("GIN_MODE", "debug"),
 	}
 }
 

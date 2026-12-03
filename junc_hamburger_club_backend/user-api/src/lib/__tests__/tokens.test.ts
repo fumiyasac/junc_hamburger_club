@@ -2,7 +2,15 @@
 // (DB を使う rotation の統合テストは jest-integration or curl E2E でカバー)
 process.env.JWT_SECRET = 'test_secret_at_least_32_chars_long_xxxx';
 
-import { signAccessToken, verifyAccessToken, generateRefreshToken, hashToken } from '../tokens';
+import jwt from 'jsonwebtoken';
+import {
+  signAccessToken,
+  verifyAccessToken,
+  generateRefreshToken,
+  hashToken,
+  USER_AUDIENCE,
+  USER_ISSUER,
+} from '../tokens';
 
 describe('access token', () => {
   test('sign/verify round trip', () => {
@@ -16,6 +24,43 @@ describe('access token', () => {
     const token = signAccessToken({ userId: 1, email: 'a@b.com', sid: 'abc' });
     const tampered = token.slice(0, -4) + 'xxxx';
     expect(() => verifyAccessToken(tampered)).toThrow();
+  });
+  test('issued token carries aud / iss / alg HS256', () => {
+    const token = signAccessToken({ userId: 1, email: 'a@b.com', sid: 'abc' });
+    const decoded = jwt.decode(token, { complete: true }) as jwt.Jwt | null;
+    expect(decoded).not.toBeNull();
+    expect(decoded!.header.alg).toBe('HS256');
+    expect(decoded!.payload).toMatchObject({
+      aud: USER_AUDIENCE,
+      iss: USER_ISSUER,
+    });
+  });
+  test('verify rejects token with mismatched audience (admin-api aud)', () => {
+    // 同じ秘密鍵で署名しても aud が異なるトークンは拒否される。
+    // (user-api の JWT_SECRET が admin-api のそれと一致しても、
+    //  admin 側は "junc-admin-api" aud を要求するので侵入経路にはならない)
+    const foreign = jwt.sign({ userId: 9 }, process.env.JWT_SECRET!, {
+      algorithm: 'HS256',
+      audience: 'junc-admin-api',
+      issuer: 'junc-admin-api',
+      expiresIn: 60,
+    });
+    expect(() => verifyAccessToken(foreign)).toThrow();
+  });
+  test('verify rejects token with alg:none', () => {
+    const unsigned = jwt.sign(
+      { userId: 1, email: 'a@b.com', sid: 'abc', aud: USER_AUDIENCE, iss: USER_ISSUER },
+      '',
+      { algorithm: 'none' as unknown as jwt.Algorithm },
+    );
+    expect(() => verifyAccessToken(unsigned)).toThrow();
+  });
+  test('verify rejects legacy token without aud / iss', () => {
+    const legacy = jwt.sign({ userId: 1, email: 'a@b.com', sid: 'abc' }, process.env.JWT_SECRET!, {
+      algorithm: 'HS256',
+      expiresIn: 60,
+    });
+    expect(() => verifyAccessToken(legacy)).toThrow();
   });
 });
 

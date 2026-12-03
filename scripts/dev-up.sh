@@ -16,7 +16,8 @@ cd "$BACKEND_DIR"
 if [[ ! -f .env ]]; then
   echo "[dev-up] .env が見つかりません。.env.example からコピーします。"
   cp .env.example .env
-  echo "[dev-up] JWT_SECRET を 32 文字以上に差し替えてください。生成例: openssl rand -base64 48"
+  echo "[dev-up] JWT_SECRET と ADMIN_JWT_SECRET を 32 文字以上に差し替えてください。生成例: openssl rand -base64 48"
+  echo "[dev-up] (両者は**別の値**にする — トークン分離のため)"
 fi
 
 echo "[dev-up] docker compose up -d --build"
