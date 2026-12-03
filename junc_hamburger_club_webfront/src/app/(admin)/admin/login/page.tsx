@@ -1,29 +1,55 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { adminAuthApi } from '@/lib/api'
-import { useAdminAuth } from '@/hooks/useAdminAuth'
+import { Suspense, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { adminAuthApi, ApiError } from '@/lib/api'
+
+// `next` の安全チェック: /admin/ で始まる相対パスのみ許可。
+// proxy.ts 側と同じ基準。ログイン後の遷移先をここでも検証して多層防御。
+function safeNext(raw: string | null, fallback: string): string {
+  if (!raw) return fallback
+  if (!raw.startsWith('/admin/')) return fallback
+  if (raw.startsWith('//')) return fallback
+  if (/[\r\n]/.test(raw)) return fallback
+  return raw
+}
 
 export default function AdminLoginPage() {
+  // Next.js 16 では useSearchParams を使うとそのコンポーネントが Suspense 境界を
+  // 要求する。login は interactive なので Suspense で包むのみで OK。
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-900" />}>
+      <LoginForm />
+    </Suspense>
+  )
+}
+
+function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { setLoggedIn } = useAdminAuth()
-  const router = useRouter()
+  const searchParams = useSearchParams()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      const result = await adminAuthApi.login(email, password)
-      setLoggedIn(result.token)
-      router.push('/admin/dashboard')
+      await adminAuthApi.login(email, password)
+      const next = safeNext(searchParams.get('next'), '/admin/dashboard')
+      // Cookie が反映された状態で遷移するため push ではなく hard navigation。
+      // proxy.ts が Cookie を見るタイミングを確実にするのと、/api/admin/me を
+      // 初期ロードさせるのが目的。
+      window.location.assign(next)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ログインに失敗しました')
-    } finally {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'ログインに失敗しました'
+      setError(msg)
       setLoading(false)
     }
   }

@@ -1,9 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import AdminSidebar from '@/components/admin/AdminSidebar'
-import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { adminOptionsApi } from '@/lib/api'
 import type { OptionGroup } from '@/lib/types'
 import { formatPrice } from '@/lib/utils'
@@ -32,34 +30,30 @@ const emptyOption = (groupId: string): OptionForm => ({
 })
 
 export default function AdminOptionsPage() {
-  const { token, isLoading, isAuthenticated } = useAdminAuth()
-  const router = useRouter()
   const [groups, setGroups] = useState<OptionGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [groupForm, setGroupForm] = useState<GroupForm | null>(null)
   const [optionForm, setOptionForm] = useState<OptionForm | null>(null)
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.replace('/admin/login')
-  }, [isLoading, isAuthenticated, router])
-
   const fetchGroups = useCallback(async () => {
-    if (!token) return
-    setLoading(true)
     try {
-      const result = await adminOptionsApi.listGroups(token)
+      const result = await adminOptionsApi.listGroups()
       setGroups(result)
     } catch (err) {
       console.error(err)
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [])
 
-  useEffect(() => { fetchGroups() }, [fetchGroups])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => { if (!cancelled) await fetchGroups() })()
+    return () => { cancelled = true }
+  }, [fetchGroups])
 
   async function saveGroup() {
-    if (!token || !groupForm) return
+    if (!groupForm) return
     if (groupForm.minSelect > groupForm.maxSelect) {
       alert('最小選択数は最大選択数以下にしてください')
       return
@@ -72,8 +66,8 @@ export default function AdminOptionsPage() {
       displayOrder: groupForm.displayOrder,
     }
     try {
-      if (groupForm.id) await adminOptionsApi.updateGroup(token, groupForm.id, payload)
-      else await adminOptionsApi.createGroup(token, payload)
+      if (groupForm.id) await adminOptionsApi.updateGroup(groupForm.id, payload)
+      else await adminOptionsApi.createGroup(payload)
       setGroupForm(null)
       await fetchGroups()
     } catch (err) {
@@ -82,7 +76,7 @@ export default function AdminOptionsPage() {
   }
 
   async function saveOption() {
-    if (!token || !optionForm) return
+    if (!optionForm) return
     if (optionForm.priceDelta < 0) {
       alert('価格差分は 0 以上にしてください')
       return
@@ -95,8 +89,8 @@ export default function AdminOptionsPage() {
       displayOrder: optionForm.displayOrder,
     }
     try {
-      if (optionForm.id) await adminOptionsApi.updateOption(token, optionForm.id, payload)
-      else await adminOptionsApi.createOption(token, payload)
+      if (optionForm.id) await adminOptionsApi.updateOption(optionForm.id, payload)
+      else await adminOptionsApi.createOption(payload)
       setOptionForm(null)
       await fetchGroups()
     } catch (err) {
@@ -105,16 +99,13 @@ export default function AdminOptionsPage() {
   }
 
   async function toggleOption(id: string) {
-    if (!token) return
     try {
-      await adminOptionsApi.toggleAvailability(token, id)
+      await adminOptionsApi.toggleAvailability(id)
       await fetchGroups()
     } catch (err) {
       console.error(err)
     }
   }
-
-  if (isLoading) return null
 
   return (
     <div className="flex min-h-screen">

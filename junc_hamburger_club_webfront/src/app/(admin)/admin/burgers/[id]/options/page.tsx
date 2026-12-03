@@ -1,18 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import AdminSidebar from '@/components/admin/AdminSidebar'
-import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { adminBurgerApi, adminOptionsApi } from '@/lib/api'
 import type { Burger, OptionGroup } from '@/lib/types'
 
 export default function AdminBurgerOptionsPage() {
   const params = useParams<{ id: string }>()
   const burgerId = params.id
-  const router = useRouter()
-  const { token, isLoading, isAuthenticated } = useAdminAuth()
 
   const [burger, setBurger] = useState<Burger | null>(null)
   const [groups, setGroups] = useState<OptionGroup[]>([])
@@ -20,18 +17,12 @@ export default function AdminBurgerOptionsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.replace('/admin/login')
-  }, [isLoading, isAuthenticated, router])
-
   const fetchAll = useCallback(async () => {
-    if (!token) return
-    setLoading(true)
     try {
       const [b, gs, link] = await Promise.all([
-        adminBurgerApi.get(token, burgerId),
-        adminOptionsApi.listGroups(token),
-        adminOptionsApi.listBurgerGroups(token, burgerId),
+        adminBurgerApi.get(burgerId),
+        adminOptionsApi.listGroups(),
+        adminOptionsApi.listBurgerGroups(burgerId),
       ])
       setBurger(b)
       setGroups(gs)
@@ -41,9 +32,13 @@ export default function AdminBurgerOptionsPage() {
     } finally {
       setLoading(false)
     }
-  }, [token, burgerId])
+  }, [burgerId])
 
-  useEffect(() => { fetchAll() }, [fetchAll])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => { if (!cancelled) await fetchAll() })()
+    return () => { cancelled = true }
+  }, [fetchAll])
 
   function toggle(id: string) {
     const next = new Set(selected)
@@ -53,10 +48,9 @@ export default function AdminBurgerOptionsPage() {
   }
 
   async function save() {
-    if (!token) return
     setSaving(true)
     try {
-      await adminOptionsApi.setBurgerGroups(token, burgerId, Array.from(selected))
+      await adminOptionsApi.setBurgerGroups(burgerId, Array.from(selected))
       alert('保存しました')
     } catch (err) {
       alert(String(err))
@@ -64,8 +58,6 @@ export default function AdminBurgerOptionsPage() {
       setSaving(false)
     }
   }
-
-  if (isLoading) return null
 
   return (
     <div className="flex min-h-screen">

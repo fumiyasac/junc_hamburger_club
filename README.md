@@ -374,9 +374,20 @@ cp .env.local.example .env.local
 `.env.local` の内容:
 
 ```dotenv
+# 公開 (ブラウザから直接呼ぶ)
 NEXT_PUBLIC_USER_API_URL=http://localhost:3100/api/v1
-NEXT_PUBLIC_ADMIN_API_URL=http://localhost:8081/api/v1/admin
+
+# サーバー専用 (Route Handler / proxy.ts でのみ使う)
+ADMIN_API_INTERNAL_URL=http://localhost:8081/api/v1/admin
+# admin-api の ADMIN_JWT_SECRET と同一値 (管理画面サーバー側ガードで JWT 検証に使用)
+ADMIN_JWT_SECRET=your_admin_jwt_secret_here_change_in_production
+# CSRF 対策: /api/admin/** の書き込みで Origin が完全一致でないと拒否
+APP_ORIGIN=http://localhost:3002
 ```
+
+> 管理画面の認証はサーバー側 (proxy.ts + BFF + HttpOnly Cookie) に移行済み。
+> ブラウザから admin-api を直接叩かないため `NEXT_PUBLIC_ADMIN_API_URL` は廃止。
+> 設計詳細は [`docs/webfront_route_guard.md`](docs/webfront_route_guard.md)。
 
 ### 7-3. 開発サーバー起動
 

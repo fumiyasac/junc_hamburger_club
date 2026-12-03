@@ -1,8 +1,6 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { adminPickupApi } from '@/lib/api'
 import { PickupSettings } from '@/lib/types'
 import AdminSidebar from '@/components/admin/AdminSidebar'
@@ -10,34 +8,41 @@ import AdminSidebar from '@/components/admin/AdminSidebar'
 const WEEKDAY_LABELS = ['日', '月', '火', '水', '木', '金', '土']
 
 export default function AdminPickupSettingsPage() {
-  const { token, isLoading, isAuthenticated } = useAdminAuth()
   const [settings, setSettings] = useState<PickupSettings | null>(null)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
-  const router = useRouter()
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.replace('/admin/login')
-  }, [isLoading, isAuthenticated, router])
 
   const load = useCallback(async () => {
-    if (!token) return
     try {
-      const s = await adminPickupApi.getSettings(token)
+      const s = await adminPickupApi.getSettings()
       setSettings(s)
     } catch (err) {
       console.error(err)
     }
-  }, [token])
+  }, [])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    // 初回フェッチ: useEffect 内で async IIFE を使うことで
+    //   `useEffect(() => { load() }, [load])` が react-hooks/set-state-in-effect に
+    //   誤検知される問題 (await 以降の setState なのでカスケードではない) を避ける。
+    let cancelled = false
+    void (async () => {
+      try {
+        const s = await adminPickupApi.getSettings()
+        if (!cancelled) setSettings(s)
+      } catch (err) {
+        console.error(err)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   async function save() {
-    if (!token || !settings) return
+    if (!settings) return
     setSaving(true)
     setMessage(null)
     try {
-      await adminPickupApi.updateSettings(token, {
+      await adminPickupApi.updateSettings({
         slotIntervalMin: settings.slotIntervalMin,
         slotCapacity: settings.slotCapacity,
         leadTimeMin: settings.leadTimeMin,
@@ -63,8 +68,6 @@ export default function AdminPickupSettingsPage() {
     const sorted = Array.from(current).map(Number).sort((a, b) => a - b).join(',')
     setSettings({ ...settings, closedWeekdays: sorted })
   }
-
-  if (isLoading) return null
 
   return (
     <div className="flex min-h-screen">

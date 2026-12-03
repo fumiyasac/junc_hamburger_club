@@ -1,38 +1,39 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { adminDashboardApi, adminPickupApi } from '@/lib/api'
 import { DashboardStats, AdminPickupSlotList } from '@/lib/types'
 import { formatPrice, formatPickupTime, toJstDateKey } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 
+// 未ログインは proxy.ts が /admin/login へ弾くため、
+// ページコンポーネント側での認証チェック / リダイレクトは不要。
 export default function DashboardPage() {
-  const { token, isLoading, isAuthenticated } = useAdminAuth()
+  const { isLoading } = useAdminAuth()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [pickupSlots, setPickupSlots] = useState<AdminPickupSlotList | null>(null)
-  const router = useRouter()
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.replace('/admin/login')
-    }
-  }, [isLoading, isAuthenticated, router])
-
-  useEffect(() => {
-    if (token) {
-      adminDashboardApi.stats(token)
-        .then(setStats)
-        .catch(console.error)
-      adminPickupApi.slots(token, toJstDateKey())
-        .then(setPickupSlots)
-        .catch(console.error)
-    }
-  }, [token])
+    // useEffect 内で async IIFE を使い、await 以降の setState を
+    // react-hooks/set-state-in-effect が誤検知する問題を回避する
+    let cancelled = false
+    void (async () => {
+      try {
+        const s = await adminDashboardApi.stats()
+        if (!cancelled) setStats(s)
+      } catch (err) { console.error(err) }
+    })()
+    void (async () => {
+      try {
+        const p = await adminPickupApi.slots(toJstDateKey())
+        if (!cancelled) setPickupSlots(p)
+      } catch (err) { console.error(err) }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center">読み込み中...</div>
-  if (!isAuthenticated) return null
 
   return (
     <div className="flex min-h-screen">

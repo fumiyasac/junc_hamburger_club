@@ -18,16 +18,28 @@ export default [
   },
   {
     rules: {
-      // React 19.2 で追加された React Compiler 系の新規ルール。
-      //  - set-state-in-effect: localStorage からの hydration パターン
-      //    (useAuth / useAdminAuth) で 8 件。次タスクの認証改修で
-      //    useSyncExternalStore 等に書き換え予定
-      //  - purity: admin/orders の isOverdue 内で Date.now() を呼ぶ 1 件。
-      //    UI 上は正しく動くが "render 中の不純関数呼び出し" と検知される。
-      //    now を state + interval で持つ refactor が必要
-      // それまでは warn で件数を可視化 (lint 失敗にしない)。
+      // React 19.2 で追加された React Compiler 系の新規ルール (全体)。
+      //  - set-state-in-effect: /auth (useAuth) の localStorage hydration パターンが
+      //    該当。認証仕様が未確定なので現状維持 (警告で件数の増加を検知する)。
+      //  - purity: 全体では error、ただし useAuth 等で例外が出たら個別に
+      //    override で緩める方針
       'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/purity': 'warn',
+      'react-hooks/purity': 'error',
+    },
+  },
+  {
+    // 管理画面は認証改修 (#admin_auth_server_side_guard PR) で
+    //  - useAdminAuth の localStorage hydration を排除
+    //  - admin/orders の Date.now() は state + setInterval に変更
+    // を完了した。admin 配下は 2 ルールとも error に戻す。
+    files: [
+      'src/app/(admin)/**/*.{ts,tsx}',
+      'src/components/admin/**/*.{ts,tsx}',
+      'src/hooks/useAdminAuth.ts',
+    ],
+    rules: {
+      'react-hooks/set-state-in-effect': 'error',
+      'react-hooks/purity': 'error',
     },
   },
 ]

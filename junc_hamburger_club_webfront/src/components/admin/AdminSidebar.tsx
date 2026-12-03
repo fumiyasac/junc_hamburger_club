@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useAdminAuth } from '@/hooks/useAdminAuth'
 import clsx from 'clsx'
 
@@ -17,11 +17,12 @@ const NAV = [
 export default function AdminSidebar() {
   const pathname = usePathname()
   const { logout } = useAdminAuth()
-  const router = useRouter()
 
-  function handleLogout() {
-    logout()
-    router.push('/admin/login')
+  async function handleLogout() {
+    await logout()
+    // Cookie が消えた状態で /admin/login に遷移させるため hard navigation。
+    // router.push だと Cookie 消失前のレンダリング状態が残る競合がありうる。
+    window.location.assign('/admin/login')
   }
 
   return (

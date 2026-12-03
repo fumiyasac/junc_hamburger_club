@@ -27,13 +27,15 @@ src/app/(admin)/admin/
 | 項目 | ルール |
 |---|---|
 | ファイル先頭 | `'use client'` (admin 配下は全て Client Component) |
-| 認証 | [`useAdminAuth()`](../../../junc_hamburger_club_webfront/src/hooks/useAdminAuth.ts) から `token` / `isLoading` / `isAuthenticated` を取得、未認証なら `router.replace('/admin/login')` |
-| API 呼び出し | [`src/lib/api.ts`](../../../junc_hamburger_club_webfront/src/lib/api.ts) の `request<T>` 経由。認証付きは `authHeader(token)` を渡す |
+| 認証 | [`useAdminAuth()`](../../../junc_hamburger_club_webfront/src/hooks/useAdminAuth.ts) から `isLoading` / `isAuthenticated` / `user` を取得。**ページ側で `router.replace('/admin/login')` を書く必要は無い** — proxy.ts が未ログインを `/admin/login?next=...` に自動リダイレクトする |
+| API 呼び出し | [`src/lib/api.ts`](../../../junc_hamburger_club_webfront/src/lib/api.ts) の `adminXxxApi.*` を直接呼ぶ。**`token` 引数は不要** (BFF 経由で HttpOnly Cookie が自動付与される)。401 は `adminRequest` が自動で `/admin/login` にリダイレクト |
+| 新規 API 追加 | admin-api 側のルート prefix を [`src/lib/server/adminSession.ts`](../../../junc_hamburger_club_webfront/src/lib/server/adminSession.ts) の `ADMIN_PATH_PREFIXES` にも追加する (catch-all BFF の許可リスト) |
 | 型 | [`src/lib/types.ts`](../../../junc_hamburger_club_webfront/src/lib/types.ts) に追加。**ID は必ず string** |
-| レイアウト | `<div className="flex min-h-screen"><AdminSidebar /><main className="flex-1 p-8">...</main></div>` |
+| レイアウト | `<div className="flex min-h-screen"><AdminSidebar /><main className="flex-1 min-w-0 p-8">...</main></div>` (`min-w-0` は内部 `overflow-x-auto` を有効化するため必須) |
 | カラー | Tailwind トークン (`primary` / `primary-dark` / `primary-light` 等)。hex ハードコード禁止 |
 | ユーティリティ | `clsx` で条件付き className。`formatPrice()` / `formatDate()` は `src/lib/utils.ts` |
 | 削除・破壊的操作 | `confirm('<msg>')` でブラウザ確認ダイアログ → 成功後に一覧を再フェッチ |
+| useEffect fetch パターン | `react-hooks/set-state-in-effect` (admin 配下は error) を踏まないよう、**初回フェッチは async IIFE を使う** (後述のテンプレート参照) |
 
 ## 作業順序
 
@@ -65,37 +67,42 @@ const NAV = [
 
 `src/app/(admin)/admin/<topic>/page.tsx` を作成。[`templates/list-page.tsx`](templates/list-page.tsx) が一覧ページの典型。
 
-**認証の定型**:
+**認証の定型** — proxy.ts が未ログインを `/admin/login?next=...` に弾くため、
+ページ側で redirect ロジックは**書かない**。useAdminAuth は UI 状態 (user 表示、
+ログアウトボタン) のためだけに使う:
 
 ```tsx
-const { token, isLoading, isAuthenticated } = useAdminAuth()
-const router = useRouter()
+const { isLoading } = useAdminAuth()
 
-useEffect(() => {
-  if (!isLoading && !isAuthenticated) router.replace('/admin/login')
-}, [isLoading, isAuthenticated, router])
-
-if (isLoading) return null
+if (isLoading) return <div className="min-h-screen flex items-center justify-center">読み込み中...</div>
 ```
 
-**データ取得の定型** (useCallback + useEffect で安定化):
+**データ取得の定型** — admin 配下は `react-hooks/set-state-in-effect` を error
+にしているため、`useEffect(() => { fetchItems() }, [fetchItems])` パターンは
+踏めない。初回フェッチは async IIFE で逃がす:
 
 ```tsx
 const fetchItems = useCallback(async () => {
-  if (!token) return
-  setLoading(true)
   try {
-    const result = await adminReviewApi.list(token)
+    const result = await adminReviewApi.list()   // token 引数は不要 (Cookie で自動付与)
     setItems(result.items)
   } catch (err) {
     console.error(err)
   } finally {
     setLoading(false)
   }
-}, [token])
+}, [])
 
-useEffect(() => { fetchItems() }, [fetchItems])
+useEffect(() => {
+  let cancelled = false
+  void (async () => { if (!cancelled) await fetchItems() })()
+  return () => { cancelled = true }
+}, [fetchItems])
 ```
+
+filter 変更などで refetch するときは `fetchItems()` を直接呼べる。初回だけ
+loading スピナーを出す場合は上記で十分 (`useState(true)` 初期化 → finally で
+false)。
 
 ### 5. 動作確認
 

@@ -1,26 +1,55 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { adminAuthApi, ApiError } from '@/lib/api'
 
+interface AdminUser {
+  email: string
+  role: string
+}
+
+// 管理画面の認証状態は **サーバー** (HttpOnly Cookie + proxy.ts + /api/admin/me) が正。
+// クライアントは /me をフェッチしてそのレスポンスだけを UI 状態として保持する。
+// token は返さない (ブラウザからは直接扱えないため)。
 export function useAdminAuth() {
-  const [token, setToken] = useState<string | null>(null)
+  const [user, setUser] = useState<AdminUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    const t = localStorage.getItem('junc_admin_token')
-    setToken(t)
-    setIsLoading(false)
+    let cancelled = false
+    adminAuthApi
+      .me()
+      .then((u) => {
+        if (!cancelled) setUser(u)
+      })
+      .catch((err: unknown) => {
+        // 401 は未ログイン想定。それ以外 (ネットワーク等) はコンソールに出すだけ
+        if (!(err instanceof ApiError) || err.httpStatus !== 401) {
+          console.error('[useAdminAuth] /api/admin/me failed:', err)
+        }
+        if (!cancelled) setUser(null)
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  const setLoggedIn = useCallback((t: string) => {
-    localStorage.setItem('junc_admin_token', t)
-    setToken(t)
+  const logout = useCallback(async () => {
+    try {
+      await adminAuthApi.logout()
+    } catch (err) {
+      console.error('[useAdminAuth] logout failed:', err)
+    }
+    setUser(null)
   }, [])
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('junc_admin_token')
-    setToken(null)
-  }, [])
-
-  return { token, isLoading, isAuthenticated: !!token, setLoggedIn, logout }
+  return {
+    user,
+    isLoading,
+    isAuthenticated: !!user,
+    logout,
+  }
 }
