@@ -1,44 +1,37 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { adminBurgerApi } from '@/lib/api'
 import { Burger } from '@/lib/types'
 import { formatPrice, resolveBurgerImage } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 
 export default function AdminBurgersPage() {
-  const { token, isLoading, isAuthenticated } = useAdminAuth()
   const [burgers, setBurgers] = useState<Burger[]>([])
   const [loading, setLoading] = useState(true)
-  const router = useRouter()
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.replace('/admin/login')
-  }, [isLoading, isAuthenticated, router])
 
   const fetchBurgers = useCallback(async () => {
-    if (!token) return
-    setLoading(true)
     try {
-      const result = await adminBurgerApi.list(token)
+      const result = await adminBurgerApi.list()
       setBurgers(result.burgers)
     } catch (err) {
       console.error(err)
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [])
 
-  useEffect(() => { fetchBurgers() }, [fetchBurgers])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => { if (!cancelled) await fetchBurgers() })()
+    return () => { cancelled = true }
+  }, [fetchBurgers])
 
   async function toggleAvailability(id: string) {
-    if (!token) return
     try {
-      await adminBurgerApi.toggleAvailability(token, id)
+      await adminBurgerApi.toggleAvailability(id)
       await fetchBurgers()
     } catch (err) {
       console.error(err)
@@ -46,17 +39,14 @@ export default function AdminBurgersPage() {
   }
 
   async function deleteBurger(id: string, name: string) {
-    if (!token) return
     if (!confirm(`「${name}」を削除しますか？`)) return
     try {
-      await adminBurgerApi.delete(token, id)
+      await adminBurgerApi.delete(id)
       await fetchBurgers()
     } catch (err) {
       console.error(err)
     }
   }
-
-  if (isLoading) return null
 
   return (
     <div className="flex min-h-screen">

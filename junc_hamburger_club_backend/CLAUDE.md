@@ -60,6 +60,15 @@ curl http://localhost:3100/api/v1/burgers | jq '.data.burgers | length'   # => 2
 
 ## 認証
 
-- user-api JWT 有効期限: **7 日**
-- admin-api JWT 有効期限: **24 時間**
-- どちらも HS256 / 秘密鍵は `JWT_SECRET` 環境変数
+| 項目 | user-api | admin-api |
+|---|---|---|
+| JWT 有効期限 | access 15 分 / refresh 7 日 (ローテ) | 8 時間 (refresh なし) |
+| alg | HS256 (sign + verify 両側で強制) | HS256 (`WithValidMethods`) |
+| aud | `junc-user-api` | `junc-admin-api` |
+| iss | `junc-user-api` | `junc-admin-api` |
+| 秘密鍵 env | `JWT_SECRET` | **`ADMIN_JWT_SECRET`** (`JWT_SECRET` とは別物) |
+| 追加 claim | `userId` / `email` / `sid` | `adminId` / `email` / `role=admin` |
+
+**両者の秘密鍵は必ず分離する**。同一にしてしまうと admin-api が「同じ鍵で署名された user-api token」を受理する可能性がある (aud 検証でブロックされるが、鍵分離が最初の防御線)。
+
+管理画面サーバー側ガードの全体像は [`../docs/webfront_route_guard.md`](../docs/webfront_route_guard.md) 参照。

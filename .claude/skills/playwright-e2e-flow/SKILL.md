@@ -29,12 +29,13 @@ junc_hamburger_club_webfront/
 ├── tests/e2e/
 │   ├── helpers/
 │   │   ├── api.ts                    # User API / Admin API を叩くヘルパ (registerTestUser 等)
-│   │   └── admin-auth.ts             # localStorage に admin token を書く loginAsAdmin
+│   │   └── admin-auth.ts             # BFF `/api/admin/login` 経由で HttpOnly Cookie を取って注入する loginAsAdmin
 │   ├── admin/
 │   │   ├── login-dashboard.spec.ts
 │   │   ├── orders.spec.ts
 │   │   ├── options.spec.ts
-│   │   └── pickup-settings.spec.ts
+│   │   ├── pickup-settings.spec.ts
+│   │   └── route-guard.spec.ts       # proxy.ts + BFF の未ログイン redirect / next パラメータ検証
 │   └── public/
 │       ├── menu.spec.ts
 │       └── news.spec.ts
@@ -85,7 +86,7 @@ const order = await createReceivedOrder(user.accessToken)
 
 ### 5. 認証
 
-- **admin**: `helpers/admin-auth.ts` の `loginAsAdmin(page)` で localStorage に `junc_admin_token` を書く → 認証済みページを開ける
+- **admin**: `helpers/admin-auth.ts` の `loginAsAdmin(page)` を呼ぶと、BFF `/api/admin/login` で HttpOnly Cookie を取得してブラウザ context に注入する。localStorage は使わない (サーバー側ガードに移行済、`docs/webfront_route_guard.md` 参照)
 - **公開ユーザー**: 必要に応じて `registerTestUser()` で accessToken を取得し、`page.evaluate` で `localStorage` に入れる or `useAuth` の仕様に合わせる
 
 ### 6. シークレットの扱い

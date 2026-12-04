@@ -55,8 +55,14 @@ jobs:
     needs: lint-typecheck-test-build
     runs-on: ubuntu-latest
     env:
+      # 公開 (ブラウザから直接呼ぶ)
       NEXT_PUBLIC_USER_API_URL: http://localhost:3100/api/v1
-      NEXT_PUBLIC_ADMIN_API_URL: http://localhost:8081/api/v1/admin
+      # サーバー専用 (Route Handler / proxy.ts)。
+      # ADMIN_JWT_SECRET は "Generate ADMIN_JWT_SECRET" ステップで $GITHUB_ENV に export する
+      # (backend .env と webfront の両方で同一値が必要)
+      ADMIN_API_INTERNAL_URL: http://localhost:8081/api/v1/admin
+      APP_ORIGIN: http://localhost:3002
+      # E2E helper 用
       E2E_BASE_URL: http://localhost:3002
       E2E_USER_API_URL: http://localhost:3100/api/v1
       E2E_ADMIN_API_URL: http://localhost:8081/api/v1/admin
@@ -66,15 +72,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Generate ADMIN_JWT_SECRET (shared between backend and webfront)
+        run: |
+          # admin-api (backend) と webfront (proxy.ts / BFF) は同じ値で署名・検証する必要がある。
+          # ジョブ全体で共有するため $GITHUB_ENV に書き出す。
+          echo "ADMIN_JWT_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
       - name: Prepare backend .env
         working-directory: junc_hamburger_club_backend
         run: |
           cp .env.example .env
-          # JWT_SECRET (user-api) / ADMIN_JWT_SECRET (admin-api) はどちらも 32 文字以上必須。
-          # 別々の秘密鍵を生成する (トークン分離のため、両者を同一値にしない)。
+          # JWT_SECRET (user-api) は admin-api とは別に生成する (トークン分離)。
           echo "" >> .env
           echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-          echo "ADMIN_JWT_SECRET=$(openssl rand -base64 48)" >> .env
+          echo "ADMIN_JWT_SECRET=${ADMIN_JWT_SECRET}" >> .env
 
       - name: Start backend (docker compose)
         working-directory: junc_hamburger_club_backend

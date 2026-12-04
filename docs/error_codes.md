@@ -40,6 +40,7 @@
 | 401 | `USER_DEACTIVATED` | — | ログイン画面へ、必要なら管理者に連絡の文言 |
 | 401 | `ADMIN_LOGIN_FAILED` | — | 管理画面ログインの資格情報不一致 |
 | 403 | `AUTH_FORBIDDEN` | — | 権限なし |
+| 403 | `CSRF_ORIGIN_INVALID` | — | webfront の BFF (`/api/admin/**`) が書き込み系リクエストで `Origin` ヘッダを検証して返す。通常の UI 操作では発生しない (同一オリジンからの操作のみ許可) |
 | 429 | `RATE_LIMIT_EXCEEDED` | `{retryAfterSeconds}` | 指定秒数待って再試行 |
 
 ### ユーザー登録・ログイン

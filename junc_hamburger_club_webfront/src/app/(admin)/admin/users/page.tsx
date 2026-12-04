@@ -1,49 +1,40 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { adminUserApi } from '@/lib/api'
 import { AdminUser } from '@/lib/types'
 import { formatDate } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 
 export default function AdminUsersPage() {
-  const { token, isLoading, isAuthenticated } = useAdminAuth()
   const [users, setUsers] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(true)
-  const router = useRouter()
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.replace('/admin/login')
-  }, [isLoading, isAuthenticated, router])
 
   const fetchUsers = useCallback(async () => {
-    if (!token) return
-    setLoading(true)
     try {
-      const result = await adminUserApi.list(token)
+      const result = await adminUserApi.list()
       setUsers(result.users)
     } catch (err) {
       console.error(err)
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [])
 
-  useEffect(() => { fetchUsers() }, [fetchUsers])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => { if (!cancelled) await fetchUsers() })()
+    return () => { cancelled = true }
+  }, [fetchUsers])
 
   async function toggleUser(id: string) {
-    if (!token) return
     try {
-      await adminUserApi.toggle(token, id)
+      await adminUserApi.toggle(id)
       await fetchUsers()
     } catch (err) {
       console.error(err)
     }
   }
-
-  if (isLoading) return null
 
   return (
     <div className="flex min-h-screen">

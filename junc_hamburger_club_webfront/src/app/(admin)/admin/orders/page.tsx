@@ -1,8 +1,6 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { adminOrderApi } from '@/lib/api'
 import { AdminOrder } from '@/lib/types'
 import { allowedNext, OrderStatus } from '@/lib/order_status'
@@ -15,24 +13,26 @@ const STATUS_LABELS: Record<string, string> = {
   ready: '受取可能', completed: '完了', cancelled: 'キャンセル',
 }
 
+// 未ログインは proxy.ts で /admin/login に弾かれるため、ページ側で
+// isAuthenticated を見て redirect する必要はない。
 export default function AdminOrdersPage() {
-  const { token, isLoading, isAuthenticated } = useAdminAuth()
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [selectedStatus, setSelectedStatus] = useState('')
   const [pickupDate, setPickupDate] = useState('') // '' = 全日
   const [sort, setSort] = useState<'created_at' | 'pickup_at'>('created_at')
   const [loading, setLoading] = useState(true)
-  const router = useRouter()
+  // now は 30 秒間隔で更新 (render 中に Date.now() を呼ばないことで
+  // react-hooks/purity 違反を解消)
+  const [now, setNow] = useState<number>(() => Date.now())
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.replace('/admin/login')
-  }, [isLoading, isAuthenticated, router])
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [])
 
   const fetchOrders = useCallback(async () => {
-    if (!token) return
-    setLoading(true)
     try {
-      const result = await adminOrderApi.list(token, {
+      const result = await adminOrderApi.list({
         status: selectedStatus || undefined,
         pickupDate: pickupDate || undefined,
         sort,
@@ -43,14 +43,18 @@ export default function AdminOrdersPage() {
     } finally {
       setLoading(false)
     }
-  }, [token, selectedStatus, pickupDate, sort])
+  }, [selectedStatus, pickupDate, sort])
 
-  useEffect(() => { fetchOrders() }, [fetchOrders])
+  useEffect(() => {
+    // async IIFE で useEffect 外のマイクロタスクに逃がす (ルール詳細は pickup-settings のコメント参照)
+    let cancelled = false
+    void (async () => { if (!cancelled) await fetchOrders() })()
+    return () => { cancelled = true }
+  }, [fetchOrders])
 
   async function updateStatus(orderId: string, status: string) {
-    if (!token) return
     try {
-      await adminOrderApi.updateStatus(token, orderId, status)
+      await adminOrderApi.updateStatus(orderId, status)
       await fetchOrders()
     } catch (err) {
       console.error(err)
@@ -58,13 +62,12 @@ export default function AdminOrdersPage() {
   }
 
   // "受け取り時刻を過ぎても ready/completed になっていない" = 強調対象
+  // state の now を使うことで render 中の Date.now() 呼び出しを避ける。
   function isOverdue(order: AdminOrder): boolean {
     if (!order.pickupAt) return false
     if (order.status === 'ready' || order.status === 'completed' || order.status === 'cancelled') return false
-    return new Date(order.pickupAt).getTime() < Date.now()
+    return new Date(order.pickupAt).getTime() < now
   }
-
-  if (isLoading) return null
 
   return (
     <div className="flex min-h-screen">

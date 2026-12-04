@@ -5,8 +5,11 @@ Next.js 16 (App Router) + React 19.2 + TypeScript + Tailwind 3。詳細は [`../
 - 本ディレクトリでは AI エージェント向け規約として **本 `CLAUDE.md` が優先**。`AGENTS.md` は Next.js 16 が `next dev` 実行時に自動生成・再追記するもので (`node_modules/next/dist/server/lib/generate-agent-files.js`)、Next.js ランタイム仕様の参照用。手で編集しても dev 起動で上書きされるため、コミットだけして放置する運用。
 
 - Lint は Next.js 16 で `next lint` が廃止され、ESLint 9 **flat config** (`eslint.config.mjs`) + `eslint src` 直接実行。
-- ルートガードを入れる場合 `middleware.ts` ではなく **`proxy.ts`** (Next.js 16 でリネーム、Node ランタイム専用)。設計メモは [`../docs/webfront_route_guard.md`](../docs/webfront_route_guard.md)
-- React 19.2 で `react-hooks/set-state-in-effect` と `react-hooks/purity` が追加された。現状は `useAuth` / `useAdminAuth` の localStorage hydration と `admin/orders` の `Date.now()` で warn が出るが、認証改修で解消する想定で warn に留めている (`eslint.config.mjs` 参照)
+- 管理画面の認証は **サーバー側** (proxy.ts + BFF + HttpOnly Cookie) を正とする。詳細: [`../docs/webfront_route_guard.md`](../docs/webfront_route_guard.md)
+  - `src/proxy.ts` が `/admin/**` を Cookie 検証でガード (未ログインは `/admin/login?next=...` に戻す)
+  - ブラウザから admin-api は直接呼ばず、**常に `/api/admin/**` 経由** (BFF Route Handler が Cookie→Authorization に展開)
+  - admin 用 JWT は user-api の `JWT_SECRET` と別の `ADMIN_JWT_SECRET` で署名・検証 (aud/iss/role/HS256 強制)
+- `react-hooks/set-state-in-effect` と `react-hooks/purity` は admin 配下 (`src/app/(admin)/**`, `src/components/admin/**`, `src/hooks/useAdminAuth.ts`) では **error**。全体 (ユーザー `/auth` 側) は `set-state-in-effect` のみ warn (認証仕様未決のため)
 
 ## ルートグループ
 

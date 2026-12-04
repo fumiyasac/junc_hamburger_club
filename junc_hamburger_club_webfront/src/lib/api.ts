@@ -1,5 +1,7 @@
 const USER_API = process.env.NEXT_PUBLIC_USER_API_URL ?? 'http://localhost:3000/api/v1'
-const ADMIN_API = process.env.NEXT_PUBLIC_ADMIN_API_URL ?? 'http://localhost:8081/api/v1/admin'
+// admin API はブラウザから直接呼ばない。常に Next.js の BFF (/api/admin/**) を経由する。
+// Cookie (HttpOnly) に乗せた admin token を Route Handler が Authorization に展開する。
+const ADMIN_BFF = '/api/admin'
 
 // 統一エラーレスポンス形式 ({success:false, error:{code,message,details}}) に対応。
 // error 文字列 (旧形式) のフォールバックは無い (破壊的変更)。
@@ -36,6 +38,33 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 function authHeader(token: string) {
   return { Authorization: `Bearer ${token}` }
+}
+
+const TOKEN_ERROR_CODES = new Set(['TOKEN_MISSING', 'TOKEN_EXPIRED', 'TOKEN_INVALID'])
+
+// admin 系 BFF を叩くラッパ。
+//  - same-origin なので credentials 'include' で Cookie が自動付与される
+//    (Secure Cookie は本番のみ付くため、ローカル http://localhost:3002 でも同様に動く)
+//  - 401 系の TOKEN_* エラーは proxy.ts のガードが本来弾くが、トークンが
+//    ページ滞在中に期限切れになる競合ケースに備えて、ここでも /admin/login に
+//    戻す導線を用意する。
+async function adminRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  try {
+    return await request<T>(`${ADMIN_BFF}${path}`, {
+      ...options,
+      credentials: 'include',
+    })
+  } catch (err) {
+    if (
+      typeof window !== 'undefined' &&
+      err instanceof ApiError &&
+      TOKEN_ERROR_CODES.has(err.code)
+    ) {
+      const next = encodeURIComponent(window.location.pathname + window.location.search)
+      window.location.href = `/admin/login?next=${next}`
+    }
+    throw err
+  }
 }
 
 // ── Public / User API ──────────────────────────────────────────────────
@@ -143,165 +172,96 @@ export const userApi = {
     request<import('./types').User>(`${USER_API}/users/me`, { headers: authHeader(token) }),
 }
 
-// ── Admin API ─────────────────────────────────────────────────────────
+// ── Admin API (BFF 経由 / Cookie ベース) ────────────────────────────
 
 export const adminAuthApi = {
+  // POST /api/admin/login — 成功時に Set-Cookie され、body は {user} のみ
   login: (email: string, password: string) =>
-    request<{ token: string; user: { id: string; email: string } }>(`${ADMIN_API}/login`, {
+    adminRequest<{ user: { id: string; email: string } }>('/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
+  // POST /api/admin/logout — Cookie を Max-Age=0 で消す
+  logout: () => adminRequest<null>('/logout', { method: 'POST' }),
+  // GET /api/admin/me — セッション有無の確認用
+  me: () => adminRequest<{ email: string; role: string }>('/me'),
 }
 
 export const adminBurgerApi = {
-  list: (token: string, page = 1) =>
-    request<{ burgers: import('./types').Burger[]; pagination: import('./types').PaginationMeta }>(
-      `${ADMIN_API}/burgers?page=${page}`,
-      { headers: authHeader(token) }
+  list: (page = 1) =>
+    adminRequest<{ burgers: import('./types').Burger[]; pagination: import('./types').PaginationMeta }>(
+      `/burgers?page=${page}`,
     ),
-  get: (token: string, id: string) =>
-    request<import('./types').Burger>(`${ADMIN_API}/burgers/${id}`, { headers: authHeader(token) }),
-  create: (token: string, data: unknown) =>
-    request<{ id: number }>(`${ADMIN_API}/burgers`, {
-      method: 'POST',
-      headers: authHeader(token),
-      body: JSON.stringify(data),
-    }),
-  update: (token: string, id: string, data: unknown) =>
-    request<unknown>(`${ADMIN_API}/burgers/${id}`, {
-      method: 'PUT',
-      headers: authHeader(token),
-      body: JSON.stringify(data),
-    }),
-  toggleAvailability: (token: string, id: string) =>
-    request<unknown>(`${ADMIN_API}/burgers/${id}/availability`, {
-      method: 'PUT',
-      headers: authHeader(token),
-    }),
-  delete: (token: string, id: string) =>
-    request<unknown>(`${ADMIN_API}/burgers/${id}`, {
-      method: 'DELETE',
-      headers: authHeader(token),
-    }),
+  get: (id: string) => adminRequest<import('./types').Burger>(`/burgers/${id}`),
+  create: (data: unknown) =>
+    adminRequest<{ id: number }>('/burgers', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: unknown) =>
+    adminRequest<unknown>(`/burgers/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  toggleAvailability: (id: string) =>
+    adminRequest<unknown>(`/burgers/${id}/availability`, { method: 'PUT' }),
+  delete: (id: string) => adminRequest<unknown>(`/burgers/${id}`, { method: 'DELETE' }),
 }
 
 export const adminOrderApi = {
-  list: (
-    token: string,
-    opts?: { status?: string; pickupDate?: string; sort?: 'created_at' | 'pickup_at'; page?: number },
-  ) => {
+  list: (opts?: { status?: string; pickupDate?: string; sort?: 'created_at' | 'pickup_at'; page?: number }) => {
     const qs = new URLSearchParams({ page: String(opts?.page ?? 1) })
     if (opts?.status) qs.set('status', opts.status)
     if (opts?.pickupDate) qs.set('pickupDate', opts.pickupDate)
     if (opts?.sort) qs.set('sort', opts.sort)
-    return request<{ orders: import('./types').AdminOrder[]; pagination: import('./types').PaginationMeta }>(
-      `${ADMIN_API}/orders?${qs}`,
-      { headers: authHeader(token) }
+    return adminRequest<{ orders: import('./types').AdminOrder[]; pagination: import('./types').PaginationMeta }>(
+      `/orders?${qs}`,
     )
   },
-  get: (token: string, id: string) =>
-    request<import('./types').AdminOrder>(`${ADMIN_API}/orders/${id}`, { headers: authHeader(token) }),
-  updateStatus: (token: string, id: string, status: string) =>
-    request<unknown>(`${ADMIN_API}/orders/${id}/status`, {
+  get: (id: string) => adminRequest<import('./types').AdminOrder>(`/orders/${id}`),
+  updateStatus: (id: string, status: string) =>
+    adminRequest<unknown>(`/orders/${id}/status`, {
       method: 'PUT',
-      headers: authHeader(token),
       body: JSON.stringify({ status }),
     }),
 }
 
 export const adminUserApi = {
-  list: (token: string, page = 1) =>
-    request<{ users: import('./types').AdminUser[]; pagination: import('./types').PaginationMeta }>(
-      `${ADMIN_API}/users?page=${page}`,
-      { headers: authHeader(token) }
+  list: (page = 1) =>
+    adminRequest<{ users: import('./types').AdminUser[]; pagination: import('./types').PaginationMeta }>(
+      `/users?page=${page}`,
     ),
-  get: (token: string, id: string) =>
-    request<import('./types').AdminUser>(`${ADMIN_API}/users/${id}`, { headers: authHeader(token) }),
-  toggle: (token: string, id: string) =>
-    request<unknown>(`${ADMIN_API}/users/${id}/toggle`, {
-      method: 'PUT',
-      headers: authHeader(token),
-    }),
+  get: (id: string) => adminRequest<import('./types').AdminUser>(`/users/${id}`),
+  toggle: (id: string) => adminRequest<unknown>(`/users/${id}/toggle`, { method: 'PUT' }),
 }
 
 export const adminDashboardApi = {
-  stats: (token: string) =>
-    request<import('./types').DashboardStats>(`${ADMIN_API}/dashboard`, { headers: authHeader(token) }),
+  stats: () => adminRequest<import('./types').DashboardStats>('/dashboard'),
 }
 
 export const adminOptionsApi = {
-  listGroups: (token: string) =>
-    request<import('./types').OptionGroup[]>(`${ADMIN_API}/option-groups`, {
-      headers: authHeader(token),
-    }),
-  createGroup: (
-    token: string,
-    data: { name: string; isRequired: boolean; minSelect: number; maxSelect: number; displayOrder: number },
-  ) =>
-    request<{ id: number }>(`${ADMIN_API}/option-groups`, {
-      method: 'POST',
-      headers: authHeader(token),
-      body: JSON.stringify(data),
-    }),
+  listGroups: () => adminRequest<import('./types').OptionGroup[]>('/option-groups'),
+  createGroup: (data: { name: string; isRequired: boolean; minSelect: number; maxSelect: number; displayOrder: number }) =>
+    adminRequest<{ id: number }>('/option-groups', { method: 'POST', body: JSON.stringify(data) }),
   updateGroup: (
-    token: string,
     id: string,
     data: { name: string; isRequired: boolean; minSelect: number; maxSelect: number; displayOrder: number },
-  ) =>
-    request<unknown>(`${ADMIN_API}/option-groups/${id}`, {
-      method: 'PUT',
-      headers: authHeader(token),
-      body: JSON.stringify(data),
-    }),
-  createOption: (
-    token: string,
-    data: { groupId: string; name: string; priceDelta: number; isAvailable: boolean; displayOrder: number },
-  ) =>
-    request<{ id: number }>(`${ADMIN_API}/options`, {
-      method: 'POST',
-      headers: authHeader(token),
-      body: JSON.stringify(data),
-    }),
+  ) => adminRequest<unknown>(`/option-groups/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  createOption: (data: { groupId: string; name: string; priceDelta: number; isAvailable: boolean; displayOrder: number }) =>
+    adminRequest<{ id: number }>('/options', { method: 'POST', body: JSON.stringify(data) }),
   updateOption: (
-    token: string,
     id: string,
     data: { groupId: string; name: string; priceDelta: number; isAvailable: boolean; displayOrder: number },
-  ) =>
-    request<unknown>(`${ADMIN_API}/options/${id}`, {
+  ) => adminRequest<unknown>(`/options/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  toggleAvailability: (id: string) =>
+    adminRequest<unknown>(`/options/${id}/availability`, { method: 'PUT' }),
+  listBurgerGroups: (burgerId: string) =>
+    adminRequest<{ groupIds: string[] }>(`/burgers/${burgerId}/option-groups`),
+  setBurgerGroups: (burgerId: string, groupIds: string[]) =>
+    adminRequest<unknown>(`/burgers/${burgerId}/option-groups`, {
       method: 'PUT',
-      headers: authHeader(token),
-      body: JSON.stringify(data),
-    }),
-  toggleAvailability: (token: string, id: string) =>
-    request<unknown>(`${ADMIN_API}/options/${id}/availability`, {
-      method: 'PUT',
-      headers: authHeader(token),
-    }),
-  listBurgerGroups: (token: string, burgerId: string) =>
-    request<{ groupIds: string[] }>(`${ADMIN_API}/burgers/${burgerId}/option-groups`, {
-      headers: authHeader(token),
-    }),
-  setBurgerGroups: (token: string, burgerId: string, groupIds: string[]) =>
-    request<unknown>(`${ADMIN_API}/burgers/${burgerId}/option-groups`, {
-      method: 'PUT',
-      headers: authHeader(token),
       body: JSON.stringify({ groupIds }),
     }),
 }
 
 export const adminPickupApi = {
-  getSettings: (token: string) =>
-    request<import('./types').PickupSettings>(`${ADMIN_API}/pickup-settings`, {
-      headers: authHeader(token),
-    }),
-  updateSettings: (token: string, settings: Omit<import('./types').PickupSettings, 'id' | 'storeId'>) =>
-    request<unknown>(`${ADMIN_API}/pickup-settings`, {
-      method: 'PUT',
-      headers: authHeader(token),
-      body: JSON.stringify(settings),
-    }),
-  slots: (token: string, date: string) =>
-    request<import('./types').AdminPickupSlotList>(`${ADMIN_API}/pickup-slots?date=${date}`, {
-      headers: authHeader(token),
-    }),
+  getSettings: () => adminRequest<import('./types').PickupSettings>('/pickup-settings'),
+  updateSettings: (settings: Omit<import('./types').PickupSettings, 'id' | 'storeId'>) =>
+    adminRequest<unknown>('/pickup-settings', { method: 'PUT', body: JSON.stringify(settings) }),
+  slots: (date: string) =>
+    adminRequest<import('./types').AdminPickupSlotList>(`/pickup-slots?date=${date}`),
 }
