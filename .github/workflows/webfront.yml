@@ -57,6 +57,10 @@ jobs:
     env:
       # 公開 (ブラウザから直接呼ぶ)
       NEXT_PUBLIC_USER_API_URL: http://localhost:3100/api/v1
+      # 管理画面の SWR ポーリング間隔 (useAdminPolling の既定)。
+      # E2E では新着検知テストを現実的な時間で回すため 2 秒に短縮する。
+      # 本番では未設定 → 既定 10 秒。
+      NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS: '2000'
       # サーバー専用 (Route Handler / proxy.ts)。
       # ADMIN_JWT_SECRET は "Generate ADMIN_JWT_SECRET" ステップで $GITHUB_ENV に export する
       # (backend .env と webfront の両方で同一値が必要)

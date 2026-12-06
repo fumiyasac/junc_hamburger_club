@@ -72,3 +72,7 @@ curl http://localhost:3100/api/v1/burgers | jq '.data.burgers | length'   # => 2
 **両者の秘密鍵は必ず分離する**。同一にしてしまうと admin-api が「同じ鍵で署名された user-api token」を受理する可能性がある (aud 検証でブロックされるが、鍵分離が最初の防御線)。
 
 管理画面サーバー側ガードの全体像は [`../docs/webfront_route_guard.md`](../docs/webfront_route_guard.md) 参照。
+
+## 既知の制約 (将来タスク)
+
+- **admin-api `/orders` / `/burgers` / `/users` の `limit` パラメータに上限ガード無し**。実装は `strconv.Atoi(c.DefaultQuery("limit", "20"))` で任意値を受理する。webfront の `adminOrderApi.list` は既定 50 を送るが、CSV エクスポート等で大きな値を渡すユースケースが出てきたら、`maximum: 100` などのバリデーションと OpenAPI 側の `maximum` 記載を揃える。

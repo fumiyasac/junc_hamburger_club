@@ -56,7 +56,9 @@ junc_hamburger_club_webfront/
 
 既存 testid 命名パターン:
 - `order-card-<id>` / `status-btn-<status>` (orders)
+- `new-orders-indicator` / `clear-new-orders` / `sidebar-new-orders-badge` / `last-updated` / `manual-refresh` (orders 自動更新)
 - `option-row-<id>` / `option-availability-<id>` / `toggle-availability-<id>` (options)
+- `maintenance-toggle` / `maintenance-message` / `save-button` / `message` / `updated-at` / `ios-min-version` / `ios-latest-version` / `android-min-version` / `android-latest-version` (app-config)
 
 ### 2. テストデータの作り方
 
@@ -95,6 +97,14 @@ const order = await createReceivedOrder(user.accessToken)
   - `E2E_USER_API_URL` / `E2E_ADMIN_API_URL` (default: localhost)
   - `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD_PLAIN` (`.env` の `ADMIN_PASSWORD_HASH` に対応する平文)
 - CI では workflow の `env:` で注入
+
+### 6.5. ポーリング系 spec を書くときの env
+
+管理画面の自動更新 (SWR polling) は既定 10 秒。E2E で待たされないよう `webfront.yml` の e2e ジョブは `NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS: '2000'` を注入している。
+
+- ローカルで orders / dashboard のポーリング系 spec を回すときは `.env.local` にも `NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS=2000` を入れる (未設定だと 10 秒待たされてタイムアウトしやすい)
+- 本番 (未設定) では 10 秒。E2E 用の env が本番に漏れないよう `.env.production` には絶対に書かない
+- 詳細は [`src/hooks/useAdminPolling.ts`](../../../junc_hamburger_club_webfront/src/hooks/useAdminPolling.ts) のコメント参照
 
 ### 7. トレース・スクリーンショット
 

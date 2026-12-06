@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import AdminMaintenanceBanner from '@/components/admin/AdminMaintenanceBanner'
+import { NewOrdersProvider } from '@/components/admin/NewOrdersContext'
 
 export const metadata: Metadata = {
   title: 'JUNC Admin',
@@ -8,9 +9,11 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <AdminMaintenanceBanner />
-      {children}
-    </div>
+    <NewOrdersProvider>
+      <div className="min-h-screen bg-gray-50">
+        <AdminMaintenanceBanner />
+        {children}
+      </div>
+    </NewOrdersProvider>
   )
 }

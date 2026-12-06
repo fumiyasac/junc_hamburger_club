@@ -77,32 +77,60 @@ const { isLoading } = useAdminAuth()
 if (isLoading) return <div className="min-h-screen flex items-center justify-center">読み込み中...</div>
 ```
 
-**データ取得の定型** — admin 配下は `react-hooks/set-state-in-effect` を error
-にしているため、`useEffect(() => { fetchItems() }, [fetchItems])` パターンは
-踏めない。初回フェッチは async IIFE で逃がす:
+**データ取得の定型** — 一覧・詳細画面で定期取得が要るなら
+[`useAdminPolling`](../../../junc_hamburger_club_webfront/src/hooks/useAdminPolling.ts)
+を使う。SWR の薄ラッパで、以下を一体で面倒見てくれる:
+
+- 既定 10 秒ごとのポーリング (`NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS` で上書き可、E2E は 2 秒)
+- タブ非表示では自動停止、表示に戻ると即座に 1 回取得 (SWR の `refreshWhenHidden:false` + `revalidateOnFocus:true`)
+- 操作中の一時停止 (`pausedByCaller` オプション)
+- 401 TOKEN_* で以降のポーリング停止 (`adminRequest` 側の `/admin/login` 誘導と連動)
+- エラー時のバックオフ再試行 + `data` を保持したまま小さな ⚠️ を見せる運用
 
 ```tsx
-const fetchItems = useCallback(async () => {
-  try {
-    const result = await adminReviewApi.list()   // token 引数は不要 (Cookie で自動付与)
-    setItems(result.items)
-  } catch (err) {
-    console.error(err)
-  } finally {
-    setLoading(false)
-  }
-}, [])
+import { useAdminPolling } from '@/hooks/useAdminPolling'
 
-useEffect(() => {
-  let cancelled = false
-  void (async () => { if (!cancelled) await fetchItems() })()
-  return () => { cancelled = true }
-}, [fetchItems])
+const [isMutating, setIsMutating] = useState(false)
+const [status, setStatus] = useState<string>('')   // filter 例
+
+// key に filter を含めれば、変更で自動的に新しいキーに切り替わる
+const { data, error, isLoading, lastUpdatedAt, mutate } = useAdminPolling<ReviewList>(
+  ['/admin-reviews', status],
+  () => adminReviewApi.list({ status: status || undefined }),
+  { pausedByCaller: isMutating },
+)
+
+async function toggle(id: string) {
+  setIsMutating(true)
+  try {
+    await adminReviewApi.toggle(id)
+    await mutate()   // 即時再取得で楽観的更新なしのシンプル化
+  } finally {
+    setIsMutating(false)
+  }
+}
 ```
 
-filter 変更などで refetch するときは `fetchItems()` を直接呼べる。初回だけ
-loading スピナーを出す場合は上記で十分 (`useState(true)` 初期化 → finally で
-false)。
+**定期取得を使わない場合** (設定画面など、保存時だけ更新で十分) は従来の
+async IIFE パターンで OK:
+
+```tsx
+useEffect(() => {
+  let cancelled = false
+  void (async () => {
+    try {
+      const result = await adminReviewApi.list()
+      if (!cancelled) setItems(result.items)
+    } catch (err) { console.error(err) }
+  })()
+  return () => { cancelled = true }
+}, [])
+```
+
+**新着検知が要るとき** (`/admin/orders` の例): `useSetNewOrderCount`
+([`NewOrdersContext`](../../../junc_hamburger_club_webfront/src/components/admin/NewOrdersContext.tsx)) で Sidebar バッジ + タブタイトルに通知。前回取得時の ID
+集合を `useRef<Set<string>>` で保持し、新規 ID を `newIds` state に追加して
+強調表示 (30 秒で自動解除)。
 
 ### 5. 動作確認
 
@@ -214,9 +242,10 @@ setLoggedIn(result.user, result.accessToken)   // ← accessToken
 ## 最終チェックリスト
 
 - [ ] ファイル先頭に `'use client'`
-- [ ] `useAdminAuth()` で認証チェックし、未認証なら `/admin/login` にリダイレクト
+- [ ] `useAdminAuth()` の `isLoading` でスピナーを出す (未認証リダイレクトは proxy.ts が担当、ページ側では書かない)
 - [ ] `AdminSidebar` を左に配置
 - [ ] API は `src/lib/api.ts` の `adminXxxApi` 経由 (直接 `fetch` 書かない)
+- [ ] 定期取得が要るなら `useAdminPolling` (SWR 薄ラッパ)、不要なら async IIFE パターン
 - [ ] 型は `src/lib/types.ts` に追加し、ID は string
 - [ ] tailwind トークン使用 (`primary` 等)、hex ハードコードなし
 - [ ] 破壊的操作は `confirm()` で確認、成功後に再フェッチ
