@@ -258,6 +258,15 @@ export const adminOptionsApi = {
     }),
 }
 
+export const adminAppConfigApi = {
+  get: () => adminRequest<import('./types').AppConfig>('/app-config'),
+  update: (body: import('./types').AppConfigUpdate) =>
+    adminRequest<import('./types').AppConfig>('/app-config', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+}
+
 export const adminPickupApi = {
   getSettings: () => adminRequest<import('./types').PickupSettings>('/pickup-settings'),
   updateSettings: (settings: Omit<import('./types').PickupSettings, 'id' | 'storeId'>) =>

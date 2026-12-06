@@ -46,7 +46,7 @@ Flutter モバイルアプリ・TypeScript/Go バックエンド・Next.js Web �
 - トッピング・オプション選択（商品カスタマイズ / サーバー側価格計算 / 注文スナップショット）
 - 統一エラー形式 (`{error:{code,message,details}}`) — 詳細は [`docs/error_codes.md`](docs/error_codes.md)
 - 注文作成の冪等性 (`Idempotency-Key` ヘッダ)、注文プレビュー (POST /orders/preview)、注文ステータス遷移の制御 (`received→preparing→ready→completed` + キャンセルは `preparing` まで)
-- 店舗情報 (`GET /store`) / アプリ設定 (`GET /app-config` + `PUT /admin/app-config`) — モバイル起動時向け
+- 店舗情報 (`GET /store`) / アプリ設定 (`GET /app-config` + `PUT /admin/app-config`、楽観ロック + バージョン形式検証付き。詳細は [`docs/app_config_rules.md`](docs/app_config_rules.md)) — モバイル起動時向け
 
 ---
 
@@ -409,6 +409,8 @@ npm run dev
 | `http://localhost:3002/admin/orders` | 注文管理 |
 | `http://localhost:3002/admin/burgers` | バーガー管理 |
 | `http://localhost:3002/admin/users` | ユーザー管理 |
+| `http://localhost:3002/admin/pickup-settings` | 受け取り枠設定 |
+| `http://localhost:3002/admin/app-config` | アプリ設定 (メンテナンスモード / 強制アップデート) |
 
 ### 7-5. プロダクションビルド
 

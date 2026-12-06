@@ -12,6 +12,7 @@ const NAV = [
   { href: '/admin/options',          label: 'オプション管理', icon: '🧩' },
   { href: '/admin/users',            label: 'ユーザー管理',   icon: '👥' },
   { href: '/admin/pickup-settings',  label: '枠設定',         icon: '🕒' },
+  { href: '/admin/app-config',       label: 'アプリ設定',     icon: '⚙️' },
 ]
 
 export default function AdminSidebar() {
