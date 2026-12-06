@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { adminOrderApi } from '@/lib/api'
-import { AdminOrder } from '@/lib/types'
+import { AdminOrder, PaginationMeta } from '@/lib/types'
 import { allowedNext, OrderStatus } from '@/lib/order_status'
 import { formatDate, formatPickupTime, formatPrice, ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, toJstDateKey } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
+import { useAdminPolling } from '@/hooks/useAdminPolling'
+import { useSetNewOrderCount } from '@/components/admin/NewOrdersContext'
 
 const STATUSES = ['', 'received', 'preparing', 'ready', 'completed', 'cancelled']
 const STATUS_LABELS: Record<string, string> = {
@@ -13,67 +15,161 @@ const STATUS_LABELS: Record<string, string> = {
   ready: '受取可能', completed: '完了', cancelled: 'キャンセル',
 }
 
+// 新着強調を自動解除するまでの時間 (ms)
+const NEW_ORDER_HIGHLIGHT_MS = 30_000
+
+type OrdersResponse = { orders: AdminOrder[]; pagination: PaginationMeta }
+
 // 未ログインは proxy.ts で /admin/login に弾かれるため、ページ側で
 // isAuthenticated を見て redirect する必要はない。
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<AdminOrder[]>([])
   const [selectedStatus, setSelectedStatus] = useState('')
   const [pickupDate, setPickupDate] = useState('') // '' = 全日
   const [sort, setSort] = useState<'created_at' | 'pickup_at'>('created_at')
-  const [loading, setLoading] = useState(true)
-  // now は 30 秒間隔で更新 (render 中に Date.now() を呼ばないことで
-  // react-hooks/purity 違反を解消)
-  const [now, setNow] = useState<number>(() => Date.now())
 
+  // ステータス変更中 (API 呼び出し中) は定期取得を止めて一覧の並び替えを避ける
+  const [isMutating, setIsMutating] = useState(false)
+
+  const [newIds, setNewIds] = useState<Set<string>>(new Set())
+  const [overdueNow, setOverdueNow] = useState<number>(() => Date.now())
+  const setGlobalNewCount = useSetNewOrderCount()
+
+  const filterKey = `${selectedStatus}|${pickupDate}|${sort}`
+
+  // SWR polling: key に filter を含めて、変更で自動的に新しいキーに切り替え
+  const { data, error, isLoading, lastUpdatedAt, mutate } = useAdminPolling<OrdersResponse>(
+    ['/admin-orders', selectedStatus, pickupDate, sort],
+    () => adminOrderApi.list({
+      status: selectedStatus || undefined,
+      pickupDate: pickupDate || undefined,
+      sort,
+    }),
+    { pausedByCaller: isMutating },
+  )
+
+  // 新着検知: data の変化と filter の変化を 1 本の effect で管理する。
+  // 「初回取得 or filter 変更直後」の取得は seen に全 ID を入れて新着 0 件に。
+  // それ以降は seen に無い ID を newIds に追加する。
+  const seenIdsRef = useRef<Set<string>>(new Set())
+  const seenFilterKeyRef = useRef<string | null>(null)
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000)
+    if (!data) return
+    const ids = data.orders.map((o) => o.id)
+    const filterChanged = seenFilterKeyRef.current !== filterKey
+    if (filterChanged) {
+      seenIdsRef.current = new Set(ids)
+      seenFilterKeyRef.current = filterKey
+      setNewIds(new Set()) // 前フィルタの新着をクリア
+      return
+    }
+    const added = ids.filter((id) => !seenIdsRef.current.has(id))
+    if (added.length > 0) {
+      setNewIds((prev) => {
+        const next = new Set(prev)
+        for (const id of added) next.add(id)
+        return next
+      })
+      for (const id of added) seenIdsRef.current.add(id)
+    }
+  }, [data, filterKey])
+
+  // newIds の件数を Context に反映 (Sidebar バッジ + タブタイトル用)
+  useEffect(() => {
+    setGlobalNewCount(newIds.size)
+  }, [newIds, setGlobalNewCount])
+
+  // Orders ページから離れるとき (unmount) に Context をクリアする
+  useEffect(() => {
+    return () => setGlobalNewCount(0)
+  }, [setGlobalNewCount])
+
+  // 新着強調を 30s 後に自動解除 (newIds に入ってからの時間計測は面倒なので、
+  // "newIds の集合が変化してから 30s 経ったら一括クリア" の簡易実装)
+  useEffect(() => {
+    if (newIds.size === 0) return
+    const id = setTimeout(() => setNewIds(new Set()), NEW_ORDER_HIGHLIGHT_MS)
+    return () => clearTimeout(id)
+  }, [newIds])
+
+  // overdue 判定用の now を 30s ごとに更新 (既存挙動の維持)
+  useEffect(() => {
+    const id = setInterval(() => setOverdueNow(Date.now()), 30_000)
     return () => clearInterval(id)
   }, [])
 
-  const fetchOrders = useCallback(async () => {
+  async function updateStatus(orderId: string, status: string) {
+    setIsMutating(true)
     try {
-      const result = await adminOrderApi.list({
-        status: selectedStatus || undefined,
-        pickupDate: pickupDate || undefined,
-        sort,
-      })
-      setOrders(result.orders)
+      await adminOrderApi.updateStatus(orderId, status)
+      await mutate()
     } catch (err) {
       console.error(err)
     } finally {
-      setLoading(false)
+      setIsMutating(false)
     }
-  }, [selectedStatus, pickupDate, sort])
+  }
 
-  useEffect(() => {
-    // async IIFE で useEffect 外のマイクロタスクに逃がす (ルール詳細は pickup-settings のコメント参照)
-    let cancelled = false
-    void (async () => { if (!cancelled) await fetchOrders() })()
-    return () => { cancelled = true }
-  }, [fetchOrders])
-
-  async function updateStatus(orderId: string, status: string) {
-    try {
-      await adminOrderApi.updateStatus(orderId, status)
-      await fetchOrders()
-    } catch (err) {
-      console.error(err)
-    }
+  function clearNew() {
+    setNewIds(new Set())
   }
 
   // "受け取り時刻を過ぎても ready/completed になっていない" = 強調対象
-  // state の now を使うことで render 中の Date.now() 呼び出しを避ける。
   function isOverdue(order: AdminOrder): boolean {
     if (!order.pickupAt) return false
     if (order.status === 'ready' || order.status === 'completed' || order.status === 'cancelled') return false
-    return new Date(order.pickupAt).getTime() < now
+    return new Date(order.pickupAt).getTime() < overdueNow
   }
+
+  const orders = data?.orders ?? []
+  const lastUpdatedLabel = useMemo(() => {
+    if (!lastUpdatedAt) return '—'
+    const d = new Date(lastUpdatedAt)
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`
+  }, [lastUpdatedAt])
 
   return (
     <div className="flex min-h-screen">
       <AdminSidebar />
       <main className="flex-1 p-8">
-        <h1 className="text-2xl font-black mb-6">注文管理</h1>
+        <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+          <h1 className="text-2xl font-black">注文管理</h1>
+          <div className="flex items-center gap-3 text-sm">
+            {newIds.size > 0 && (
+              <span className="flex items-center gap-2">
+                <span
+                  data-testid="new-orders-indicator"
+                  className="bg-yellow-100 text-yellow-800 font-bold px-2 py-1 rounded"
+                >
+                  ✨ 新着 {newIds.size} 件
+                </span>
+                <button
+                  data-testid="clear-new-orders"
+                  onClick={clearNew}
+                  className="text-xs text-gray-500 hover:underline"
+                >
+                  すべて確認
+                </button>
+              </span>
+            )}
+            <span className="text-xs text-gray-500" data-testid="last-updated">
+              最終更新: {lastUpdatedLabel}
+            </span>
+            <button
+              data-testid="manual-refresh"
+              onClick={() => mutate()}
+              disabled={isMutating}
+              className="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-50"
+            >
+              🔄 更新
+            </button>
+          </div>
+        </div>
+
+        {error && orders.length > 0 && (
+          <div className="mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
+            ⚠️ 更新に失敗しました (次回自動再試行します)。表示中のデータは直近の取得値です。
+          </div>
+        )}
 
         {/* ステータスフィルタ */}
         <div className="flex gap-2 mb-4 flex-wrap">
@@ -122,21 +218,39 @@ export default function AdminOrdersPage() {
           </select>
         </div>
 
-        {loading ? (
+        {isLoading && orders.length === 0 ? (
           <div className="text-center py-20 text-gray-400">読み込み中...</div>
+        ) : error && orders.length === 0 ? (
+          <div className="text-center py-20">
+            <p className="text-red-600 mb-2">読み込みに失敗しました</p>
+            <button onClick={() => mutate()} className="btn-primary px-4 py-2 text-sm">
+              再試行
+            </button>
+          </div>
         ) : (
           <div className="space-y-4">
             {orders.map((order) => {
               const overdue = isOverdue(order)
+              const isNew = newIds.has(order.id)
               return (
                 <div
                   key={order.id}
                   data-testid={`order-card-${order.id}`}
-                  className={`card p-5 ${overdue ? 'bg-red-50 border-2 border-red-300' : ''}`}
+                  data-new={isNew ? '1' : '0'}
+                  className={`card p-5 ${
+                    isNew
+                      ? 'bg-yellow-50 border-2 border-yellow-300'
+                      : overdue
+                        ? 'bg-red-50 border-2 border-red-300'
+                        : ''
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-4 flex-wrap">
                     <div>
-                      <div className="font-bold text-lg">{order.orderNumber}</div>
+                      <div className="font-bold text-lg flex items-center gap-2">
+                        {order.orderNumber}
+                        {isNew && <span className="badge bg-yellow-200 text-yellow-900 text-xs">✨ 新着</span>}
+                      </div>
                       <div className="text-sm text-gray-500">
                         {order.userName} ({order.userEmail})
                       </div>
@@ -182,7 +296,8 @@ export default function AdminOrdersPage() {
                         key={s}
                         data-testid={`status-btn-${s}`}
                         onClick={() => updateStatus(order.id, s)}
-                        className="px-3 py-1 rounded-lg text-xs font-bold transition-colors bg-white border border-gray-200 hover:border-primary hover:text-primary"
+                        disabled={isMutating}
+                        className="px-3 py-1 rounded-lg text-xs font-bold transition-colors bg-white border border-gray-200 hover:border-primary hover:text-primary disabled:opacity-50"
                       >
                         → {STATUS_LABELS[s]}
                       </button>

@@ -7,31 +7,29 @@ import { adminAppConfigApi, adminDashboardApi, adminPickupApi } from '@/lib/api'
 import { AppConfig, DashboardStats, AdminPickupSlotList } from '@/lib/types'
 import { formatPrice, formatPickupTime, toJstDateKey } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
+import { useAdminPolling } from '@/hooks/useAdminPolling'
 
 // 未ログインは proxy.ts が /admin/login へ弾くため、
 // ページコンポーネント側での認証チェック / リダイレクトは不要。
 export default function DashboardPage() {
   const { isLoading } = useAdminAuth()
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [pickupSlots, setPickupSlots] = useState<AdminPickupSlotList | null>(null)
-  const [appConfig, setAppConfig] = useState<AppConfig | null>(null)
+  const todayKey = toJstDateKey()
 
+  // stats と pickupSlots は SWR で 10 秒ポーリング (useAdminPolling の既定間隔)
+  const { data: stats } = useAdminPolling<DashboardStats>(
+    '/admin-dashboard-stats',
+    () => adminDashboardApi.stats(),
+  )
+  const { data: pickupSlots } = useAdminPolling<AdminPickupSlotList>(
+    ['/admin-pickup-slots', todayKey],
+    () => adminPickupApi.slots(todayKey),
+  )
+
+  // appConfig は AdminMaintenanceBanner で既に 30 秒ポーリングされているため、
+  // Dashboard では初回取得のみでポーリングしない (無駄な負荷回避)
+  const [appConfig, setAppConfig] = useState<AppConfig | null>(null)
   useEffect(() => {
-    // useEffect 内で async IIFE を使い、await 以降の setState を
-    // react-hooks/set-state-in-effect が誤検知する問題を回避する
     let cancelled = false
-    void (async () => {
-      try {
-        const s = await adminDashboardApi.stats()
-        if (!cancelled) setStats(s)
-      } catch (err) { console.error(err) }
-    })()
-    void (async () => {
-      try {
-        const p = await adminPickupApi.slots(toJstDateKey())
-        if (!cancelled) setPickupSlots(p)
-      } catch (err) { console.error(err) }
-    })()
     void (async () => {
       try {
         const c = await adminAppConfigApi.get()
@@ -100,7 +98,7 @@ export default function DashboardPage() {
             {/* 本日の受け取り予定タイムライン */}
             <div className="card p-6 mt-6">
               <h2 className="font-bold text-lg mb-4">本日の受け取り予定</h2>
-              {pickupSlots === null ? (
+              {!pickupSlots ? (
                 <p className="text-gray-400 text-sm">読み込み中...</p>
               ) : pickupSlots.closed ? (
                 <p className="text-gray-400 text-sm">本日は営業時間外です (reason: {pickupSlots.closedReason})</p>

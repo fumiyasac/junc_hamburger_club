@@ -10,6 +10,7 @@ Next.js 16 (App Router) + React 19.2 + TypeScript + Tailwind 3。詳細は [`../
   - ブラウザから admin-api は直接呼ばず、**常に `/api/admin/**` 経由** (BFF Route Handler が Cookie→Authorization に展開)
   - admin 用 JWT は user-api の `JWT_SECRET` と別の `ADMIN_JWT_SECRET` で署名・検証 (aud/iss/role/HS256 強制)
 - `AdminMaintenanceBanner` が全管理ページ上部でメンテナンス状態を 30 秒ポーリング表示 (OFF 戻し忘れ防止)。`/admin/login` と `/admin/app-config` 自身では非表示。アプリ設定のルールは [`../docs/app_config_rules.md`](../docs/app_config_rules.md)
+- `(admin)` 配下は `NewOrdersProvider` で包まれ、一覧系ページは [`useAdminPolling`](src/hooks/useAdminPolling.ts) (SWR 薄ラッパ、既定 10 秒、`NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS` で上書き可) で定期取得する。新着検知・Sidebar バッジ・タブタイトル `(N)` 表示は `NewOrdersContext` が担う。定型は [`.claude/skills/admin-page/SKILL.md`](../.claude/skills/admin-page/SKILL.md) 参照
 - `react-hooks/set-state-in-effect` と `react-hooks/purity` は admin 配下 (`src/app/(admin)/**`, `src/components/admin/**`, `src/hooks/useAdminAuth.ts`) では **error**。全体 (ユーザー `/auth` 側) は `set-state-in-effect` のみ warn (認証仕様未決のため)
 
 ## ルートグループ

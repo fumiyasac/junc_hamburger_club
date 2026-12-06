@@ -203,8 +203,13 @@ export const adminBurgerApi = {
 }
 
 export const adminOrderApi = {
-  list: (opts?: { status?: string; pickupDate?: string; sort?: 'created_at' | 'pickup_at'; page?: number }) => {
-    const qs = new URLSearchParams({ page: String(opts?.page ?? 1) })
+  // limit 既定 50 (backend は 20)。1 画面で見渡せる件数を広げるため webfront 側でデフォルトを上げる。
+  // 1 日の受付が 50 件を超える日が出てきたら、別タスクでページ送り UI を検討する。
+  list: (opts?: { status?: string; pickupDate?: string; sort?: 'created_at' | 'pickup_at'; page?: number; limit?: number }) => {
+    const qs = new URLSearchParams({
+      page: String(opts?.page ?? 1),
+      limit: String(opts?.limit ?? 50),
+    })
     if (opts?.status) qs.set('status', opts.status)
     if (opts?.pickupDate) qs.set('pickupDate', opts.pickupDate)
     if (opts?.sort) qs.set('sort', opts.sort)
