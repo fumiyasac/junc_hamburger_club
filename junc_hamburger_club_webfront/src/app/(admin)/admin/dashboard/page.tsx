@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useAdminAuth } from '@/hooks/useAdminAuth'
-import { adminDashboardApi, adminPickupApi } from '@/lib/api'
-import { DashboardStats, AdminPickupSlotList } from '@/lib/types'
+import { adminAppConfigApi, adminDashboardApi, adminPickupApi } from '@/lib/api'
+import { AppConfig, DashboardStats, AdminPickupSlotList } from '@/lib/types'
 import { formatPrice, formatPickupTime, toJstDateKey } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 
@@ -13,6 +14,7 @@ export default function DashboardPage() {
   const { isLoading } = useAdminAuth()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [pickupSlots, setPickupSlots] = useState<AdminPickupSlotList | null>(null)
+  const [appConfig, setAppConfig] = useState<AppConfig | null>(null)
 
   useEffect(() => {
     // useEffect 内で async IIFE を使い、await 以降の setState を
@@ -28,6 +30,12 @@ export default function DashboardPage() {
       try {
         const p = await adminPickupApi.slots(toJstDateKey())
         if (!cancelled) setPickupSlots(p)
+      } catch (err) { console.error(err) }
+    })()
+    void (async () => {
+      try {
+        const c = await adminAppConfigApi.get()
+        if (!cancelled) setAppConfig(c)
       } catch (err) { console.error(err) }
     })()
     return () => { cancelled = true }
@@ -102,6 +110,9 @@ export default function DashboardPage() {
                 <PickupTimeline slots={pickupSlots.slots} />
               )}
             </div>
+
+            {/* アプリ設定サマリ (詳細は /admin/app-config) */}
+            <AppConfigMiniCard config={appConfig} />
           </>
         ) : (
           <div className="text-center py-20 text-gray-400">読み込み中...</div>
@@ -159,6 +170,39 @@ function StatCard({ title, value, unit, color }: {
         {value}{unit && <span className="text-sm font-semibold text-gray-500 ml-1">{unit}</span>}
       </div>
       <div className="text-sm text-gray-500 mt-1">{title}</div>
+    </div>
+  )
+}
+
+function AppConfigMiniCard({ config }: { config: AppConfig | null }) {
+  return (
+    <div className="card p-6 mt-6">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="font-bold text-lg">アプリ設定</h2>
+        <Link href="/admin/app-config" className="text-sm text-primary hover:underline">
+          詳細 →
+        </Link>
+      </div>
+      {!config ? (
+        <p className="text-gray-400 text-sm">読み込み中...</p>
+      ) : (
+        <div className="space-y-2 text-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-gray-600">メンテナンス:</span>
+            {config.maintenance.enabled ? (
+              <span className="badge bg-red-100 text-red-700 font-bold">🚧 ON</span>
+            ) : (
+              <span className="badge bg-green-100 text-green-700">OFF</span>
+            )}
+          </div>
+          <div className="text-gray-600">
+            📱 iOS: min <span className="font-mono">{config.ios.minVersion}</span> / latest <span className="font-mono">{config.ios.latestVersion}</span>
+          </div>
+          <div className="text-gray-600">
+            🤖 Android: min <span className="font-mono">{config.android.minVersion}</span> / latest <span className="font-mono">{config.android.latestVersion}</span>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

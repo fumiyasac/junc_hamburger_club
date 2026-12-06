@@ -1042,12 +1042,31 @@ curl -s http://localhost:3100/api/v1/store | jq
 
 curl -s http://localhost:3100/api/v1/app-config | jq
 # → maintenance.enabled/message, ios.{minVersion,latestVersion}, android.{...}
+# Cache-Control: no-store が付与されており、PUT 直後の反映はキャッシュに邪魔されない
+
+# 管理画面経由だと BFF (/api/admin/app-config) が Cookie を Authorization に展開して
+# admin-api に転送する。ブラウザから直接 8081 を叩かない。
+curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8081/api/v1/admin/app-config | jq
+# → data.{maintenance, ios, android, updatedAt}
+#   updatedAt は楽観ロック用。PUT 時にそのまま body に乗せるのが正しい使い方。
 
 curl -s -X PUT http://localhost:8081/api/v1/admin/app-config \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"iosLatestVersion":"1.2.0","maintenanceMode":false}' | jq
-# 部分更新 (送ったキーだけ更新)
+  -d '{"iosLatestVersion":"1.2.0","maintenanceMode":false,"updatedAt":"<直前のGETで取得したupdatedAt>"}' | jq
+# 部分更新 (送ったキーだけ更新)。詳細ルールは docs/app_config_rules.md
+# - バージョンは x.y.z 形式 (プレリリース不可、各要素 0-9999)
+# - 保存後の min <= latest を ios/android それぞれで検証
+# - maintenanceMode=true のとき maintenanceMessage (<=500 文字) 必須
+# - updatedAt が現在値と不一致なら 409 APP_CONFIG_CONFLICT
 ```
+
+管理画面 `/admin/app-config` の確認:
+
+| URL | 確認項目 |
+|---|---|
+| `http://localhost:3002/admin/app-config` | フォーム表示、変更 → 保存で成功メッセージ、不正値でフィールドにエラー、メンテ ON 切替時に確認ダイアログ |
+| 全管理ページ | メンテ ON のとき上部に赤帯 (AdminMaintenanceBanner) が出る、OFF で消える |
+| `http://localhost:3002/admin/dashboard` | アプリ設定サマリのミニカードが表示される |
 
 ### 9-5. 注文ステータス遷移制御
 

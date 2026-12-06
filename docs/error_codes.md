@@ -110,10 +110,12 @@
 
 ### アプリ設定
 
-| HTTP | code | message |
-|---|---|---|
-| 500 | `APP_CONFIG_NOT_FOUND` | アプリ設定が初期化されていません |
-| 500 | `STORE_PROFILE_MISSING` | 店舗プロフィールが設定されていません |
+| HTTP | code | message | details | 発生箇所 |
+|---|---|---|---|---|
+| 400 | `VALIDATION_FAILED` | アプリ設定の入力値が不正です | `{issues: [{field, code, message}]}` | Admin API `PUT /app-config`。`code` は `VERSION_FORMAT` / `VERSION_ORDER` / `MAINTENANCE_MESSAGE_REQUIRED` / `MAINTENANCE_MESSAGE_TOO_LONG` のいずれか。詳細は [`app_config_rules.md`](app_config_rules.md) §4 |
+| 409 | `APP_CONFIG_CONFLICT` | 他の管理者が先に更新しています | `{current, received}` (どちらも ISO8601) | Admin API `PUT /app-config` の楽観ロック。クライアントは再取得して再試行する |
+| 500 | `APP_CONFIG_NOT_FOUND` | アプリ設定が初期化されていません | — | `app_config` の id=1 行が無いとき (`init-db/07_app_config.sql` が流れていれば発生しない) |
+| 500 | `STORE_PROFILE_MISSING` | 店舗プロフィールが設定されていません | — | |
 
 ## 命名規則
 

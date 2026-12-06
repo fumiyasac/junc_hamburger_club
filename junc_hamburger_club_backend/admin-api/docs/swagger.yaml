@@ -387,22 +387,37 @@ components:
 
     AppConfig:
       type: object
+      required: [maintenance, ios, android, updatedAt]
       properties:
         maintenance:
           type: object
+          required: [enabled, message]
           properties:
             enabled: { type: boolean }
-            message: { type: string, nullable: true }
+            message:
+              type: string
+              nullable: true
+              description: |
+                メンテナンス中にユーザーへ提示する文言。
+                maintenance.enabled=true のときは必須 (空文字・null は拒否)。
+                OFF 状態では null または空文字どちらでも可。
         ios:
           type: object
+          required: [minVersion, latestVersion]
           properties:
-            minVersion: { type: string }
-            latestVersion: { type: string }
+            minVersion: { type: string, example: "1.0.0" }
+            latestVersion: { type: string, example: "1.0.0" }
         android:
           type: object
+          required: [minVersion, latestVersion]
           properties:
-            minVersion: { type: string }
-            latestVersion: { type: string }
+            minVersion: { type: string, example: "1.0.0" }
+            latestVersion: { type: string, example: "1.0.0" }
+        updatedAt:
+          type: string
+          format: date-time
+          description: 最終更新日時 (JST, ISO8601)。PUT で楽観ロックに使う
+          example: "2026-12-06T10:30:00+09:00"
 
 paths:
   # ── Auth ─────────────────────────────────────────────────────────────
@@ -1176,6 +1191,15 @@ paths:
     put:
       tags: [AppConfig]
       summary: アプリ設定の部分更新
+      description: |
+        送信されたフィールドだけを上書きする。保存後の値 (現在値 + 送信値のマージ) に
+        対して以下を検証:
+          - 各バージョンが `x.y.z` 形式 (各要素 0-9999、プレリリース不可)
+          - `iosMinVersion <= iosLatestVersion` / `androidMinVersion <= androidLatestVersion`
+          - `maintenanceMode=true` のとき `maintenanceMessage` が空でない
+          - `maintenanceMessage` は 500 文字以内
+
+        `updatedAt` を送ると楽観ロック (他者の更新で値が変わっていれば 409)。省略時はスキップ。
       security:
         - BearerAuth: []
       requestBody:
@@ -1186,14 +1210,41 @@ paths:
               type: object
               properties:
                 maintenanceMode:      { type: boolean }
-                maintenanceMessage:   { type: string, nullable: true }
-                iosMinVersion:        { type: string }
-                iosLatestVersion:     { type: string }
-                androidMinVersion:    { type: string }
-                androidLatestVersion: { type: string }
+                maintenanceMessage:
+                  type: string
+                  maxLength: 500
+                  description: |
+                    省略 (キー未送信) すると変更なし。
+                    空文字を送るとクリア。null は受け付けない (OpenAPI 的に nullable を付けていない点に注意)。
+                iosMinVersion:        { type: string, example: "1.2.0" }
+                iosLatestVersion:     { type: string, example: "1.3.0" }
+                androidMinVersion:    { type: string, example: "1.2.0" }
+                androidLatestVersion: { type: string, example: "1.3.0" }
+                updatedAt:
+                  type: string
+                  format: date-time
+                  description: |
+                    楽観ロック用。GET で取得した値を文字列のまま送ること
+                    (`new Date(...).toISOString()` 等で再整形しない)。
+                    秒精度 + JST `+09:00` オフセット前提で、サーバー側は
+                    time.Time に parse したうえで Equal() 比較する。
+                    **推奨**: 常に送る。省略すると他者の上書きを検知できない。
+                    不一致は 409 APP_CONFIG_CONFLICT。
       responses:
         '200':
-          description: OK
+          description: OK (更新後の全体を data に含めて返す)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: '#/components/schemas/AppConfig' }
+        '409':
+          description: APP_CONFIG_CONFLICT
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '400':
           description: VALIDATION_FAILED
           content:

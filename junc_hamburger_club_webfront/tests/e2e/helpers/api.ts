@@ -103,4 +103,29 @@ export async function createReceivedOrder(accessToken: string): Promise<{ id: st
   return { id: order.id, orderNumber: order.orderNumber }
 }
 
+/**
+ * app_config を初期値 (メンテ OFF / 1.0.0 × 4) に戻す。
+ * app_config は単一行の共有設定のため、各テストの afterEach で確実に呼び出す。
+ */
+export async function resetAppConfig(): Promise<void> {
+  const token = await adminLogin()
+  // 楽観ロックのために現在の updatedAt を取得してから PUT
+  const current = (await request(`${ADMIN_API}/app-config`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })) as { updatedAt: string }
+  await request(`${ADMIN_API}/app-config`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      maintenanceMode: false,
+      maintenanceMessage: '',
+      iosMinVersion: '1.0.0',
+      iosLatestVersion: '1.0.0',
+      androidMinVersion: '1.0.0',
+      androidLatestVersion: '1.0.0',
+      updatedAt: current.updatedAt,
+    }),
+  })
+}
+
 export { USER_API, ADMIN_API }

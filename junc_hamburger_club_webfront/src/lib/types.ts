@@ -205,3 +205,33 @@ export interface DashboardStats {
   totalBurgers: number
   popularBurgers: { name: string; count: number }[]
 }
+
+// アプリ設定 (app_config)。詳細は docs/app_config_rules.md
+export interface AppConfig {
+  maintenance: {
+    enabled: boolean
+    message: string | null
+  }
+  ios: { minVersion: string; latestVersion: string }
+  android: { minVersion: string; latestVersion: string }
+  updatedAt: string // ISO8601 (JST)、楽観ロック用
+}
+
+// PUT /admin/app-config body。部分更新 + 楽観ロック。
+export interface AppConfigUpdate {
+  maintenanceMode?: boolean
+  maintenanceMessage?: string
+  iosMinVersion?: string
+  iosLatestVersion?: string
+  androidMinVersion?: string
+  androidLatestVersion?: string
+  updatedAt?: string
+}
+
+// PUT 失敗時の details.issues の 1 要素。
+// code: VERSION_FORMAT / VERSION_ORDER / MAINTENANCE_MESSAGE_REQUIRED / MAINTENANCE_MESSAGE_TOO_LONG
+export interface AppConfigIssue {
+  field: string
+  code: string
+  message: string
+}
