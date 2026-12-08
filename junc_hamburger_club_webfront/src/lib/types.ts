@@ -103,6 +103,33 @@ export interface Order {
   items: OrderItem[]
 }
 
+// 一覧用の軽量 Order。items は options snapshot を含まず optionCount のみ。
+// 詳細は GET /orders/:orderId (= Order 型) を使う。
+export interface OrderListItemItem {
+  id: string
+  burgerId: string
+  burgerName: string
+  burgerImageUrl: string | null
+  quantity: number
+  unitPrice: number
+  subtotal: number
+  optionCount: number
+}
+
+export interface OrderListItem {
+  id: string
+  orderNumber: string
+  status: Order['status']
+  totalAmount: number
+  taxAmount: number
+  notes: string | null
+  estimatedReadyAt: string | null
+  pickupAt: string | null
+  createdAt: string
+  updatedAt: string
+  items: OrderListItemItem[]
+}
+
 export interface PickupSettings {
   id: string
   storeId: string

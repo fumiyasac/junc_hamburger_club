@@ -18,26 +18,9 @@ export default [
   },
   {
     rules: {
-      // React 19.2 で追加された React Compiler 系の新規ルール (全体)。
-      //  - set-state-in-effect: /auth (useAuth) の localStorage hydration パターンが
-      //    該当。認証仕様が未確定なので現状維持 (警告で件数の増加を検知する)。
-      //  - purity: 全体では error、ただし useAuth 等で例外が出たら個別に
-      //    override で緩める方針
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/purity': 'error',
-    },
-  },
-  {
-    // 管理画面は認証改修 (#admin_auth_server_side_guard PR) で
-    //  - useAdminAuth の localStorage hydration を排除
-    //  - admin/orders の Date.now() は state + setInterval に変更
-    // を完了した。admin 配下は 2 ルールとも error に戻す。
-    files: [
-      'src/app/(admin)/**/*.{ts,tsx}',
-      'src/components/admin/**/*.{ts,tsx}',
-      'src/hooks/useAdminAuth.ts',
-    ],
-    rules: {
+      // React 19.2 で追加された React Compiler 系のルール。
+      // 認証を BFF + /api/auth/me ベースに移行した時点で useAuth の違反は消えたため、
+      // 全体で error に戻す (admin / 公開 どちらも同じ厳しさで運用)。
       'react-hooks/set-state-in-effect': 'error',
       'react-hooks/purity': 'error',
     },

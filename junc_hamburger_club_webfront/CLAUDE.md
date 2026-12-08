@@ -5,10 +5,12 @@ Next.js 16 (App Router) + React 19.2 + TypeScript + Tailwind 3。詳細は [`../
 - 本ディレクトリでは AI エージェント向け規約として **本 `CLAUDE.md` が優先**。`AGENTS.md` は Next.js 16 が `next dev` 実行時に自動生成・再追記するもので (`node_modules/next/dist/server/lib/generate-agent-files.js`)、Next.js ランタイム仕様の参照用。手で編集しても dev 起動で上書きされるため、コミットだけして放置する運用。
 
 - Lint は Next.js 16 で `next lint` が廃止され、ESLint 9 **flat config** (`eslint.config.mjs`) + `eslint src` 直接実行。
-- 管理画面の認証は **サーバー側** (proxy.ts + BFF + HttpOnly Cookie) を正とする。詳細: [`../docs/webfront_route_guard.md`](../docs/webfront_route_guard.md)
-  - `src/proxy.ts` が `/admin/**` を Cookie 検証でガード (未ログインは `/admin/login?next=...` に戻す)
-  - ブラウザから admin-api は直接呼ばず、**常に `/api/admin/**` 経由** (BFF Route Handler が Cookie→Authorization に展開)
-  - admin 用 JWT は user-api の `JWT_SECRET` と別の `ADMIN_JWT_SECRET` で署名・検証 (aud/iss/role/HS256 強制)
+- 認証は **サーバー側** (proxy.ts + BFF + HttpOnly Cookie) を正とする。詳細: [`../docs/webfront_route_guard.md`](../docs/webfront_route_guard.md)
+  - `src/proxy.ts` が `/admin/**` と `/mypage/**` を Cookie 検証でガード (未ログインは `/admin/login?next=` / `/auth?next=` に戻す)
+  - ブラウザから admin-api / user-api (認証必須) は直接呼ばず、**常に `/api/admin/**` / `/api/auth/**` / `/api/user/**` 経由** (BFF Route Handler が Cookie→Authorization に展開)
+  - admin 用 JWT は `ADMIN_JWT_SECRET` (aud=`junc-admin-api` / role=`admin` 強制)、ユーザー用は `USER_JWT_SECRET` (= user-api の `JWT_SECRET` と同一値、aud=`junc-user-api`)。両者完全分離
+  - ユーザー Cookie は access (Max-Age=15m) + refresh (Max-Age=30d) の 2 本。期限切れは BFF で自動 refresh される (`src/lib/server/refreshMutex.ts` で並走を 1 本に coalesce + user-api 側 90s grace の多層)
+  - 公開 API (`burgers` / `news` / `store` / `app-config` など認証不要) のみブラウザから `NEXT_PUBLIC_USER_API_URL` で直接叩く
 - `AdminMaintenanceBanner` が全管理ページ上部でメンテナンス状態を 30 秒ポーリング表示 (OFF 戻し忘れ防止)。`/admin/login` と `/admin/app-config` 自身では非表示。アプリ設定のルールは [`../docs/app_config_rules.md`](../docs/app_config_rules.md)
 - `(admin)` 配下は `NewOrdersProvider` で包まれ、一覧系ページは [`useAdminPolling`](src/hooks/useAdminPolling.ts) (SWR 薄ラッパ、既定 10 秒、`NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS` で上書き可) で定期取得する。新着検知・Sidebar バッジ・タブタイトル `(N)` 表示は `NewOrdersContext` が担う。定型は [`.claude/skills/admin-page/SKILL.md`](../.claude/skills/admin-page/SKILL.md) 参照
 - `react-hooks/set-state-in-effect` と `react-hooks/purity` は admin 配下 (`src/app/(admin)/**`, `src/components/admin/**`, `src/hooks/useAdminAuth.ts`) では **error**。全体 (ユーザー `/auth` 側) は `set-state-in-effect` のみ warn (認証仕様未決のため)

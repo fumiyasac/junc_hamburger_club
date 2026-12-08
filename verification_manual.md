@@ -471,6 +471,24 @@ curl -s http://localhost:3000/api/v1/orders \
 □ ステータス変更中は定期取得が一時停止し、変更後に即時反映される
 ```
 
+#### マイページ（`http://localhost:3002/mypage`）
+
+```
+確認項目:
+□ 未ログインで /mypage/orders を開くと /auth?next=/mypage/orders に戻される
+□ /auth で登録 or ログインすると next 先 (または /mypage) に遷移
+□ /mypage: プロフィール概要 + 直近 3 件の注文 + 進行中注文バナー (received/preparing/ready)
+□ /mypage/orders: ページネーション (page / limit=10)、Prev/Next ボタン
+□ /mypage/orders/:id: 明細 + ステータスタイムライン、進行中は 10 秒間隔で自動更新
+□ received 状態の注文を自分でキャンセルできる (confirm ダイアログ)
+□ preparing 以降はキャンセルボタンが表示されない
+□ /mypage/profile: 名前変更・パスワード変更
+□ Header の「ログアウト」で Cookie が消え、トップページに戻る
+□ 開発者ツール: localStorage に junc_token / junc_user / junc_admin_token が残っていない
+□ 開発者ツール: Cookie に junc_user_access (HttpOnly) / junc_user_refresh (HttpOnly) が存在
+□ access token 期限切れ (ACCESS_TOKEN_TTL_SEC=10 で backend 起動) でも操作を続けられる
+```
+
 ---
 
 ### 4-8 受け取り枠 (Pickup Slot) の検証

@@ -55,16 +55,17 @@ jobs:
     needs: lint-typecheck-test-build
     runs-on: ubuntu-latest
     env:
-      # 公開 (ブラウザから直接呼ぶ)
+      # 公開 (ブラウザから直接呼ぶ) — 認証不要な API
       NEXT_PUBLIC_USER_API_URL: http://localhost:3100/api/v1
-      # 管理画面の SWR ポーリング間隔 (useAdminPolling の既定)。
-      # E2E では新着検知テストを現実的な時間で回すため 2 秒に短縮する。
+      # 管理画面 / マイページの SWR ポーリング間隔 (usePolling の既定)。
+      # E2E では新着検知 / 自動更新テストを現実的な時間で回すため 2 秒に短縮する。
       # 本番では未設定 → 既定 10 秒。
-      NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS: '2000'
+      NEXT_PUBLIC_POLL_INTERVAL_MS: '2000'
       # サーバー専用 (Route Handler / proxy.ts)。
-      # ADMIN_JWT_SECRET は "Generate ADMIN_JWT_SECRET" ステップで $GITHUB_ENV に export する
+      # ADMIN_JWT_SECRET / USER_JWT_SECRET は後続ステップで $GITHUB_ENV に export する
       # (backend .env と webfront の両方で同一値が必要)
       ADMIN_API_INTERNAL_URL: http://localhost:8081/api/v1/admin
+      USER_API_INTERNAL_URL: http://localhost:3100/api/v1
       APP_ORIGIN: http://localhost:3002
       # E2E helper 用
       E2E_BASE_URL: http://localhost:3002
@@ -76,20 +77,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Generate ADMIN_JWT_SECRET (shared between backend and webfront)
+      - name: Generate shared secrets (ADMIN_JWT_SECRET / USER_JWT_SECRET)
         run: |
-          # admin-api (backend) と webfront (proxy.ts / BFF) は同じ値で署名・検証する必要がある。
+          # admin-api と webfront は ADMIN_JWT_SECRET を同一値で検証する。
+          # user-api と webfront は JWT_SECRET (= USER_JWT_SECRET) を同一値で検証する。
           # ジョブ全体で共有するため $GITHUB_ENV に書き出す。
+          # access token の TTL は E2E のリフレッシュ確認を現実的な時間で回すため 10 秒に短縮。
           echo "ADMIN_JWT_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+          echo "USER_JWT_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
 
       - name: Prepare backend .env
         working-directory: junc_hamburger_club_backend
         run: |
           cp .env.example .env
-          # JWT_SECRET (user-api) は admin-api とは別に生成する (トークン分離)。
+          # JWT_SECRET (user-api) と ADMIN_JWT_SECRET (admin-api) は別の値で分離。
+          # webfront 側では USER_JWT_SECRET = user-api の JWT_SECRET と**同一値**にする。
           echo "" >> .env
-          echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
+          echo "JWT_SECRET=${USER_JWT_SECRET}" >> .env
           echo "ADMIN_JWT_SECRET=${ADMIN_JWT_SECRET}" >> .env
+          # E2E で access token の期限切れ挙動を確認するため、短い TTL に上書き。
+          # 本番は .env.example 既定 (15 分)。
+          echo "ACCESS_TOKEN_TTL_SEC=10" >> .env
 
       - name: Start backend (docker compose)
         working-directory: junc_hamburger_club_backend

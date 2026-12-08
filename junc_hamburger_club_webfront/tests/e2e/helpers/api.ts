@@ -128,4 +128,41 @@ export async function resetAppConfig(): Promise<void> {
   })
 }
 
+/**
+ * ブラウザから BFF `/api/auth/register` 経由でユーザー登録し、HttpOnly Cookie を
+ * Playwright の context に流し込む。
+ *
+ * - localStorage は使わない (useAuth は /api/auth/me 経由で user を読む)
+ * - 戻り値はテスト内で orderApi を直接叩くための accessToken も含む (user-api 直叩き用)
+ */
+export async function registerAndLoginViaBff(page: import('@playwright/test').Page): Promise<{
+  accessToken: string
+  email: string
+  password: string
+}> {
+  const email = `e2e-mypage-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
+  const password = 'password123'
+  // 1) user-api を直接叩いて accessToken を得る (テスト内の API ヘルパで使う)
+  const direct = (await request(`${USER_API}/auth/register`, {
+    method: 'POST',
+    body: JSON.stringify({ name: 'E2E Mypage', email, password }),
+  })) as { accessToken: string }
+
+  // 2) BFF 経由でログインして HttpOnly Cookie を context に流す
+  const base = process.env.E2E_BASE_URL ?? 'http://localhost:3002'
+  const ctx = await (await import('@playwright/test')).request.newContext({ baseURL: base })
+  try {
+    const res = await ctx.post('/api/auth/login', {
+      headers: { Origin: base, 'Content-Type': 'application/json' },
+      data: { email, password },
+    })
+    if (!res.ok()) throw new Error(`BFF login failed: ${res.status()} ${await res.text()}`)
+    const state = await ctx.storageState()
+    await page.context().addCookies(state.cookies)
+  } finally {
+    await ctx.dispose()
+  }
+  return { accessToken: direct.accessToken, email, password }
+}
+
 export { USER_API, ADMIN_API }

@@ -47,6 +47,7 @@ Flutter モバイルアプリ・TypeScript/Go バックエンド・Next.js Web �
 - 統一エラー形式 (`{error:{code,message,details}}`) — 詳細は [`docs/error_codes.md`](docs/error_codes.md)
 - 注文作成の冪等性 (`Idempotency-Key` ヘッダ)、注文プレビュー (POST /orders/preview)、注文ステータス遷移の制御 (`received→preparing→ready→completed` + キャンセルは `preparing` まで)
 - 店舗情報 (`GET /store`) / アプリ設定 (`GET /app-config` + `PUT /admin/app-config`、楽観ロック + バージョン形式検証付き。詳細は [`docs/app_config_rules.md`](docs/app_config_rules.md)) — モバイル起動時向け
+- 注文履歴 (`GET /orders?page=&limit=`) — ページネーション付き、一覧 items は `optionCount` のみ軽量。詳細は `GET /orders/:id` で full options snapshot
 
 ---
 
@@ -379,9 +380,15 @@ NEXT_PUBLIC_USER_API_URL=http://localhost:3100/api/v1
 
 # サーバー専用 (Route Handler / proxy.ts でのみ使う)
 ADMIN_API_INTERNAL_URL=http://localhost:8081/api/v1/admin
-# admin-api の ADMIN_JWT_SECRET と同一値 (管理画面サーバー側ガードで JWT 検証に使用)
+# admin-api の ADMIN_JWT_SECRET と**同一値** (管理画面サーバー側ガードで JWT 検証に使用)
 ADMIN_JWT_SECRET=your_admin_jwt_secret_here_change_in_production
-# CSRF 対策: /api/admin/** の書き込みで Origin が完全一致でないと拒否
+
+# ユーザー認証 BFF (/api/auth/* /api/user/*) 用
+USER_API_INTERNAL_URL=http://localhost:3100/api/v1
+# user-api の JWT_SECRET と**同一値** (必須、別値だと user Cookie が検証できずログイン直後に 401)
+USER_JWT_SECRET=your_jwt_secret_here_change_in_production
+
+# CSRF 対策: /api/admin/** / /api/auth/** / /api/user/** の書き込みで Origin が完全一致でないと拒否
 APP_ORIGIN=http://localhost:3002
 ```
 
@@ -411,6 +418,10 @@ npm run dev
 | `http://localhost:3002/admin/users` | ユーザー管理 |
 | `http://localhost:3002/admin/pickup-settings` | 受け取り枠設定 |
 | `http://localhost:3002/admin/app-config` | アプリ設定 (メンテナンスモード / 強制アップデート) |
+| `http://localhost:3002/mypage` | マイページ (プロフィール概要 + 直近 3 件 + 進行中注文バナー) |
+| `http://localhost:3002/mypage/orders` | 注文履歴一覧 (ページネーション) |
+| `http://localhost:3002/mypage/orders/:id` | 注文詳細 (自動更新 / received のみキャンセル可) |
+| `http://localhost:3002/mypage/profile` | プロフィール (名前変更 + パスワード変更) |
 
 ### 7-5. プロダクションビルド
 
