@@ -278,6 +278,50 @@ components:
           items:
             $ref: '#/components/schemas/OrderItem'
 
+    # 一覧用の軽量 Order。items は options snapshot を含まず optionCount のみ。
+    # 詳細は GET /orders/:orderId で Order schema (full) を返す。
+    OrderListItem:
+      type: object
+      required: [id, orderNumber, status, totalAmount, taxAmount, createdAt, updatedAt, items]
+      properties:
+        id: { type: string }
+        orderNumber: { type: string, example: "JUNC-20261207-0042" }
+        status:
+          type: string
+          enum: [received, preparing, ready, completed, cancelled]
+        totalAmount: { type: number }
+        taxAmount: { type: number }
+        notes: { type: string, nullable: true }
+        estimatedReadyAt: { type: string, format: date-time, nullable: true }
+        pickupAt: { type: string, format: date-time, nullable: true, description: 受け取り予定 (JST, ISO 8601 +09:00) }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, burgerId, burgerName, quantity, unitPrice, subtotal, optionCount]
+            properties:
+              id: { type: string }
+              burgerId: { type: string }
+              burgerName: { type: string }
+              burgerImageUrl: { type: string, nullable: true }
+              quantity: { type: integer }
+              unitPrice: { type: number }
+              subtotal: { type: number }
+              optionCount:
+                type: integer
+                description: 選択オプションの件数のみ。full snapshot は GET /orders/:orderId で取得する
+
+    PaginationMeta:
+      type: object
+      required: [total, page, limit, pages]
+      properties:
+        total: { type: integer, example: 42 }
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 20 }
+        pages: { type: integer, example: 3 }
+
     Option:
       type: object
       required: [id, name, priceDelta, isAvailable, displayOrder]
@@ -1010,23 +1054,48 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
     get:
       tags: [Orders]
-      summary: 注文履歴取得
+      summary: 注文履歴取得 (ページネーション)
+      description: |
+        注文履歴をページングで返す。**一覧では `items[].options` snapshot を含めず `optionCount` のみ**
+        (詳細は `GET /orders/{orderId}` で full options を返す)。Flutter の無限スクロールでも
+        軽量に扱える。新しい順 (`created_at DESC`)。
       security:
         - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
       responses:
         '200':
-          description: 注文一覧
+          description: 注文一覧 + pagination
           content:
             application/json:
               schema:
                 type: object
+                required: [success, data]
                 properties:
-                  success:
-                    type: boolean
+                  success: { type: boolean }
                   data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Order'
+                    type: object
+                    required: [orders, pagination]
+                    properties:
+                      orders:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OrderListItem'
+                      pagination:
+                        $ref: '#/components/schemas/PaginationMeta'
+        '401':
+          description: |
+            `TOKEN_MISSING` / `TOKEN_EXPIRED` / `TOKEN_INVALID` / `USER_DEACTIVATED` のいずれか
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /orders/{orderId}:
     get:

@@ -6,7 +6,7 @@ import { AdminOrder, PaginationMeta } from '@/lib/types'
 import { allowedNext, OrderStatus } from '@/lib/order_status'
 import { formatDate, formatPickupTime, formatPrice, ORDER_STATUS_COLOR, ORDER_STATUS_LABEL, toJstDateKey } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
-import { useAdminPolling } from '@/hooks/useAdminPolling'
+import { usePolling } from '@/hooks/usePolling'
 import { useSetNewOrderCount } from '@/components/admin/NewOrdersContext'
 
 const STATUSES = ['', 'received', 'preparing', 'ready', 'completed', 'cancelled']
@@ -37,7 +37,7 @@ export default function AdminOrdersPage() {
   const filterKey = `${selectedStatus}|${pickupDate}|${sort}`
 
   // SWR polling: key に filter を含めて、変更で自動的に新しいキーに切り替え
-  const { data, error, isLoading, lastUpdatedAt, mutate } = useAdminPolling<OrdersResponse>(
+  const { data, error, isLoading, lastUpdatedAt, mutate } = usePolling<OrdersResponse>(
     ['/admin-orders', selectedStatus, pickupDate, sort],
     () => adminOrderApi.list({
       status: selectedStatus || undefined,

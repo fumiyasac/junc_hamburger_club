@@ -276,27 +276,100 @@ export async function createOrder(req: AuthRequest, res: Response): Promise<void
   }
 }
 
+// GET /orders — ページネーション付き注文履歴。一覧用に items は slim 版 (options 配列は含めず
+// optionCount のみ)。詳細は GET /orders/:orderId で full options snapshot を返す。
 export async function getOrders(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.user!.userId;
+
+  const page = Math.max(1, parseInt(String(req.query.page ?? '1'), 10) || 1);
+  const rawLimit = parseInt(String(req.query.limit ?? '20'), 10) || 20;
+  const limit = Math.min(100, Math.max(1, rawLimit));
+  const offset = (page - 1) * limit;
+
+  const [[countRow]] = await pool.query<RowDataPacket[]>(
+    'SELECT COUNT(*) AS total FROM orders WHERE user_id = ?',
+    [userId],
+  );
+  const total = Number((countRow as { total: number }).total);
+
   const [orderRows] = await pool.query<RowDataPacket[]>(
-    'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 20',
-    [userId]
+    'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?',
+    [userId, limit, offset],
   );
-  const orderIds = (orderRows as OrderRow[]).map((o) => o.id);
-  const optionsByItemId = await loadOrderItemOptions(orderIds);
+  const orders = orderRows as OrderRow[];
 
-  const orders = await Promise.all(
-    (orderRows as OrderRow[]).map(async (order) => {
-      const [itemRows] = await pool.query<RowDataPacket[]>(
-        `SELECT oi.*, b.name AS burger_name, b.image_url AS burger_image_url
-         FROM order_items oi JOIN burgers b ON oi.burger_id = b.id WHERE oi.order_id = ?`,
-        [order.id]
-      );
-      return formatOrder(order, itemRows as OrderItemRow[], optionsByItemId);
-    })
+  if (orders.length === 0) {
+    res.json({
+      success: true,
+      data: { orders: [], pagination: { total, page, limit, pages: Math.ceil(total / limit) } },
+    });
+    return;
+  }
+
+  const orderIds = orders.map((o) => o.id);
+
+  // 明細を 1 クエリで取得 (N+1 解消)
+  const [itemRows] = await pool.query<RowDataPacket[]>(
+    `SELECT oi.*, b.name AS burger_name, b.image_url AS burger_image_url
+     FROM order_items oi
+     JOIN burgers b ON oi.burger_id = b.id
+     WHERE oi.order_id IN (?)
+     ORDER BY oi.order_id, oi.id`,
+    [orderIds],
   );
+  const itemsByOrderId = new Map<number, OrderItemRow[]>();
+  for (const row of itemRows as OrderItemRow[]) {
+    const oid = row.order_id;
+    if (!itemsByOrderId.has(oid)) itemsByOrderId.set(oid, []);
+    itemsByOrderId.get(oid)!.push(row);
+  }
 
-  res.json({ success: true, data: orders });
+  // オプション数のみ 1 クエリで集計 (一覧では options snapshot を省く — 詳細 API に残す)
+  const itemIds = (itemRows as OrderItemRow[]).map((r) => r.id);
+  const optionCountByItemId = new Map<number, number>();
+  if (itemIds.length > 0) {
+    const [optCountRows] = await pool.query<RowDataPacket[]>(
+      `SELECT order_item_id, COUNT(*) AS cnt
+       FROM order_item_options
+       WHERE order_item_id IN (?)
+       GROUP BY order_item_id`,
+      [itemIds],
+    );
+    for (const r of optCountRows as RowDataPacket[]) {
+      optionCountByItemId.set(r['order_item_id'] as number, Number(r['cnt']));
+    }
+  }
+
+  const formatted = orders.map((order) => ({
+    id: String(order.id),
+    orderNumber: order.order_number,
+    status: order.status,
+    totalAmount: parseFloat(order.total_amount),
+    taxAmount: parseFloat(order.tax_amount),
+    notes: order.notes,
+    estimatedReadyAt: order.estimated_ready_at,
+    pickupAt: order.pickup_at ? formatJstIso(order.pickup_at) : null,
+    createdAt: order.created_at,
+    updatedAt: order.updated_at,
+    items: (itemsByOrderId.get(order.id) ?? []).map((i) => ({
+      id: String(i.id),
+      burgerId: String(i.burger_id),
+      burgerName: i.burger_name,
+      burgerImageUrl: i.burger_image_url,
+      quantity: i.quantity,
+      unitPrice: parseFloat(i.unit_price),
+      subtotal: parseFloat(i.subtotal),
+      optionCount: optionCountByItemId.get(i.id) ?? 0,
+    })),
+  }));
+
+  res.json({
+    success: true,
+    data: {
+      orders: formatted,
+      pagination: { total, page, limit, pages: Math.ceil(total / limit) },
+    },
+  });
 }
 
 export async function getOrderById(req: AuthRequest, res: Response): Promise<void> {

@@ -7,7 +7,7 @@ import { adminAppConfigApi, adminDashboardApi, adminPickupApi } from '@/lib/api'
 import { AppConfig, DashboardStats, AdminPickupSlotList } from '@/lib/types'
 import { formatPrice, formatPickupTime, toJstDateKey } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
-import { useAdminPolling } from '@/hooks/useAdminPolling'
+import { usePolling } from '@/hooks/usePolling'
 
 // 未ログインは proxy.ts が /admin/login へ弾くため、
 // ページコンポーネント側での認証チェック / リダイレクトは不要。
@@ -15,12 +15,12 @@ export default function DashboardPage() {
   const { isLoading } = useAdminAuth()
   const todayKey = toJstDateKey()
 
-  // stats と pickupSlots は SWR で 10 秒ポーリング (useAdminPolling の既定間隔)
-  const { data: stats } = useAdminPolling<DashboardStats>(
+  // stats と pickupSlots は SWR で 10 秒ポーリング (usePolling の既定間隔)
+  const { data: stats } = usePolling<DashboardStats>(
     '/admin-dashboard-stats',
     () => adminDashboardApi.stats(),
   )
-  const { data: pickupSlots } = useAdminPolling<AdminPickupSlotList>(
+  const { data: pickupSlots } = usePolling<AdminPickupSlotList>(
     ['/admin-pickup-slots', todayKey],
     () => adminPickupApi.slots(todayKey),
   )

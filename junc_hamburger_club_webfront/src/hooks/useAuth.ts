@@ -1,42 +1,69 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { User } from '@/lib/types'
+import { useCallback, useEffect, useState } from 'react'
+import { ApiError, authApi } from '@/lib/api'
+import type { User } from '@/lib/types'
 
 interface AuthState {
   user: User | null
-  token: string | null
   isLoading: boolean
 }
 
+// 公開サイトの認証状態は **サーバー** (HttpOnly Cookie + /api/auth/me) が正。
+// クライアントは /me をフェッチしてそのレスポンスだけを UI 状態として保持する。
+// access token はブラウザから直接扱わない (Cookie)。
 export function useAuth() {
-  const [auth, setAuth] = useState<AuthState>({ user: null, token: null, isLoading: true })
+  const [auth, setAuth] = useState<AuthState>({ user: null, isLoading: true })
 
   useEffect(() => {
-    const token = localStorage.getItem('junc_token')
-    const userJson = localStorage.getItem('junc_user')
-    if (token && userJson) {
+    // 旧 localStorage ベースの認証から移行してきたユーザー向けに、古いキーを掃除する
+    if (typeof window !== 'undefined') {
       try {
-        setAuth({ user: JSON.parse(userJson) as User, token, isLoading: false })
+        window.localStorage.removeItem('junc_token')
+        window.localStorage.removeItem('junc_user')
       } catch {
-        setAuth({ user: null, token: null, isLoading: false })
+        // SSR / private mode などで失敗しても握りつぶす
       }
-    } else {
-      setAuth({ user: null, token: null, isLoading: false })
+    }
+    let cancelled = false
+    authApi
+      .me()
+      .then((user) => {
+        if (!cancelled) setAuth({ user, isLoading: false })
+      })
+      .catch((err: unknown) => {
+        if (!(err instanceof ApiError) || err.httpStatus !== 401) {
+          console.error('[useAuth] /api/auth/me failed:', err)
+        }
+        if (!cancelled) setAuth({ user: null, isLoading: false })
+      })
+    return () => {
+      cancelled = true
     }
   }, [])
 
-  const setLoggedIn = useCallback((user: User, token: string) => {
-    localStorage.setItem('junc_token', token)
-    localStorage.setItem('junc_user', JSON.stringify(user))
-    setAuth({ user, token, isLoading: false })
+  // ログイン・登録成功時に page 側から呼ぶ。body の user 情報を即座に state に反映。
+  const setLoggedIn = useCallback((user: User) => {
+    setAuth({ user, isLoading: false })
   }, [])
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('junc_token')
-    localStorage.removeItem('junc_user')
-    setAuth({ user: null, token: null, isLoading: false })
+  // 呼び出し元 (Header) が window.location.assign('/') を続けて実行する前提で
+  // state も即座に user=null にする。マイページ滞在中にログアウトされた場合でも、
+  // 直後の hard navigation で /mypage 由来の client 側 401 ループに陥らない。
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout()
+    } catch (err) {
+      console.error('[useAuth] logout failed:', err)
+    }
+    setAuth({ user: null, isLoading: false })
   }, [])
 
-  return { ...auth, setLoggedIn, logout }
+  return {
+    user: auth.user,
+    isLoading: auth.isLoading,
+    isAuthenticated: !!auth.user,
+    setLoggedIn,
+    logout,
+  }
 }

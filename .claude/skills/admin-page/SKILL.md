@@ -78,23 +78,23 @@ if (isLoading) return <div className="min-h-screen flex items-center justify-cen
 ```
 
 **データ取得の定型** — 一覧・詳細画面で定期取得が要るなら
-[`useAdminPolling`](../../../junc_hamburger_club_webfront/src/hooks/useAdminPolling.ts)
+[`usePolling`](../../../junc_hamburger_club_webfront/src/hooks/usePolling.ts)
 を使う。SWR の薄ラッパで、以下を一体で面倒見てくれる:
 
-- 既定 10 秒ごとのポーリング (`NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS` で上書き可、E2E は 2 秒)
+- 既定 10 秒ごとのポーリング (`NEXT_PUBLIC_POLL_INTERVAL_MS` で上書き可、E2E は 2 秒)
 - タブ非表示では自動停止、表示に戻ると即座に 1 回取得 (SWR の `refreshWhenHidden:false` + `revalidateOnFocus:true`)
 - 操作中の一時停止 (`pausedByCaller` オプション)
 - 401 TOKEN_* で以降のポーリング停止 (`adminRequest` 側の `/admin/login` 誘導と連動)
 - エラー時のバックオフ再試行 + `data` を保持したまま小さな ⚠️ を見せる運用
 
 ```tsx
-import { useAdminPolling } from '@/hooks/useAdminPolling'
+import { usePolling } from '@/hooks/usePolling'
 
 const [isMutating, setIsMutating] = useState(false)
 const [status, setStatus] = useState<string>('')   // filter 例
 
 // key に filter を含めれば、変更で自動的に新しいキーに切り替わる
-const { data, error, isLoading, lastUpdatedAt, mutate } = useAdminPolling<ReviewList>(
+const { data, error, isLoading, lastUpdatedAt, mutate } = usePolling<ReviewList>(
   ['/admin-reviews', status],
   () => adminReviewApi.list({ status: status || undefined }),
   { pausedByCaller: isMutating },
@@ -245,7 +245,7 @@ setLoggedIn(result.user, result.accessToken)   // ← accessToken
 - [ ] `useAdminAuth()` の `isLoading` でスピナーを出す (未認証リダイレクトは proxy.ts が担当、ページ側では書かない)
 - [ ] `AdminSidebar` を左に配置
 - [ ] API は `src/lib/api.ts` の `adminXxxApi` 経由 (直接 `fetch` 書かない)
-- [ ] 定期取得が要るなら `useAdminPolling` (SWR 薄ラッパ)、不要なら async IIFE パターン
+- [ ] 定期取得が要るなら `usePolling` (SWR 薄ラッパ)、不要なら async IIFE パターン
 - [ ] 型は `src/lib/types.ts` に追加し、ID は string
 - [ ] tailwind トークン使用 (`primary` 等)、hex ハードコードなし
 - [ ] 破壊的操作は `confirm()` で確認、成功後に再フェッチ

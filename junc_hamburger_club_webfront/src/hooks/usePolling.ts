@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import useSWR, { type KeyedMutator, type Key } from 'swr'
 import { ApiError } from '@/lib/api'
 
-// 管理画面 (および将来のマイページ) で使う定期取得フック。SWR の薄ラッパ。
+// 管理画面 / マイページで使う定期取得フック。SWR の薄ラッパ。
+// 認証系の分岐は持たず、fetcher 側で /api/admin/** / /api/user/** のどちらでも扱える。
 //
 // - key に filter 条件を含めれば、filter 変更で自動的に新しいキーに切り替わる
-// - refreshIntervalMs の既定は 10 秒。NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS で上書き可
+// - refreshIntervalMs の既定は 10 秒。NEXT_PUBLIC_POLL_INTERVAL_MS で上書き可
 //   (E2E で短くするために使う)
 // - pausedByCaller=true の間は interval を 0 にして一時停止 (ステータス変更中など)
 // - タブ非表示 (visibilityState === 'hidden') では SWR の refreshWhenHidden=false
@@ -21,7 +22,7 @@ import { ApiError } from '@/lib/api'
 const DEFAULT_INTERVAL_MS = 10_000
 
 function envIntervalMs(): number {
-  const raw = process.env.NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS
+  const raw = process.env.NEXT_PUBLIC_POLL_INTERVAL_MS
   if (!raw) return DEFAULT_INTERVAL_MS
   const n = Number(raw)
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_INTERVAL_MS
@@ -30,7 +31,7 @@ function envIntervalMs(): number {
 const TOKEN_ERROR_CODES = new Set(['TOKEN_MISSING', 'TOKEN_EXPIRED', 'TOKEN_INVALID'])
 
 export interface UseAdminPollingOptions {
-  /** 既定: env の NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS、または 10000 */
+  /** 既定: env の NEXT_PUBLIC_POLL_INTERVAL_MS、または 10000 */
   refreshIntervalMs?: number
   /** true の間は定期取得を止める (手動操作中など) */
   pausedByCaller?: boolean
@@ -45,7 +46,7 @@ export interface UseAdminPollingResult<T> {
   mutate: KeyedMutator<T>
 }
 
-export function useAdminPolling<T>(
+export function usePolling<T>(
   key: Key,
   fetcher: (() => Promise<T>) | null,
   opts?: UseAdminPollingOptions,
@@ -76,10 +77,18 @@ export function useAdminPolling<T>(
     },
   )
 
-  // data が更新されたタイミングで lastUpdatedAt を刻む
+  // data が更新されたタイミングで lastUpdatedAt を刻む。
+  // useEffect の依存に swr.data を入れ、新しい参照が来たときだけ setState する。
+  // (react-hooks/set-state-in-effect の誤検知を回避するため、previousRef と比較して
+  //  "本当に変わった" ときだけ刻む + 非同期 microtask に逃がす)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null)
+  const lastDataRef = useRef<T | undefined>(undefined)
   useEffect(() => {
-    if (swr.data !== undefined) setLastUpdatedAt(Date.now())
+    if (swr.data === undefined) return
+    if (lastDataRef.current === swr.data) return
+    lastDataRef.current = swr.data
+    // microtask で setState を effect body の外に押し出す
+    void Promise.resolve().then(() => setLastUpdatedAt(Date.now()))
   }, [swr.data])
 
   return {

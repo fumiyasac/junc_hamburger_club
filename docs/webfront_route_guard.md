@@ -7,31 +7,37 @@
 
 ## 全体構成
 
-```
-                ┌───────────────┐
-Browser  ─────▶ │  Next.js 16   │ ── proxy.ts: /admin/** を Cookie 検証でガード
-                │ (localhost:   │    → 未ログインは /admin/login?next=... にリダイレクト
-                │   3002)       │
-                │               │
-                │  Route        │ /api/admin/login   : POST → admin-api/login → Set-Cookie
-                │  Handlers     │ /api/admin/logout  : POST → Set-Cookie Max-Age=0
-                │  (BFF)        │ /api/admin/me      : Cookie 検証して {email,role}
-                │               │ /api/admin/[...]   : Cookie→Authorization に変換して透過
-                └───────┬───────┘
-                        │ Authorization: Bearer <JWT>  (サーバー間、Cookie はブラウザのみ)
-                        ▼
-                ┌───────────────┐
-                │  admin-api    │ middleware.AdminAuth
-                │ (localhost:   │  - WithValidMethods([HS256])
-                │   8081)       │  - WithAudience("junc-admin-api")
-                │               │  - WithIssuer("junc-admin-api")
-                │               │  - claims.Role == "admin"
-                └───────────────┘
+```mermaid
+flowchart LR
+    B[🌐 Browser]
+    subgraph NX["Next.js 16 (localhost:3002)"]
+      PX["proxy.ts<br/>/admin/** /mypage/**<br/>未ログインは /admin/login?next= か /auth?next= へ"]
+      BFA["/api/admin/*<br/>管理者 BFF (ADMIN_JWT_SECRET)"]
+      BAU["/api/auth/*<br/>ユーザー認証 BFF<br/>login / logout / me / register"]
+      BUR["/api/user/[...path]<br/>ユーザー catch-all<br/>期限切れ access を refreshMutex で自動 refresh"]
+    end
+    subgraph UA["user-api (localhost:3100)"]
+      UAM["middleware/authenticate<br/>algorithms: HS256<br/>audience: junc-user-api<br/>issuer: junc-user-api"]
+      ROT["refresh_rotation.ts<br/>rotation grace 90s"]
+    end
+    subgraph AA["admin-api (localhost:8081)"]
+      AAM["middleware.AdminAuth<br/>WithValidMethods([HS256])<br/>WithAudience(junc-admin-api)<br/>WithIssuer(junc-admin-api)<br/>claims.Role == admin"]
+    end
+
+    B -- "Cookie<br/>junc_user_access / junc_user_refresh / junc_admin_session" --> PX
+    PX --> BFA
+    PX --> BAU
+    PX --> BUR
+    BFA -- "Authorization: Bearer <admin JWT>" --> AAM
+    BAU -- "Authorization: Bearer <user JWT><br/>/auth/* /users/me" --> UAM
+    BUR -- "Authorization: Bearer <user JWT>" --> UAM
+    BAU -. "refresh plaintext" .-> ROT
 ```
 
-管理者 JWT の秘密鍵 (`ADMIN_JWT_SECRET`) は admin-api と Next.js サーバー両方が
-同一値を持ち、**user-api の `JWT_SECRET` とは別物**。この分離によって user-api
-で発行された一般ユーザー access token では admin API が決して通らない。
+秘密鍵は 2 系統に完全分離:
+- **`JWT_SECRET`** (user-api + webfront `USER_JWT_SECRET`) — 一般ユーザー
+- **`ADMIN_JWT_SECRET`** (admin-api + webfront) — 管理者
+- aud / iss / role も分離。ユーザー token で admin API が通らない / 管理者 token で user-api が通らない
 
 ## コンポーネント詳細
 
@@ -53,17 +59,25 @@ user-api 側も `signAccessToken` / `verifyAccessToken` で `aud:junc-user-api`
 
 ### 2. HttpOnly Cookie
 
+**管理画面 Cookie:**
 | 属性 | 値 |
 |---|---|
 | 名前 | `junc_admin_session` |
-| 値 | admin-api が発行した JWT (そのまま) |
-| HttpOnly | 常時 |
-| SameSite | `Strict` — トップレベル遷移も含め cross-site から Cookie を送らない |
-| Path | `/` — `/admin/**` と `/api/admin/**` 両方で有効 |
-| Secure | `process.env.NODE_ENV === 'production'` のとき (dev の http://localhost でも動くようにする) |
+| 値 | admin-api が発行した JWT |
+| SameSite | `Strict` |
+| Path | `/` |
 | Max-Age | 8 時間 (admin-api JWT の TTL と一致) |
 
-`localStorage` は使わない。XSS が起きても JWT は盗まれない。
+**ユーザー Cookie (2 本):**
+| 名前 | 用途 | SameSite | Path | Max-Age |
+|---|---|---|---|---|
+| `junc_user_access` | access JWT | `Lax` | `/` | 15 分 |
+| `junc_user_refresh` | refresh (opaque 64 hex) | `Lax` | `/` | 30 日 |
+
+- **全て HttpOnly** / `Secure` は production のみ
+- 管理者は `Strict` だが、ユーザーは `Lax` (メールのリンクやブックマークから `/menu/...` を開く UX を保つため)
+- ユーザー refresh Cookie は Path=`/` で proxy.ts と BFF の両方から読める (XSS 耐性は HttpOnly で担保)。**サーバー側コードでは `/api/auth/*` 以外から refresh Cookie を読まない運用ポリシー** — catch-all `/api/user/[...path]` は access Cookie しか参照しない
+- `localStorage` は使わない (管理者・ユーザーとも)。XSS が起きても JWT は盗まれない
 
 ### 3. BFF Route Handler (`src/app/api/admin/`)
 
@@ -97,11 +111,21 @@ user-api 側も `signAccessToken` / `verifyAccessToken` で `aud:junc-user-api`
 ### 5. proxy.ts (ルートガード)
 
 - `src/proxy.ts` (Next.js 16 で `middleware.ts` → `proxy.ts` にリネーム)
-- matcher: `/admin/:path*` のみ (静的アセット・`/api/**` には触れない)
+- matcher: `['/admin', '/admin/:path*', '/mypage', '/mypage/:path*']`
+- pathname で admin / mypage を分岐:
+
+**管理画面 `/admin/**`:**
 - Cookie を読み `jose.jwtVerify` で aud/iss/HS256/role を確認
 - 未ログイン: `/admin/login?next=<元のパス>` にリダイレクト
 - ログイン済み `/admin/login` → `/admin/dashboard` (または `next`) に戻す
-- `next` の安全化: `/admin/` で始まる相対パスのみ許可 (`//` prefix / 外部 URL / 改行混入を拒否)。オープンリダイレクト防止
+- `next` の安全化: `/admin/` で始まる相対パスのみ許可
+
+**マイページ `/mypage/**`:**
+- access Cookie を `verifyUserAccess` (aud/iss/HS256) で検証
+- 有効なら通過
+- **access 無効/expired でも refresh Cookie があれば通過** (BFF 側で自動 refresh される)
+- access / refresh どちらも無ければ `/auth?next=<元のパス>` にリダイレクト
+- `next` の安全化: `/mypage` で始まる相対パスのみ許可
 
 ### 6. クライアント側
 
@@ -124,10 +148,28 @@ user-api 側も `signAccessToken` / `verifyAccessToken` で `aud:junc-user-api`
 |---|---|---|
 | `JWT_SECRET` | user-api | 一般ユーザー JWT。32 文字以上 |
 | `ADMIN_JWT_SECRET` | admin-api + Next.js (BFF + proxy.ts) | 管理者 JWT。user-api の `JWT_SECRET` と**別値** |
+| `USER_JWT_SECRET` | Next.js サーバー側のみ | ユーザー access JWT 検証用。user-api の `JWT_SECRET` と**同一値** |
 | `ADMIN_API_INTERNAL_URL` | Next.js サーバー側のみ | BFF → admin-api の転送先。`NEXT_PUBLIC_` は使わない |
+| `USER_API_INTERNAL_URL` | Next.js サーバー側のみ | BFF → user-api の転送先 |
 | `APP_ORIGIN` | Next.js サーバー側のみ | CSRF 検証用。書き込み系の `Origin` ヘッダと厳密一致 |
+| `NEXT_PUBLIC_POLL_INTERVAL_MS` | Next.js クライアント | 管理画面 / マイページの定期取得間隔。既定 10000、E2E では 2000 |
 
 `NEXT_PUBLIC_ADMIN_API_URL` は廃止 (ブラウザから admin-api を直接呼ばない)。
+`NEXT_PUBLIC_USER_API_URL` は **公開 API (burgers / news / store / app-config)** のみで使用し、認証系は BFF 経由。
+
+## ユーザー認証の同時更新対策 (多層)
+
+BFF 内で複数のリクエストが同時に access 期限切れを検知するケース:
+
+1. **レイヤ A (webfront BFF、`src/lib/server/refreshMutex.ts`)**:
+   - `Map<SHA256(refresh), Promise<RefreshResult>>` で同一 Node.js プロセス内の並走を 1 本に coalesce
+   - 単一プロセス前提 (Next.js webfront のシングルインスタンス運用)
+2. **レイヤ B (user-api、`src/lib/refresh_rotation.ts`)**:
+   - rotation grace **90 秒** (`REFRESH_ROTATION_GRACE_SEC`): 直前の refresh token が入ってきた場合、再利用検知ではなく「ネットワーク再送」と解釈して新トークン発行
+   - UA/IP mismatch のみ再利用検知で family 全失効
+   - マルチインスタンス運用時はレイヤ A が効かないが、このレイヤで強制ログアウトを防ぐ
+
+E2E (`tests/e2e/auth-session.spec.ts`) で `Promise.all([...])` の並走を検証。Flutter 側の多重リフレッシュ防止も同じ考え方: 同一 `AsyncNotifier` で 1 本に coalesce (`flutter_auth_guide.md` 参照)。
 
 ## 検証項目チェックリスト
 

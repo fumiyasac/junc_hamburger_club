@@ -106,6 +106,20 @@ class AuthInterceptor extends Interceptor {
 - 90 秒以内なら `prev_token_hash` 一致で grace により正常にローテーション
 - 90 秒超は `TOKEN_REUSE_DETECTED` → **全端末ログアウト** (再ログインが必要)
 
+## 多重リフレッシュ防止の設計原則 (webfront と共通)
+
+webfront (BFF) の実装も同じ考え方に揃える。両者の責務の分担:
+
+| レイヤ | 実装場所 | 役割 |
+|---|---|---|
+| **A. クライアント / BFF 内の mutex** | Flutter: Dio Interceptor + `AsyncNotifier` の mutex / webfront: `src/lib/server/refreshMutex.ts` の `Map<SHA256(refresh), Promise>` | 同一プロセス (または 1 セッション) 内で並走する refresh を 1 本に coalesce |
+| **B. user-api 側の grace (90s)** | `src/lib/refresh_rotation.ts` | レイヤ A をすり抜けた並走でも `prev_token_hash` 一致 + grace 内なら再利用扱いせず新トークンを発行 |
+
+- レイヤ A は「無駄な user-api 呼び出しを減らす」役割
+- レイヤ B は「別プロセス / 別端末での並走も含めて強制ログアウトを防ぐ」安全網
+- Flutter 側で mutex を実装する際も、同じ考え方 (coalesce 不可なケースがあっても backend の grace が受け止める) で設計する
+- E2E: webfront 側は `tests/e2e/auth-session.spec.ts` で `Promise.all([...])` 並走 → 強制ログアウトしないことを確認済み。Flutter 側も同等のウィジェットテスト / integration test を推奨
+
 ## テスト観点
 
 - [ ] ログイン → 15 分以内に API 呼び出し → 200

@@ -1,7 +1,9 @@
+// 公開 API (burgers / news / store など認証不要) はブラウザから直接 user-api を叩く
 const USER_API = process.env.NEXT_PUBLIC_USER_API_URL ?? 'http://localhost:3000/api/v1'
-// admin API はブラウザから直接呼ばない。常に Next.js の BFF (/api/admin/**) を経由する。
-// Cookie (HttpOnly) に乗せた admin token を Route Handler が Authorization に展開する。
+// 認証系・ユーザー認証必須の API は常に Next.js の BFF 経由 (HttpOnly Cookie)
 const ADMIN_BFF = '/api/admin'
+const AUTH_BFF = '/api/auth'
+const USER_BFF = '/api/user'
 
 // 統一エラーレスポンス形式 ({success:false, error:{code,message,details}}) に対応。
 // error 文字列 (旧形式) のフォールバックは無い (破壊的変更)。
@@ -34,10 +36,6 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     throw new ApiError('INTERNAL_ERROR', `HTTP ${res.status}`, res.status)
   }
   return json.data
-}
-
-function authHeader(token: string) {
-  return { Authorization: `Bearer ${token}` }
 }
 
 const TOKEN_ERROR_CODES = new Set(['TOKEN_MISSING', 'TOKEN_EXPIRED', 'TOKEN_INVALID'])
@@ -98,78 +96,83 @@ export const newsApi = {
     request<import('./types').NewsCategory[]>(`${USER_API}/news/categories`),
 }
 
-// 新スキーマ: accessToken / refreshToken / expires。webfront では refreshToken は保持しない (任意実装)
-export interface AuthData {
-  accessToken: string
-  refreshToken: string
-  accessTokenExpiresIn: number
-  refreshTokenExpiresIn: number
-  user: import('./types').User
+// ── 認証 BFF (/api/auth/**) ────────────────────────────────────────────
+// ブラウザは refreshToken / accessToken を扱わない (HttpOnly Cookie)。
+// body は {user} のみが返ってくる。
+
+// 認証系の 401 を受けたら /auth に誘導するラッパ。
+async function authRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  try {
+    return await request<T>(`${AUTH_BFF}${path}`, { ...options, credentials: 'include' })
+  } catch (err) {
+    // login 中・register 中に 401 で /auth に跳ばすと無限ループになる。
+    // /api/auth/me のみ 401 でクライアント側のログイン誘導を任せる想定で、
+    // ここではエラーをそのまま投げ返す (呼び出し側が判断)。
+    throw err
+  }
+}
+
+// ユーザー系 BFF (/api/user/**) を叩くラッパ。401 で /auth にリダイレクト。
+async function userRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  try {
+    return await request<T>(`${USER_BFF}${path}`, { ...options, credentials: 'include' })
+  } catch (err) {
+    if (
+      typeof window !== 'undefined' &&
+      err instanceof ApiError &&
+      TOKEN_ERROR_CODES.has(err.code)
+    ) {
+      const next = encodeURIComponent(window.location.pathname + window.location.search)
+      window.location.href = `/auth?next=${next}`
+    }
+    throw err
+  }
 }
 
 export const authApi = {
   register: (name: string, email: string, password: string) =>
-    request<AuthData>(`${USER_API}/auth/register`, {
+    authRequest<{ user: import('./types').User }>('/register', {
       method: 'POST',
       body: JSON.stringify({ name, email, password }),
-    }),
+    }).then((r) => r.user),
   login: (email: string, password: string) =>
-    request<AuthData>(`${USER_API}/auth/login`, {
+    authRequest<{ user: import('./types').User }>('/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
-    }),
-  logout: (refreshToken: string) =>
-    request<unknown>(`${USER_API}/auth/logout`, {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken }),
-    }),
-  refresh: (refreshToken: string) =>
-    request<AuthData>(`${USER_API}/auth/refresh`, {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken }),
-    }),
-}
-
-export const cartApi = {
-  get: (token: string) =>
-    request<import('./types').Cart>(`${USER_API}/cart`, { headers: authHeader(token) }),
-  add: (token: string, burgerId: string, quantity = 1, selectedOptionIds: string[] = []) =>
-    request<import('./types').CartItem>(`${USER_API}/cart`, {
-      method: 'POST',
-      headers: authHeader(token),
-      body: JSON.stringify({ burgerId, quantity, selectedOptionIds }),
-    }),
-  update: (token: string, itemId: string, quantity: number) =>
-    request<unknown>(`${USER_API}/cart/${itemId}`, {
-      method: 'PUT',
-      headers: authHeader(token),
-      body: JSON.stringify({ quantity }),
-    }),
-  remove: (token: string, itemId: string) =>
-    request<unknown>(`${USER_API}/cart/${itemId}`, {
-      method: 'DELETE',
-      headers: authHeader(token),
-    }),
-  clear: (token: string) =>
-    request<unknown>(`${USER_API}/cart`, { method: 'DELETE', headers: authHeader(token) }),
+    }).then((r) => r.user),
+  logout: () => authRequest<null>('/logout', { method: 'POST' }),
+  me: () => authRequest<import('./types').User>('/me'),
 }
 
 export const orderApi = {
-  create: (token: string, notes?: string) =>
-    request<import('./types').Order>(`${USER_API}/orders`, {
-      method: 'POST',
-      headers: authHeader(token),
-      body: JSON.stringify({ notes }),
-    }),
-  list: (token: string) =>
-    request<import('./types').Order[]>(`${USER_API}/orders`, { headers: authHeader(token) }),
-  get: (token: string, orderId: string) =>
-    request<import('./types').Order>(`${USER_API}/orders/${orderId}`, { headers: authHeader(token) }),
+  list: (opts?: { page?: number; limit?: number }) => {
+    const qs = new URLSearchParams()
+    if (opts?.page) qs.set('page', String(opts.page))
+    if (opts?.limit) qs.set('limit', String(opts.limit))
+    const query = qs.toString() ? `?${qs}` : ''
+    return userRequest<{
+      orders: import('./types').OrderListItem[]
+      pagination: import('./types').PaginationMeta
+    }>(`/orders${query}`)
+  },
+  get: (orderId: string) =>
+    userRequest<import('./types').Order>(`/orders/${orderId}`),
+  cancel: (orderId: string) =>
+    userRequest<unknown>(`/orders/${orderId}/cancel`, { method: 'PUT' }),
 }
 
 export const userApi = {
-  me: (token: string) =>
-    request<import('./types').User>(`${USER_API}/users/me`, { headers: authHeader(token) }),
+  me: () => userRequest<import('./types').User>('/users/me'),
+  updateProfile: (data: { name?: string; profileImageUrl?: string | null }) =>
+    userRequest<import('./types').User>('/users/me', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    userRequest<null>('/users/me/password', {
+      method: 'PUT',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
 }
 
 // ── Admin API (BFF 経由 / Cookie ベース) ────────────────────────────

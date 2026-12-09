@@ -100,11 +100,11 @@ const order = await createReceivedOrder(user.accessToken)
 
 ### 6.5. ポーリング系 spec を書くときの env
 
-管理画面の自動更新 (SWR polling) は既定 10 秒。E2E で待たされないよう `webfront.yml` の e2e ジョブは `NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS: '2000'` を注入している。
+管理画面の自動更新 (SWR polling) は既定 10 秒。E2E で待たされないよう `webfront.yml` の e2e ジョブは `NEXT_PUBLIC_POLL_INTERVAL_MS: '2000'` を注入している。
 
-- ローカルで orders / dashboard のポーリング系 spec を回すときは `.env.local` にも `NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS=2000` を入れる (未設定だと 10 秒待たされてタイムアウトしやすい)
+- ローカルで orders / dashboard のポーリング系 spec を回すときは `.env.local` にも `NEXT_PUBLIC_POLL_INTERVAL_MS=2000` を入れる (未設定だと 10 秒待たされてタイムアウトしやすい)
 - 本番 (未設定) では 10 秒。E2E 用の env が本番に漏れないよう `.env.production` には絶対に書かない
-- 詳細は [`src/hooks/useAdminPolling.ts`](../../../junc_hamburger_club_webfront/src/hooks/useAdminPolling.ts) のコメント参照
+- 詳細は [`src/hooks/usePolling.ts`](../../../junc_hamburger_club_webfront/src/hooks/usePolling.ts) のコメント参照
 
 ### 7. トレース・スクリーンショット
 

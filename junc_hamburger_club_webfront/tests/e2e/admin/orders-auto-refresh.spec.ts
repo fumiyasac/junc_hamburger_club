@@ -1,7 +1,7 @@
 // /admin/orders の自動更新 (SWR polling) を確認する。
 //
-// 前提: webfront は NEXT_PUBLIC_ADMIN_POLL_INTERVAL_MS=2000 で起動されている
-// (CI の webfront.yml の e2e ジョブと、ローカルの scripts/dev-up 相当)。
+// 前提: webfront は NEXT_PUBLIC_POLL_INTERVAL_MS=2000 で起動されている
+// (CI の webfront.yml の e2e ジョブと、ローカルの .env.local 相当)。
 // その 2 秒 interval + SWR の挙動を利用して、リロードなしで新着が反映される
 // ことを検証する。
 
