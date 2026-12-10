@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "data": {
+    "accessToken": "<access_token>",
+    "refreshToken": "<refresh_token>",
+    "accessTokenExpiresIn": 0,
+    "refreshTokenExpiresIn": 0,
+    "user": {
+      "id": "<id>",
+      "name": "Fixture",
+      "email": "fixture-user@example.com",
+      "profileImageUrl": null,
+      "createdAt": "2026-12-01T12:00:00+09:00"
+    }
+  }
+}

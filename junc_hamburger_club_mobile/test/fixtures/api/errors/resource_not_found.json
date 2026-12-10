@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "error": {
+    "code": "BURGER_NOT_FOUND",
+    "message": "指定のバーガーが見つかりません",
+    "details": {
+      "burgerId": "<id>"
+    }
+  }
+}

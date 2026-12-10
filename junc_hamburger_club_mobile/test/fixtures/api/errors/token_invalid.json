@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "error": {
+    "code": "TOKEN_INVALID",
+    "message": "認証トークンが不正です"
+  }
+}

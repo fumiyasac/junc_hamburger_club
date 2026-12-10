@@ -85,7 +85,7 @@ class CartScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      ref.read(cartViewModelProvider.notifier).clearCart();
+      await ref.read(cartViewModelProvider.notifier).clearCart();
     }
   }
 }

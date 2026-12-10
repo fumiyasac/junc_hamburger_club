@@ -1,0 +1,15 @@
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "入力値が不正です",
+    "details": {
+      "issues": [
+        {
+          "field": "email",
+          "message": "Valid email is required"
+        }
+      ]
+    }
+  }
+}

@@ -36,5 +36,24 @@ jobs:
       - name: flutter analyze
         run: flutter analyze
 
-      - name: flutter test
-        run: flutter test
+      - name: flutter test (with coverage)
+        # しきい値は設けず、lcov.info を artifact に残して PR 上で数値だけ確認する目的。
+        # カバレッジは `lcov --summary coverage/lcov.info` で表示される数値を参考に、
+        # 低い場合は flutter-reviewer に「テストの有無 + 4 状態網羅」で指摘してもらう。
+        run: flutter test --coverage
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          if [[ -f coverage/lcov.info ]]; then
+            sudo apt-get install -y lcov > /dev/null 2>&1 || true
+            lcov --summary coverage/lcov.info || cat coverage/lcov.info | head -5
+          fi
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-coverage
+          path: junc_hamburger_club_mobile/coverage/lcov.info
+          retention-days: 14

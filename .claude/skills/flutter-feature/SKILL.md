@@ -129,12 +129,32 @@ final myEntityRepositoryProvider = Provider<MyEntityRepository>((ref) {
 - ボトムナビに表示するタブなら ShellRoute 配下に
 - 詳細画面などモーダル的に `push` するなら ShellRoute の外に
 
-### 7. 検証
+### 7. テスト (必須)
+
+新機能には最低限以下のテストを追加する (後述の雛形あり):
+
+| 層 | 場所 | 目的 |
+|---|---|---|
+| Model | `test/models/<entity>_test.dart` | `fromJson(loadFixtureData('<endpoint>.json'))` が通ること。**API 契約の破壊検知の最前線** |
+| Repository | `test/repositories/<entity>_repository_test.dart` | `http_mock_adapter` で Dio を差し替え、フィクスチャを返して Api 実装の変換ロジックを検証 |
+| ViewModel | `test/viewmodels/<feature>_viewmodel_test.dart` | `ProviderContainer` + `override` で Repository を mock に差し替え、AsyncValue の 3 状態 (loading / data / error) 遷移を検証 |
+| Widget | `test/widgets/<name>_test.dart` | 単体 Widget を `pumpWidget` して主要な描画要素を確認 (成功 / 空 / 操作) |
+
+**テストヘルパ**:
+
+- `test/helpers/fixtures.dart` の `loadFixture(path)` / `loadFixtureData(path)` でフィクスチャを読む
+- `test/helpers/test_dio.dart` の `buildTestDio()` で `(Dio, DioAdapter)` を取得
+- Riverpod 3.x では `container.listen(provider, (prev, next) {...}, fireImmediately: true)` + `Completer` で AsyncError 状態の遷移を待つ (try/catch は初期 loading 中に dispose されて吹っ飛ぶので非推奨)
+
+新規フィクスチャが必要なら [`.claude/skills/api-fixture-sync`](../api-fixture-sync/SKILL.md) を参照して `scripts/record-fixtures.sh` を回す。
+
+### 8. 検証
 
 ```bash
 cd junc_hamburger_club_mobile
 flutter analyze      # エラー・警告ゼロを保つ
-flutter test         # 既存の placeholder_test は落とさない
+flutter test         # モデル/リポジトリ/VM/Widget の 4 層が通ること
+flutter test --coverage  # (任意) coverage/lcov.info を生成
 
 # Mock で動かす (バックエンド不要)
 flutter run -d "iPhone 17 Pro Max" --dart-define=USE_MOCK=true
@@ -158,6 +178,8 @@ flutter run -d emulator-5556      --dart-define=USE_MOCK=false --dart-define=API
 - [ ] Mock 実装の疑似遅延がある (UI のローディング確認用)
 - [ ] `flutter analyze` ゼロエラー
 - [ ] Mock モード (USE_MOCK=true) と Api モード (バックエンド起動後) の両方で動作確認
+- [ ] Model テスト (fixture ベース) / Repository テスト / ViewModel テスト (3 状態) / Widget テストが追加されている
+- [ ] `flutter test` がグリーン
 
 ## E2E テスト追加
 

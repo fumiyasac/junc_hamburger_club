@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "data": {
+    "name": "JUNC Hamburger Club 渋谷店",
+    "address": "東京都渋谷区神宮前6-20-10",
+    "phone": "03-1234-5678",
+    "openingHours": {
+      "sun": {
+        "open": "11:00",
+        "close": "21:00"
+      },
+      "mon": {
+        "open": "11:00",
+        "close": "21:00"
+      },
+      "tue": {
+        "open": "11:00",
+        "close": "21:00"
+      },
+      "wed": {
+        "open": "11:00",
+        "close": "21:00"
+      },
+      "thu": {
+        "open": "11:00",
+        "close": "21:00"
+      },
+      "fri": {
+        "open": "11:00",
+        "close": "21:00"
+      },
+      "sat": {
+        "open": "11:00",
+        "close": "21:00"
+      }
+    },
+    "closedWeekdays": [],
+    "todayStatus": "OPEN"
+  }
+}

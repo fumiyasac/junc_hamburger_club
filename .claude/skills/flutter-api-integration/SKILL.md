@@ -216,6 +216,52 @@ state.when(
 - `TokenExpiredException` は Interceptor が回収するので UI には到達しない (まれに refresh 失敗時のみ fallback が呼ばれる)
 - `TokenInvalidException` / `TokenReuseDetectedException` / `UserDeactivatedException` → Interceptor 内で `onSignOut` を呼ぶ構成なので UI 到達も稀
 
+## Repository のテスト (http_mock_adapter + フィクスチャ)
+
+Api 実装を書いたら `test/repositories/<entity>_repository_test.dart` を追加し、`scripts/record-fixtures.sh` で生成済みのフィクスチャを `http_mock_adapter` 経由で返して **ステータスコード別に** Api 実装が返す値 / 投げる例外を検証する。
+
+```dart
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http_mock_adapter/http_mock_adapter.dart';
+
+import '../helpers/fixtures.dart';
+import '../helpers/test_dio.dart';
+
+void main() {
+  late Dio dio;
+  late DioAdapter adapter;
+
+  setUp(() {
+    final t = buildTestDio();
+    dio = t.$1;
+    adapter = t.$2;
+  });
+
+  test('GET /burgers: 200 + フィクスチャ → List<Burger> を返す', () async {
+    adapter.onGet(
+      '/burgers',
+      (req) => req.reply(200, loadFixture('burgers_list.json')),
+    );
+    final repo = ApiBurgerRepository(dio); // 実際には ApiClient wrapper
+    final list = await repo.getBurgers();
+    expect(list, isNotEmpty);
+    expect(list.first.id, isA<String>());
+  });
+
+  test('401 token_invalid → TokenInvalidException を投げる', () async {
+    adapter.onGet(
+      '/burgers',
+      (req) => req.reply(401, loadFixture('errors/token_invalid.json')),
+    );
+    final repo = ApiBurgerRepository(dio);
+    expect(repo.getBurgers(), throwsA(isA<TokenInvalidException>()));
+  });
+}
+```
+
+フィクスチャの再生成は [`api-fixture-sync`](../api-fixture-sync/SKILL.md) Skill を参照。
+
 ## 最終チェックリスト
 
 - [ ] `api_exception.dart` に sealed class + エラーコード全サブクラス定義
