@@ -58,6 +58,10 @@ normalize() {
             .value = "JUNC-20261201-0001"
           elif .key == "email" then
             .value = "fixture-user@example.com"
+          elif .key == "todayStatus" then
+            # 現在時刻依存 (OPEN / OUTSIDE_HOURS / CLOSED_TODAY)。契約としての enum 値を
+            # 監視したいのでプレースホルダにはせず、固定の正常値に寄せる
+            .value = "OPEN"
           else
             .value |= norm
           end
