@@ -75,8 +75,9 @@ flutter test
 | `createdAt`, `updatedAt`, `pickupAt`, `estimatedReadyAt`, `lastUsedAt`, `expiresAt`, `issuedAt`, `startAt` | `"2026-12-01T12:00:00+09:00"` (ISO8601 / `DateTime.parse` 互換) |
 | `orderNumber` | `"JUNC-20261201-0001"` |
 | `email` | `"fixture-user@example.com"` |
-| `accessToken`, `refreshToken` | `"<token>"` |
-| `iat`, `exp` | `0` |
+| `accessToken` | `"<access_token>"` |
+| `refreshToken` | `"<refresh_token>"` |
+| `accessTokenExpiresIn`, `refreshTokenExpiresIn`, `iat`, `exp` | `0` |
 
 **プレースホルダは `DateTime.parse` で読める形を維持する**。`<timestamp>` のような文字列を入れると model テストが Dart 側で例外を投げる。
 

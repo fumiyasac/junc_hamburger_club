@@ -24,6 +24,8 @@
 |---|---|---|---|
 | `pickupAt` | ✅ | ❌ | 受け取り予定時刻 (#54 pickup_slot_counters 由来)。注文確定時に送信、一覧/詳細で表示する想定 |
 | `updatedAt` | ✅ | ❌ | 最終更新時刻。注文ステータス変化の鮮度表示や SWR リフレッシュ判定に使える |
+| `items[].options` (fat) | ✅ (order_detail.json) | ❌ | #56 options snapshot の注文側コピー。`groupName` / `optionName` / `priceDelta` を保持。`OrderItem` に `List<OrderItemOption>` フィールドと `OrderItemOption` クラスを追加する必要あり |
+| `items[].optionCount` (slim) | ✅ (orders_list.json) | ❌ | 一覧側はオプション数だけを返す slim shape。一覧カードに「オプション 2 個」のように表示する想定。fat / slim で shape が分岐することに注意 |
 
 備考: `estimatedReadyAt` はモデル側にあり fixture にもある (一致)。
 
@@ -33,7 +35,15 @@
 |---|---|---|---|
 | `isActive` | ❌ | ✅ (default: true) | `/users/me` のレスポンスに `isActive` は含まれない (そもそもログイン中なら true)。Model から削除するか、デフォルト値のまま放置するか要判断 |
 
-### `BurgerCategory`, `CartItem`
+### `Cart` / `CartItem` (cart.json → `lib/data/models/cart_item.dart`)
+
+| フィールド | fixture にある | model にある | 備考 |
+|---|---|---|---|
+| ルート `subtotal` / `tax` / `total` | ✅ | ❌ | API がサーバー計算で返す金額。Flutter 側は `CartState` の getter で `burgerPrice * quantity` から再計算しており、サーバー値を信用していない。将来クーポン適用や丸め差分を考えると `Cart` エンベロープ model を新設してサーバー値を正とするのが望ましい |
+| `items[].options` | ✅ | ❌ | #56 options snapshot のカート側コピー。カート画面でオプション表示するなら必須 |
+| `items[].unitPrice` / `items[].subtotal` | ✅ | ❌ | API 側で計算済み。現状は未使用 (`burgerPrice * quantity` で代用) |
+
+### `BurgerCategory`
 
 現時点で乖離なし (fixture のキーと model フィールドが一致)。
 

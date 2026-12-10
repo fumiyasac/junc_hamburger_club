@@ -61,6 +61,7 @@ flutter run -d emulator-5556 --dart-define=API_HOST=10.0.2.2
 ## テスト (Unit / Widget / 契約)
 
 - `flutter test` で全層通る前提 (model / contract / repository / viewmodel / widget)
+- 契約テスト (`test/contracts/<endpoint>_contract_test.dart`) は fixture の必須キー存在を assert する層。model が未読の新規フィールド (例: `Order.pickupAt`, `OrderItem.options`) も fixture レベルで先行監視し、backend 側で rename された場合に `test/models/*` より先に落ちる位置づけ
 - `flutter test --coverage` で `coverage/lcov.info` を生成 (CI は artifact にアップロード)
 - フィクスチャは `test/fixtures/api/*.json` に配置 (`scripts/record-fixtures.sh` で再生成)
 - テストヘルパ:

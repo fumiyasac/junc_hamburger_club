@@ -1,6 +1,12 @@
 // API 契約チェック: 一覧 /orders の各 order に必須フィールドが存在することを検証する。
-// 現行 Order.fromJson はまだ pickupAt を読んでいないが、フィクスチャレベルで
-// フィールド名を監視することで、バックエンドの rename を Flutter 側で即座に検知できる。
+//
+// **意図**: fixture レベルで契約キーを先行監視する。現行 `Order.fromJson` はまだ
+// `pickupAt` / `updatedAt` / `items[].options` / `items[].optionCount` を読んでいないため、
+// これらが rename / 削除されても `test/models/order_test.dart` は落ちない。
+// この契約テストが最前線の検知レイヤーとして機能する。
+// `flutter-api-integration` Skill で OrderItemOption モデル化 + fromJson 対応を入れた
+// 段階で、`order_test.dart` 側でも `order.items.first.options.first.optionName` のような
+// 値レベル検証を追加して二重化する。詳細は `docs/flutter_api_model_diffs.md` 参照。
 //
 // 検知フロー:
 //   1. backend が `pickupAt` を `pickup_at` 等に rename
@@ -47,11 +53,29 @@ void main() {
     });
   });
 
-  group('API contract: GET /burgers/:id', () {
-    test('詳細レスポンスに optionGroups が存在する (#56)', () {
+  group('API contract: #56 options snapshot (slim / fat の 2 shape)', () {
+    test('詳細 /burgers/:id に optionGroups が存在する', () {
       final data = loadFixtureData('burger_detail.json');
       expect(data.containsKey('optionGroups'), isTrue,
           reason: 'バーガー詳細の optionGroups が消えた — #56 の契約違反');
+    });
+
+    test('一覧 /orders の items[0] に optionCount がある (slim shape)', () {
+      final data = loadFixtureData('orders_list.json');
+      final orders = (data['orders'] as List).cast<Map<String, dynamic>>();
+      if (orders.isEmpty) return;
+      final items = (orders.first['items'] as List).cast<Map<String, dynamic>>();
+      if (items.isEmpty) return;
+      expect(items.first.containsKey('optionCount'), isTrue,
+          reason: '一覧 shape で optionCount が消えた — #56 slim 契約違反');
+    });
+
+    test('詳細 /orders/:id の items[0] に options[] がある (fat shape)', () {
+      final data = loadFixtureData('order_detail.json');
+      final items = (data['items'] as List).cast<Map<String, dynamic>>();
+      if (items.isEmpty) return;
+      expect(items.first.containsKey('options'), isTrue,
+          reason: '詳細 shape で options[] が消えた — #56 fat 契約違反');
     });
   });
 }
