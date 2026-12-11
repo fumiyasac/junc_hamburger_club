@@ -34,7 +34,10 @@ class AppTheme {
         brightness: Brightness.light,
       ),
       scaffoldBackgroundColor: AppColors.background,
-      textTheme: GoogleFonts.nunitoTextTheme().copyWith(
+      // material_ui 1.x への移行途中で google_fonts の TextTheme (旧 Flutter SDK 由来)
+      // と material_ui の TextTheme の型が分かれるため、ここでは TextTheme() を直接
+      // 構築する。各フィールドの TextStyle は google_fonts のまま使える。
+      textTheme: TextTheme(
         displayLarge: GoogleFonts.nunito(
           fontSize: 32,
           fontWeight: FontWeight.w800,

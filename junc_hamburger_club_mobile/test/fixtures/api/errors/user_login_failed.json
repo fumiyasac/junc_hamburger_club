@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "error": {
+    "code": "USER_LOGIN_FAILED",
+    "message": "メールアドレスまたはパスワードが違います"
+  }
+}

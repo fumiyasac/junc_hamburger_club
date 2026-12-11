@@ -128,6 +128,20 @@ grep -rnE "Color\(0xFF\|Colors\.[a-z]" lib/presentation/ lib/widgets/
 - `copyWith` / `fromJson` / `toJson` / `==` / `hashCode` が手書きで揃っているか
 - `fromJson` で必須フィールドの null 安全性を保てているか
 
+### 12. テストの存在 + 4 状態網羅
+
+変更があった Flutter 側のレイヤーに対応するテストが追加されているか:
+
+| 変更 | 期待するテスト | 検出 |
+|---|---|---|
+| `lib/data/models/*.dart` の追加・変更 | `test/models/*_test.dart` に fixture ベースの `fromJson` テスト | `ls test/models/` と diff を突き合わせ |
+| 新規 API エンドポイント追加 (user-api 側) | `test/fixtures/api/*.json` 再生成 + 参照テスト | `scripts/record-fixtures.sh` を回したか、`test/fixtures/api/` に対応 JSON があるか |
+| `lib/data/repositories/*_api_repository.dart` の追加・変更 | `test/repositories/*_repository_test.dart` で `http_mock_adapter` を使ったステータス別検証 | 200 / 401 / 409 / 4xx の各ケースが網羅されているか |
+| `lib/viewmodels/*.dart` の追加・変更 | `test/viewmodels/*_viewmodel_test.dart` で AsyncValue の **3 状態** (loading / data / error) 遷移 | `ProviderContainer` + `container.listen` で AsyncError を待つパターンになっているか |
+| `lib/presentation/widgets/*.dart` の追加・変更 | `test/widgets/*_test.dart` で主要 3〜4 状態 (成功 / 空 / 操作 / disabled) | `tester.takeException()` でオーバーフロー検知が入っているか |
+
+テストが欠落している場合は 🟠 で指摘。契約フィクスチャ (`test/fixtures/api/`) を変更した PR で `test/models/*` が変更されていない場合は 🔴 (model 同期漏れの疑い)。
+
 ## 出力フォーマット
 
 ```

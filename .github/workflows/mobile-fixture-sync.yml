@@ -1,0 +1,93 @@
+name: mobile-fixture-sync
+
+# バックエンドに変更がある PR で、Flutter 側の API 契約フィクスチャに差分が
+# 出ていないかをチェックする。差分が出た場合はジョブを失敗させ、
+# PR 作成者に「scripts/record-fixtures.sh を回して差分をコミットしてください」と促す。
+#
+# 想定実行時間: docker compose up 60-90s + record-fixtures.sh 20s ≈ 2 分
+
+on:
+  pull_request:
+    paths:
+      # backend の API を変更する差分 (user-api / admin-api / init-db)
+      - 'junc_hamburger_club_backend/**'
+      # フィクスチャ本体 / 記録スクリプトを触ったときにも検証
+      - 'junc_hamburger_club_mobile/test/fixtures/**'
+      - 'scripts/record-fixtures.sh'
+      - '.github/workflows/mobile-fixture-sync.yml'
+
+concurrency:
+  group: mobile-fixture-sync-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixture-sync:
+    runs-on: ubuntu-latest
+    env:
+      # 既存 webfront.yml と同じ secrets 生成方式でバックエンドを起動する
+      USER_API_URL: http://localhost:3100/api/v1
+      ADMIN_API_URL: http://localhost:8081/api/v1/admin
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate backend .env (独立値)
+        working-directory: junc_hamburger_club_backend
+        run: |
+          cp .env.example .env
+          echo "" >> .env
+          echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
+          echo "ADMIN_JWT_SECRET=$(openssl rand -base64 48)" >> .env
+
+      - name: Start backend (docker compose)
+        working-directory: junc_hamburger_club_backend
+        run: docker compose up -d --build
+
+      - name: Wait for backend healthy
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3100/health > /dev/null \
+               && curl -sf http://localhost:8081/health > /dev/null; then
+              echo "backend ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "backend failed to become healthy"
+          docker compose -f junc_hamburger_club_backend/docker-compose.yml logs --tail=80
+          exit 1
+
+      - name: Record fixtures
+        run: ./scripts/record-fixtures.sh
+
+      - name: Detect drift
+        id: diff
+        run: |
+          if git diff --exit-code junc_hamburger_club_mobile/test/fixtures/api; then
+            echo "no drift"
+            echo "drift=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::API fixture drift detected — scripts/record-fixtures.sh を回して差分をコミットしてください"
+            echo "drift=true" >> "$GITHUB_OUTPUT"
+            # 差分を標準出力に出して PR のログで確認できるようにする
+            git diff junc_hamburger_club_mobile/test/fixtures/api | head -200
+            exit 1
+          fi
+
+      - name: Set up Flutter
+        if: steps.diff.outputs.drift == 'false'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: flutter pub get + test (fixture 変更が model テストを壊さないか確認)
+        if: steps.diff.outputs.drift == 'false'
+        working-directory: junc_hamburger_club_mobile
+        run: |
+          flutter pub get
+          flutter test
+
+      - name: Dump backend logs (on failure)
+        if: failure()
+        working-directory: junc_hamburger_club_backend
+        run: docker compose logs --tail=200

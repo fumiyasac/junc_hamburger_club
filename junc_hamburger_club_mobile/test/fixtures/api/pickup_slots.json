@@ -1,0 +1,250 @@
+{
+  "success": true,
+  "data": {
+    "date": "2026-12-11",
+    "closed": false,
+    "closedReason": null,
+    "slots": [
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      },
+      {
+        "startAt": "2026-12-01T12:00:00+09:00",
+        "available": true,
+        "remaining": 4,
+        "reason": null
+      }
+    ]
+  }
+}

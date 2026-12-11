@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "<id>",
+      "name": "クラシック",
+      "emoji": "🍔",
+      "description": "定番の美味しさを届ける王道バーガー",
+      "displayOrder": 1
+    },
+    {
+      "id": "<id>",
+      "name": "スパイシー",
+      "emoji": "🌶️",
+      "description": "刺激的な辛さがクセになるホットバーガー",
+      "displayOrder": 2
+    },
+    {
+      "id": "<id>",
+      "name": "チーズ",
+      "emoji": "🧀",
+      "description": "とろけるチーズが贅沢なチーズバーガー",
+      "displayOrder": 3
+    },
+    {
+      "id": "<id>",
+      "name": "ベジタブル",
+      "emoji": "🥗",
+      "description": "新鮮な野菜たっぷりのヘルシーバーガー",
+      "displayOrder": 4
+    },
+    {
+      "id": "<id>",
+      "name": "プレミアム",
+      "emoji": "⭐",
+      "description": "厳選素材を使った特別感のあるバーガー",
+      "displayOrder": 5
+    }
+  ]
+}

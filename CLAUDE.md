@@ -53,6 +53,7 @@ AI コーディングエージェント向けのプロジェクトコンテキ�
 - 管理画面ページ → `admin-page`
 - E2E テスト追加 (Flutter) → `maestro-e2e-flow` (または `e2e-test-writer`)
 - E2E テスト追加 (Next.js) → `playwright-e2e-flow` (または `e2e-test-writer`)
+- Flutter の API 契約フィクスチャ再生成 → `api-fixture-sync` (`scripts/record-fixtures.sh` / `test/fixtures/api/*.json`)
 
 ### 1.5. 開発環境 + 疎通確認の運用
 

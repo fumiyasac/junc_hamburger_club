@@ -75,9 +75,17 @@ fi
 **mobile** (`junc_hamburger_club_mobile/`):
 ```bash
 # Flutter は Docker image が重いため、ホストに Flutter があるならローカルで:
-cd junc_hamburger_club_mobile && flutter pub get && flutter analyze && flutter test
+cd junc_hamburger_club_mobile && flutter pub get && flutter analyze && flutter test --coverage
 # 無い場合は `--skip-mobile` を含む指示を受けていればスキップ可
+# カバレッジは coverage/lcov.info に出力される (CI でも artifact として保存)
 ```
+
+モバイルで追加・変更されるテストは以下の 4 層に分かれる:
+- `test/models/*` — fixture ベース `fromJson` テスト (API 契約の破壊検知)
+- `test/contracts/*` — フィクスチャの必須キー存在チェック
+- `test/repositories/*` — `http_mock_adapter` による Api 実装テスト
+- `test/viewmodels/*` / `test/widgets/*` — AsyncValue 3 状態 / Widget 描画
+これらが落ちた場合は fixture の drift (backend 変更) か model/VM 側の回帰かを失敗ログで切り分ける。
 
 実行は 1 コマンドずつ順次。**失敗時は末尾 30 行だけを切り出して保持** し、成功時はログを破棄 (`> /dev/null 2>&1` or `tail -5` 等でメイン会話に流し込まない)。
 

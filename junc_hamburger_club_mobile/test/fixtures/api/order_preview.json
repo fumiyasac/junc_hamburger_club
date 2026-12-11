@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "cartItemId": "<id>",
+        "burgerId": "<id>",
+        "burgerName": "JUNCクラシックバーガー",
+        "burgerImageUrl": "/burgers/1.jpg",
+        "quantity": 1,
+        "unitPrice": 980,
+        "subtotal": 980,
+        "options": [
+          {
+            "id": "<id>",
+            "groupName": "パティ",
+            "name": "シングル",
+            "priceDelta": 0
+          }
+        ],
+        "warnings": []
+      }
+    ],
+    "subtotal": 980,
+    "tax": 98,
+    "total": 1078,
+    "pickup": {
+      "requestedAt": "2026-12-11T11:00:00+09:00",
+      "available": true,
+      "unavailableReason": null,
+      "message": null
+    },
+    "canPlaceOrder": true,
+    "warnings": []
+  }
+}

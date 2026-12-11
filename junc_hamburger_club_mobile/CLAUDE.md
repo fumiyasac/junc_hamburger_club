@@ -58,6 +58,23 @@ flutter run -d emulator-5556 --dart-define=API_HOST=10.0.2.2
 - ルーティングは `core/router/` の GoRouter + ShellRoute。ボトムナビは ShellRoute が担当するので、各画面側に BottomNavigationBar を持たせない
 - トラブルシューティングは [`../README.md`](../README.md) §13 を参照
 
+## テスト (Unit / Widget / 契約)
+
+- `flutter test` で全層通る前提 (model / contract / repository / viewmodel / widget)
+- 契約テスト (`test/contracts/<endpoint>_contract_test.dart`) は fixture の必須キー存在を assert する層。model が未読の新規フィールド (例: `Order.pickupAt`, `OrderItem.options`) も fixture レベルで先行監視し、backend 側で rename された場合に `test/models/*` より先に落ちる位置づけ
+- `flutter test --coverage` で `coverage/lcov.info` を生成 (CI は artifact にアップロード)
+- フィクスチャは `test/fixtures/api/*.json` に配置 (`scripts/record-fixtures.sh` で再生成)
+- テストヘルパ:
+  - `test/helpers/fixtures.dart` — `loadFixture(path)` / `loadFixtureData(path)`
+  - `test/helpers/test_dio.dart` — `(Dio, DioAdapter) = buildTestDio()`
+- AsyncValue の error 遷移を待つときは `try/catch` ではなく `container.listen(provider, (prev, next) { if (next.hasError) completer.complete(next); }, fireImmediately: true)` + `Completer.future.timeout(...)`。build() 中の例外は `AsyncError` に包まれるため、`throwsA` は捕まえられない
+- BurgerCard など高さを持つ Widget は `SizedBox(width: ..., height: ...)` で囲んでから `pumpWidget` しないとオーバーフローで `takeException()` が exception を返す
+- 新機能を実装する AI は **最低限 model テスト (fixture ベース) + VM の 3 状態テスト** を追加する。詳細は `.claude/skills/flutter-feature/SKILL.md` の「テスト (必須)」節参照
+
+### バックエンド変更の検知
+
+`.github/workflows/mobile-fixture-sync.yml` が backend 変更 PR で自動実行し、`scripts/record-fixtures.sh` 再生成 → `git diff --exit-code` でフィクスチャ drift を検知する。落ちた場合は `.claude/skills/api-fixture-sync/SKILL.md` の手順で再生成してコミット。
+
 ## E2E テスト (Maestro)
 
 `.maestro/` 配下に Maestro フローを配置している (リポジトリルート直下)。現在のフロー:

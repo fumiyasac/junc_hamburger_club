@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "<id>",
+        "burgerId": "<id>",
+        "burgerName": "JUNCクラシックバーガー",
+        "burgerPrice": 980,
+        "burgerImageUrl": "/burgers/1.jpg",
+        "quantity": 1,
+        "options": [
+          {
+            "id": "<id>",
+            "groupName": "パティ",
+            "name": "シングル",
+            "priceDelta": 0
+          }
+        ],
+        "unitPrice": 980,
+        "subtotal": 980
+      }
+    ],
+    "subtotal": 980,
+    "tax": 98,
+    "total": 1078
+  }
+}

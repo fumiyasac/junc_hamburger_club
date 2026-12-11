@@ -1,0 +1,164 @@
+{
+  "success": true,
+  "data": {
+    "id": "<id>",
+    "categoryId": "<id>",
+    "categoryName": "クラシック",
+    "categoryEmoji": "🍔",
+    "name": "JUNCクラシックバーガー",
+    "description": "肉汁あふれるビーフパティに新鮮レタス・トマト・特製ソース。JUNCの原点となる定番バーガー。",
+    "price": 980,
+    "imageUrl": "/burgers/1.jpg",
+    "rating": 4.5,
+    "reviewCount": 234,
+    "isPopular": true,
+    "isAvailable": true,
+    "calories": 520,
+    "ingredients": [
+      "ビーフパティ (150g)",
+      "ブリオッシュバンズ",
+      "フレッシュレタス",
+      "トマト",
+      "特製ソース",
+      "ピクルス"
+    ],
+    "tags": [
+      "定番",
+      "人気",
+      "おすすめ"
+    ],
+    "optionGroups": [
+      {
+        "id": "<id>",
+        "name": "パティ",
+        "isRequired": true,
+        "minSelect": 1,
+        "maxSelect": 1,
+        "displayOrder": 10,
+        "options": [
+          {
+            "id": "<id>",
+            "name": "シングル",
+            "priceDelta": 0,
+            "isAvailable": true,
+            "displayOrder": 10
+          },
+          {
+            "id": "<id>",
+            "name": "ダブル",
+            "priceDelta": 600,
+            "isAvailable": true,
+            "displayOrder": 20
+          }
+        ]
+      },
+      {
+        "id": "<id>",
+        "name": "追加トッピング",
+        "isRequired": false,
+        "minSelect": 0,
+        "maxSelect": 3,
+        "displayOrder": 20,
+        "options": [
+          {
+            "id": "<id>",
+            "name": "チェダーチーズ",
+            "priceDelta": 150,
+            "isAvailable": true,
+            "displayOrder": 10
+          },
+          {
+            "id": "<id>",
+            "name": "ベーコン",
+            "priceDelta": 200,
+            "isAvailable": true,
+            "displayOrder": 20
+          },
+          {
+            "id": "<id>",
+            "name": "アボカド",
+            "priceDelta": 250,
+            "isAvailable": false,
+            "displayOrder": 30
+          },
+          {
+            "id": "<id>",
+            "name": "目玉焼き",
+            "priceDelta": 150,
+            "isAvailable": true,
+            "displayOrder": 40
+          },
+          {
+            "id": "<id>",
+            "name": "ハラペーニョ",
+            "priceDelta": 100,
+            "isAvailable": true,
+            "displayOrder": 50
+          }
+        ]
+      },
+      {
+        "id": "<id>",
+        "name": "抜き",
+        "isRequired": false,
+        "minSelect": 0,
+        "maxSelect": 10,
+        "displayOrder": 30,
+        "options": [
+          {
+            "id": "<id>",
+            "name": "オニオン抜き",
+            "priceDelta": 0,
+            "isAvailable": true,
+            "displayOrder": 10
+          },
+          {
+            "id": "<id>",
+            "name": "ピクルス抜き",
+            "priceDelta": 0,
+            "isAvailable": true,
+            "displayOrder": 20
+          },
+          {
+            "id": "<id>",
+            "name": "トマト抜き",
+            "priceDelta": 0,
+            "isAvailable": true,
+            "displayOrder": 30
+          },
+          {
+            "id": "<id>",
+            "name": "ソース少なめ",
+            "priceDelta": 0,
+            "isAvailable": true,
+            "displayOrder": 40
+          }
+        ]
+      },
+      {
+        "id": "<id>",
+        "name": "バンズ変更",
+        "isRequired": false,
+        "minSelect": 0,
+        "maxSelect": 1,
+        "displayOrder": 40,
+        "options": [
+          {
+            "id": "<id>",
+            "name": "ブリオッシュ",
+            "priceDelta": 0,
+            "isAvailable": true,
+            "displayOrder": 10
+          },
+          {
+            "id": "<id>",
+            "name": "全粒粉",
+            "priceDelta": 100,
+            "isAvailable": true,
+            "displayOrder": 20
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "success": true,
+  "data": {
+    "burgers": [
+      {
+        "id": "<id>",
+        "categoryId": "<id>",
+        "categoryName": "プレミアム",
+        "categoryEmoji": "⭐",
+        "name": "JUNC署名バーガー",
+        "description": "料理長が厳選した素材のみを使用した、JUNC最高傑作。",
+        "price": 2280,
+        "imageUrl": "/burgers/20.jpg",
+        "rating": 4.9,
+        "reviewCount": 189,
+        "isPopular": true,
+        "isAvailable": true,
+        "calories": 830,
+        "ingredients": [
+          "ドライエイジドビーフ (200g)",
+          "トリュフ風味チーズ",
+          "黒トリュフスライス",
+          "キャラメライズドオニオン",
+          "JUNC秘伝ソース",
+          "プレミアムブリオッシュ"
+        ],
+        "tags": [
+          "シグネチャー",
+          "最高傑作",
+          "限定",
+          "JUNC"
+        ]
+      },
+      {
+        "id": "<id>",
+        "categoryId": "<id>",
+        "categoryName": "プレミアム",
+        "categoryEmoji": "⭐",
+        "name": "和牛プレミアムバーガー",
+        "description": "A5ランク和牛100%使用の究極のパティ。贅沢な旨みを堪能して。",
+        "price": 2480,
+        "imageUrl": "/burgers/17.jpg",
+        "rating": 4.9,
+        "reviewCount": 267,
+        "isPopular": true,
+        "isAvailable": true,
+        "calories": 890,
+        "ingredients": [
+          "A5和牛パティ (180g)",
+          "フォアグラ",
+          "トリュフソース",
+          "ロケットサラダ",
+          "ゴールドフレーク",
+          "ブリオッシュバンズ"
+        ],
+        "tags": [
+          "和牛",
+          "A5",
+          "プレミアム",
+          "贅沢"
+        ]
+      },
+      {
+        "id": "<id>",
+        "categoryId": "<id>",
+        "categoryName": "チーズ",
+        "categoryEmoji": "🧀",
+        "name": "トリプルチーズバーガー",
+        "description": "チェダー・モッツァレラ・ゴーダの3種チーズが贅沢にとろける至高の一品。",
+        "price": 1380,
+        "imageUrl": "/burgers/9.jpg",
+        "rating": 4.8,
+        "reviewCount": 312,
+        "isPopular": true,
+        "isAvailable": true,
+        "calories": 820,
+        "ingredients": [
+          "ビーフパティ (150g)",
+          "チェダーチーズ",
+          "モッツァレラチーズ",
+          "ゴーダチーズ",
+          "特製チーズソース",
+          "キャラメライズドオニオン"
+        ],
+        "tags": [
+          "チーズ好き",
+          "とろける",
+          "三種チーズ"
+        ]
+      },
+      {
+        "id": "<id>",
+        "categoryId": "<id>",
+        "categoryName": "クラシック",
+        "categoryEmoji": "🍔",
+        "name": "ダブルスマッシュバーガー",
+        "description": "2枚の薄焼きパティをスマッシュして旨みを凝縮。外はカリカリ、中はジューシー。",
+        "price": 1280,
+        "imageUrl": "/burgers/2.jpg",
+        "rating": 4.7,
+        "reviewCount": 189,
+        "isPopular": true,
+        "isAvailable": true,
+        "calories": 780,
+        "ingredients": [
+          "ビーフパティ×2 (100g×2)",
+          "アメリカンチーズ",
+          "キャラメライズドオニオン",
+          "ケチャップ",
+          "マスタード"
+        ],
+        "tags": [
+          "ボリューム",
+          "ダブル",
+          "肉肉しい"
+        ]
+      },
+      {
+        "id": "<id>",
+        "categoryId": "<id>",
+        "categoryName": "スパイシー",
+        "categoryEmoji": "🌶️",
+        "name": "ファイアークラッシュ",
+        "description": "3種の唐辛子をブレンドした激辛ソースと揚げ玉ねぎのサクサク食感。",
+        "price": 1150,
+        "imageUrl": "/burgers/5.jpg",
+        "rating": 4.6,
+        "reviewCount": 201,
+        "isPopular": true,
+        "isAvailable": true,
+        "calories": 640,
+        "ingredients": [
+          "ビーフパティ (150g)",
+          "3種チリソース",
+          "クリスピーオニオン",
+          "ハラペーニョ",
+          "レタス"
+        ],
+        "tags": [
+          "辛い",
+          "チリ",
+          "刺激的"
+        ]
+      }
+    ],
+    "pagination": {
+      "total": 20,
+      "page": 1,
+      "limit": 5,
+      "pages": 4
+    }
+  }
+}
