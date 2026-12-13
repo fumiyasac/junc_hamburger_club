@@ -12,7 +12,7 @@ void main() {
     expect(user.id, isNotEmpty);
     expect(user.name, isNotEmpty);
     expect(user.email, contains('@'));
-    expect(user.isActive, isTrue);
+    expect(user.createdAt, isA<DateTime>());
   });
 
   test('AppUser.fromJson: auth_login レスポンスの data.user も同じ shape', () {

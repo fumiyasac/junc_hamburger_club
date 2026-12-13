@@ -1,12 +1,10 @@
 // API 契約チェック: 一覧 /orders の各 order に必須フィールドが存在することを検証する。
 //
-// **意図**: fixture レベルで契約キーを先行監視する。現行 `Order.fromJson` はまだ
-// `pickupAt` / `updatedAt` / `items[].options` / `items[].optionCount` を読んでいないため、
-// これらが rename / 削除されても `test/models/order_test.dart` は落ちない。
-// この契約テストが最前線の検知レイヤーとして機能する。
-// `flutter-api-integration` Skill で OrderItemOption モデル化 + fromJson 対応を入れた
-// 段階で、`order_test.dart` 側でも `order.items.first.options.first.optionName` のような
-// 値レベル検証を追加して二重化する。詳細は `docs/flutter_api_model_diffs.md` 参照。
+// **意図**: fixture レベルで契約キーを先行監視する二段構えの外側。`test/models/order_test.dart`
+// が値レベルで `pickupAt` / `updatedAt` / `items[].options` / `items[].optionCount` を
+// assert しているので、backend が rename したら model テストも落ちる。本契約テストは
+// それより軽量で、キー存在だけを確認して failure の局在を早めるために残す。
+// Burger.optionGroups はまだ model 未対応なので、本テストが唯一の検知手段 (見た目通り)。
 //
 // 検知フロー:
 //   1. backend が `pickupAt` を `pickup_at` 等に rename

@@ -3,7 +3,6 @@ class AppUser {
   final String name;
   final String email;
   final String? profileImageUrl;
-  final bool isActive;
   final DateTime createdAt;
 
   const AppUser({
@@ -11,7 +10,6 @@ class AppUser {
     required this.name,
     required this.email,
     this.profileImageUrl,
-    this.isActive = true,
     required this.createdAt,
   });
 
@@ -20,7 +18,6 @@ class AppUser {
     String? name,
     String? email,
     String? profileImageUrl,
-    bool? isActive,
     DateTime? createdAt,
   }) {
     return AppUser(
@@ -28,7 +25,6 @@ class AppUser {
       name: name ?? this.name,
       email: email ?? this.email,
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
-      isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -39,7 +35,6 @@ class AppUser {
       name: json['name'] as String,
       email: json['email'] as String,
       profileImageUrl: json['profileImageUrl'] as String?,
-      isActive: json['isActive'] as bool? ?? true,
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
   }
@@ -50,7 +45,6 @@ class AppUser {
       'name': name,
       'email': email,
       'profileImageUrl': profileImageUrl,
-      'isActive': isActive,
       'createdAt': createdAt.toIso8601String(),
     };
   }
