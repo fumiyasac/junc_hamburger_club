@@ -53,7 +53,47 @@ enum OrderStatus {
   }
 }
 
+/// #56 options snapshot: 注文時点のオプション (グループ名・項目名・差額) を保持する。
+class OrderItemOption {
+  final String id;
+  final String? optionId;
+  final String groupName;
+  final String optionName;
+  final double priceDelta;
+
+  const OrderItemOption({
+    required this.id,
+    this.optionId,
+    required this.groupName,
+    required this.optionName,
+    required this.priceDelta,
+  });
+
+  factory OrderItemOption.fromJson(Map<String, dynamic> json) {
+    return OrderItemOption(
+      id: json['id'].toString(),
+      optionId: json['optionId']?.toString(),
+      groupName: json['groupName'] as String,
+      optionName: json['optionName'] as String,
+      priceDelta: (json['priceDelta'] as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'optionId': optionId,
+      'groupName': groupName,
+      'optionName': optionName,
+      'priceDelta': priceDelta,
+    };
+  }
+}
+
 /// OrderItem は API の /orders レスポンスの items[] 形状に合わせたフラット構造。
+///
+/// 一覧 (`/orders`) は slim shape (`optionCount` のみ) を返し、詳細 (`/orders/:id`)
+/// は fat shape (`options[]`) を返す。どちらも nullable で受けて両立させる。
 class OrderItem {
   final String id;
   final String burgerId;
@@ -62,6 +102,8 @@ class OrderItem {
   final int quantity;
   final double unitPrice;
   final double subtotal;
+  final int? optionCount;
+  final List<OrderItemOption>? options;
 
   const OrderItem({
     required this.id,
@@ -71,9 +113,12 @@ class OrderItem {
     required this.quantity,
     required this.unitPrice,
     required this.subtotal,
+    this.optionCount,
+    this.options,
   });
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
+    final rawOptions = json['options'] as List<dynamic>?;
     return OrderItem(
       id: json['id'].toString(),
       burgerId: json['burgerId'].toString(),
@@ -82,6 +127,10 @@ class OrderItem {
       quantity: json['quantity'] as int,
       unitPrice: (json['unitPrice'] as num).toDouble(),
       subtotal: (json['subtotal'] as num).toDouble(),
+      optionCount: json['optionCount'] as int?,
+      options: rawOptions
+          ?.map((e) => OrderItemOption.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -94,6 +143,8 @@ class OrderItem {
       'quantity': quantity,
       'unitPrice': unitPrice,
       'subtotal': subtotal,
+      if (optionCount != null) 'optionCount': optionCount,
+      if (options != null) 'options': options!.map((e) => e.toJson()).toList(),
     };
   }
 }
@@ -106,6 +157,8 @@ class Order {
   final double totalAmount;
   final double taxAmount;
   final DateTime createdAt;
+  final DateTime? updatedAt;
+  final DateTime? pickupAt;
   final DateTime? estimatedReadyAt;
   final String? notes;
 
@@ -117,6 +170,8 @@ class Order {
     required this.totalAmount,
     required this.taxAmount,
     required this.createdAt,
+    this.updatedAt,
+    this.pickupAt,
     this.estimatedReadyAt,
     this.notes,
   });
@@ -131,6 +186,8 @@ class Order {
     double? totalAmount,
     double? taxAmount,
     DateTime? createdAt,
+    DateTime? updatedAt,
+    DateTime? pickupAt,
     DateTime? estimatedReadyAt,
     String? notes,
   }) {
@@ -142,6 +199,8 @@ class Order {
       totalAmount: totalAmount ?? this.totalAmount,
       taxAmount: taxAmount ?? this.taxAmount,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      pickupAt: pickupAt ?? this.pickupAt,
       estimatedReadyAt: estimatedReadyAt ?? this.estimatedReadyAt,
       notes: notes ?? this.notes,
     );
@@ -158,6 +217,12 @@ class Order {
       totalAmount: (json['totalAmount'] as num).toDouble(),
       taxAmount: (json['taxAmount'] as num).toDouble(),
       createdAt: DateTime.parse(json['createdAt'] as String),
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.parse(json['updatedAt'] as String)
+          : null,
+      pickupAt: json['pickupAt'] != null
+          ? DateTime.parse(json['pickupAt'] as String)
+          : null,
       estimatedReadyAt: json['estimatedReadyAt'] != null
           ? DateTime.parse(json['estimatedReadyAt'] as String)
           : null,
@@ -174,6 +239,8 @@ class Order {
       'totalAmount': totalAmount,
       'taxAmount': taxAmount,
       'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
+      'pickupAt': pickupAt?.toIso8601String(),
       'estimatedReadyAt': estimatedReadyAt?.toIso8601String(),
       'notes': notes,
     };

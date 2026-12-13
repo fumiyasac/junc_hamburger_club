@@ -20,20 +20,17 @@
 
 ### `Order` (order_detail.json / orders_list.json → `lib/data/models/order.dart`)
 
-| フィールド | fixture にある | model にある | 備考 |
-|---|---|---|---|
-| `pickupAt` | ✅ | ❌ | 受け取り予定時刻 (#54 pickup_slot_counters 由来)。注文確定時に送信、一覧/詳細で表示する想定 |
-| `updatedAt` | ✅ | ❌ | 最終更新時刻。注文ステータス変化の鮮度表示や SWR リフレッシュ判定に使える |
-| `items[].options` (fat) | ✅ (order_detail.json) | ❌ | #56 options snapshot の注文側コピー。`groupName` / `optionName` / `priceDelta` を保持。`OrderItem` に `List<OrderItemOption>` フィールドと `OrderItemOption` クラスを追加する必要あり |
-| `items[].optionCount` (slim) | ✅ (orders_list.json) | ❌ | 一覧側はオプション数だけを返す slim shape。一覧カードに「オプション 2 個」のように表示する想定。fat / slim で shape が分岐することに注意 |
+現時点で乖離なし (2026-12-14 PR で解消済み):
+
+- `pickupAt` / `updatedAt` を `Order` に `DateTime?` として追加
+- `items[].optionCount` (slim) / `items[].options` (fat) を `OrderItem` に nullable フィールドとして追加
+- `OrderItemOption` クラス新設 (`groupName` / `optionName` / `priceDelta`)
 
 備考: `estimatedReadyAt` はモデル側にあり fixture にもある (一致)。
 
 ### `AppUser` (user_me.json → `lib/data/models/user.dart`)
 
-| フィールド | fixture にある | model にある | 備考 |
-|---|---|---|---|
-| `isActive` | ❌ | ✅ (default: true) | `/users/me` のレスポンスに `isActive` は含まれない (そもそもログイン中なら true)。Model から削除するか、デフォルト値のまま放置するか要判断 |
+現時点で乖離なし (2026-12-14 PR で `isActive` を model から撤去済み)。
 
 ### `Cart` / `CartItem` (cart.json → `lib/data/models/cart_item.dart`)
 
@@ -50,7 +47,8 @@
 ## 対応方針の目安
 
 - Burger.optionGroups: **実装タスクが大きい** (`OptionGroup` / `OptionItem` 新設 + 詳細画面 UI + カート連携) → 独立 PR で対応
-- Order.pickupAt / updatedAt: **実装が軽い** (`DateTime?` フィールド追加 + fromJson) → 他の Order 変更のついでで良い
-- AppUser.isActive: **撤去を推奨** (API に無いフィールドを model に持ち続けると混乱の元)
+- Cart エンベロープ + CartItem.options: **要検討** (クライアント側計算からサーバー側計算への切替 + UI 変更) → 独立 PR
+- ~~Order.pickupAt / updatedAt~~: 2026-12-14 PR で対応済み
+- ~~AppUser.isActive~~: 2026-12-14 PR で撤去済み
 
 対応する際は `.claude/skills/flutter-api-integration` と `.claude/skills/api-fixture-sync` を併読する。
