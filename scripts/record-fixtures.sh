@@ -49,9 +49,12 @@ normalize() {
             .value = "<refresh_token>"
           elif .key == "accessTokenExpiresIn" or .key == "refreshTokenExpiresIn" then
             .value = 0
-          elif .key == "createdAt" or .key == "updatedAt" or .key == "pickupAt" or .key == "estimatedReadyAt" or .key == "lastUsedAt" or .key == "expiresAt" or .key == "issuedAt" or .key == "startAt" then
+          elif .key == "createdAt" or .key == "updatedAt" or .key == "pickupAt" or .key == "estimatedReadyAt" or .key == "lastUsedAt" or .key == "expiresAt" or .key == "issuedAt" or .key == "startAt" or .key == "requestedAt" then
             # DateTime.parse が通る固定 ISO8601 (JST +09:00)
             .value = "2026-12-01T12:00:00+09:00"
+          elif .key == "date" then
+            # /pickup-slots の date などは「今日の日付」が入るので固定化
+            .value = "2026-12-01"
           elif .key == "iat" or .key == "exp" then
             .value = 0
           elif .key == "orderNumber" then

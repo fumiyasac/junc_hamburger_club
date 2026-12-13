@@ -25,7 +25,7 @@
     "tax": 98,
     "total": 1078,
     "pickup": {
-      "requestedAt": "2026-12-11T11:00:00+09:00",
+      "requestedAt": "2026-12-01T12:00:00+09:00",
       "available": true,
       "unavailableReason": null,
       "message": null
