@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/services/api_client.dart';
+import '../core/services/auth_store.dart';
 import '../data/repositories/burger_api_repository.dart';
 import '../data/repositories/burger_mock_repository.dart';
 import '../data/repositories/burger_repository.dart';
@@ -9,7 +10,14 @@ import '../data/repositories/user_repository.dart';
 
 // ─── Infrastructure ────────────────────────────────────────────────────────────
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
+/// 認証トークンの保持。accessToken はメモリ、refreshToken は secure storage。
+/// UI ルーター側で `ref.read(authStoreProvider).onSignOut = () => context.go('/login');`
+/// をセットしてサインアウト遷移を購読する想定 (Phase 2b で配線)。
+final authStoreProvider = Provider<AuthStore>((ref) => AuthStore());
+
+final apiClientProvider = Provider<ApiClient>(
+  (ref) => ApiClient(authStore: ref.read(authStoreProvider)),
+);
 
 // ─── Repositories ──────────────────────────────────────────────────────────────
 

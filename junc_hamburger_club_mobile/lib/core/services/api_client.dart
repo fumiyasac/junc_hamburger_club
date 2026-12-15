@@ -1,15 +1,22 @@
 import 'package:dio/dio.dart';
 import '../constants/api_constants.dart';
+import 'auth_interceptor.dart';
+import 'auth_store.dart';
 
 /// Dio の薄いラッパー。
 ///
 /// - Repository の Api 実装は **相対パス** (`/burgers` 等) で呼ぶ
+/// - `AuthStore` を渡すと `AuthInterceptor` が自動登録され、
+///   accessToken 付与 + 401 自動 refresh が有効になる
 /// - テストでは `ApiClient.forTest(dio)` で http_mock_adapter 付き Dio を差し替え
-/// - Phase 2 で Auth Interceptor / トークン保持を追加する想定
 class ApiClient {
   final Dio _dio;
 
-  ApiClient() : _dio = _buildDefaultDio();
+  ApiClient({AuthStore? authStore}) : _dio = _buildDefaultDio() {
+    if (authStore != null) {
+      _dio.interceptors.add(AuthInterceptor(_dio, authStore));
+    }
+  }
 
   /// テスト用: 外部で構築済みの Dio を使う (http_mock_adapter 連携など)
   ApiClient.forTest(this._dio);
@@ -27,16 +34,7 @@ class ApiClient {
     return dio;
   }
 
-  /// Phase 2 の Interceptor が参照する。Phase 1 ではまだ未配線。
   Dio get dio => _dio;
-
-  void setAuthToken(String token) {
-    _dio.options.headers['Authorization'] = 'Bearer $token';
-  }
-
-  void clearAuthToken() {
-    _dio.options.headers.remove('Authorization');
-  }
 
   Future<Response<T>> get<T>(
     String path, {
