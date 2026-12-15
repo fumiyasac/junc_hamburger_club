@@ -4,7 +4,11 @@ import '../core/services/auth_store.dart';
 import '../data/repositories/burger_api_repository.dart';
 import '../data/repositories/burger_mock_repository.dart';
 import '../data/repositories/burger_repository.dart';
+import '../data/repositories/cart_api_repository.dart';
+import '../data/repositories/cart_mock_repository.dart';
 import '../data/repositories/cart_repository.dart';
+import '../data/repositories/order_api_repository.dart';
+import '../data/repositories/order_mock_repository.dart';
 import '../data/repositories/order_repository.dart';
 import '../data/repositories/user_api_repository.dart';
 import '../data/repositories/user_mock_repository.dart';
@@ -34,14 +38,15 @@ final burgerRepositoryProvider = Provider<BurgerRepository>((ref) {
   return ApiBurgerRepository(ref.read(apiClientProvider));
 });
 
-// Phase 2 で Api 実装に差し替え予定
-final cartRepositoryProvider = Provider<CartRepository>(
-  (ref) => CartRepositoryImpl(),
-);
+final cartRepositoryProvider = Provider<CartRepository>((ref) {
+  if (_useMock) return MockCartRepository();
+  return ApiCartRepository(ref.read(apiClientProvider));
+});
 
-final orderRepositoryProvider = Provider<OrderRepository>(
-  (ref) => OrderRepositoryImpl(),
-);
+final orderRepositoryProvider = Provider<OrderRepository>((ref) {
+  if (_useMock) return MockOrderRepository();
+  return ApiOrderRepository(ref.read(apiClientProvider));
+});
 
 final userRepositoryProvider = Provider<UserRepository>((ref) {
   if (_useMock) return MockUserRepository();
