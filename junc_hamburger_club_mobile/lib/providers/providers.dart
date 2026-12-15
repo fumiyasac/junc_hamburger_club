@@ -6,6 +6,8 @@ import '../data/repositories/burger_mock_repository.dart';
 import '../data/repositories/burger_repository.dart';
 import '../data/repositories/cart_repository.dart';
 import '../data/repositories/order_repository.dart';
+import '../data/repositories/user_api_repository.dart';
+import '../data/repositories/user_mock_repository.dart';
 import '../data/repositories/user_repository.dart';
 
 // ─── Infrastructure ────────────────────────────────────────────────────────────
@@ -41,6 +43,10 @@ final orderRepositoryProvider = Provider<OrderRepository>(
   (ref) => OrderRepositoryImpl(),
 );
 
-final userRepositoryProvider = Provider<UserRepository>(
-  (ref) => UserRepositoryImpl(),
-);
+final userRepositoryProvider = Provider<UserRepository>((ref) {
+  if (_useMock) return MockUserRepository();
+  return ApiUserRepository(
+    ref.read(apiClientProvider),
+    ref.read(authStoreProvider),
+  );
+});
