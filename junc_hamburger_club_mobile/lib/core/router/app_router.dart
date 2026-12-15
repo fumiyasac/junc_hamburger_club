@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../providers/providers.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../presentation/screens/onboarding/onboarding_screen.dart';
 import '../../presentation/screens/onboarding/register_screen.dart';
@@ -37,6 +38,15 @@ class _RouterNotifier extends ChangeNotifier {
 final routerProvider = Provider<GoRouter>((ref) {
   final notifier = _RouterNotifier(ref);
   ref.onDispose(notifier.dispose);
+
+  // AuthInterceptor が TOKEN_INVALID / TOKEN_REUSE_DETECTED / USER_DEACTIVATED /
+  // refresh 失敗を検知すると onSignOut が呼ばれる。ここで authViewModel を
+  // ログアウト扱いに切り替え、GoRouter の redirect が /onboarding へ飛ばす。
+  // onSignOut は Interceptor スレッドから非同期に呼ばれるので UI スレッド
+  // (Notifier の state 更新) で受けるよう書く。
+  ref.read(authStoreProvider).onSignOut = () {
+    ref.read(authViewModelProvider.notifier).setLoggedOut();
+  };
 
   return GoRouter(
     initialLocation: '/home',
