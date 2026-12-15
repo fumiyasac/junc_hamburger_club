@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
-import '../../core/services/api_exception.dart';
 import '../../core/services/error_mapping.dart';
 import '../models/burger.dart';
 import '../models/category.dart';
