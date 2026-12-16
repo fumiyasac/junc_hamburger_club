@@ -1,3 +1,5 @@
+import 'burger_option.dart';
+
 class Burger {
   final String id;
   final String categoryId;
@@ -15,6 +17,10 @@ class Burger {
   final List<String> ingredients;
   final List<String> tags;
 
+  /// `/burgers/:id` 詳細レスポンスにのみ含まれる。一覧では空。
+  /// displayOrder 順で返る前提 (サーバー側で ORDER BY 済み)。
+  final List<OptionGroup> optionGroups;
+
   const Burger({
     required this.id,
     required this.categoryId,
@@ -31,6 +37,7 @@ class Burger {
     this.calories,
     this.ingredients = const [],
     this.tags = const [],
+    this.optionGroups = const [],
   });
 
   Burger copyWith({
@@ -49,6 +56,7 @@ class Burger {
     int? calories,
     List<String>? ingredients,
     List<String>? tags,
+    List<OptionGroup>? optionGroups,
   }) {
     return Burger(
       id: id ?? this.id,
@@ -66,6 +74,7 @@ class Burger {
       calories: calories ?? this.calories,
       ingredients: ingredients ?? this.ingredients,
       tags: tags ?? this.tags,
+      optionGroups: optionGroups ?? this.optionGroups,
     );
   }
 
@@ -92,6 +101,10 @@ class Burger {
               ?.map((e) => e.toString())
               .toList() ??
           const [],
+      optionGroups: (json['optionGroups'] as List<dynamic>?)
+              ?.map((e) => OptionGroup.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
     );
   }
 
@@ -112,6 +125,8 @@ class Burger {
       'calories': calories,
       'ingredients': ingredients,
       'tags': tags,
+      if (optionGroups.isNotEmpty)
+        'optionGroups': optionGroups.map((e) => e.toJson()).toList(),
     };
   }
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/burger.dart';
+import '../../../data/models/burger_option.dart';
 import '../../../providers/providers.dart';
 import '../../../viewmodels/cart_viewmodel.dart';
 import '../../widgets/burger_image.dart';
@@ -23,6 +24,10 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
   Burger? _burger;
   bool _isLoading = true;
 
+  /// groupId → 選択中の optionId の集合。単一選択グループでも Set で表現し
+  /// 統一的に扱う。初回ロード時に **必須グループの先頭** を自動選択する。
+  final Map<String, Set<String>> _selected = {};
+
   @override
   void initState() {
     super.initState();
@@ -37,8 +42,68 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
       setState(() {
         _burger = burger;
         _isLoading = false;
+        _initSelections(burger);
       });
     }
+  }
+
+  void _initSelections(Burger? burger) {
+    if (burger == null) return;
+    for (final group in burger.optionGroups) {
+      if (group.isRequired && group.options.isNotEmpty) {
+        final firstAvailable = group.options.firstWhere(
+          (o) => o.isAvailable,
+          orElse: () => group.options.first,
+        );
+        _selected[group.id] = {firstAvailable.id};
+      } else {
+        _selected[group.id] = <String>{};
+      }
+    }
+  }
+
+  void _toggleOption(OptionGroup group, OptionItem option) {
+    if (!option.isAvailable) return;
+    setState(() {
+      final current = _selected[group.id] ?? <String>{};
+      if (group.isSingleSelect) {
+        _selected[group.id] = {option.id};
+      } else if (current.contains(option.id)) {
+        current.remove(option.id);
+        _selected[group.id] = current;
+      } else if (current.length < group.maxSelect) {
+        current.add(option.id);
+        _selected[group.id] = current;
+      }
+      // maxSelect を超える選択はトーストで通知 (現時点では無言 drop)
+    });
+  }
+
+  /// 全グループで minSelect を満たしているかを検証。満たしていなければ
+  /// 「カートに追加」ボタンを無効化する。
+  bool get _isSelectionValid {
+    if (_burger == null) return false;
+    for (final group in _burger!.optionGroups) {
+      final count = (_selected[group.id] ?? const {}).length;
+      if (count < group.minSelect) return false;
+    }
+    return true;
+  }
+
+  /// 選択中オプションの priceDelta 合計 (1 個あたりの追加料金)。
+  double get _optionsDelta {
+    if (_burger == null) return 0;
+    double delta = 0;
+    for (final group in _burger!.optionGroups) {
+      for (final id in _selected[group.id] ?? const <String>{}) {
+        final option = group.options.firstWhere(
+          (o) => o.id == id,
+          orElse: () => const OptionItem(id: '', name: '', priceDelta: 0),
+        );
+        delta += option.priceDelta;
+      }
+    }
+    return delta;
   }
 
   @override
@@ -96,6 +161,16 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
                           color: AppColors.warning,
                         ),
                       ],
+                      if (burger.optionGroups.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        ...burger.optionGroups.map(
+                          (g) => _OptionGroupSection(
+                            group: g,
+                            selected: _selected[g.id] ?? const <String>{},
+                            onToggle: (opt) => _toggleOption(g, opt),
+                          ),
+                        ),
+                      ],
                       if (burger.ingredients.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         Text(
@@ -141,11 +216,16 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
             burger: burger,
             quantity: _quantity,
             inCart: inCart,
+            optionsDelta: _optionsDelta,
+            isEnabled: _isSelectionValid,
             onDecrement: () => setState(
               () => _quantity = (_quantity - 1).clamp(1, 99),
             ),
             onIncrement: () => setState(() => _quantity++),
             onAddToCart: () {
+              // NOTE: 現時点では cart の addToCart はオプションを受け取らない。
+              // user-api に送るときは CartRepository のインターフェース変更が
+              // 必要 (次 PR)。選択オプションは UI 内のみで価格表示に使う。
               ref
                   .read(cartViewModelProvider.notifier)
                   .addToCart(burger, _quantity);
@@ -298,10 +378,145 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
+/// 1 つの OptionGroup を描画する。
+/// - isSingleSelect (maxSelect=1): ラジオ風、常に 1 つだけ選択状態
+/// - maxSelect>=2: チェック風、minSelect 以上 maxSelect 以下で選択
+class _OptionGroupSection extends StatelessWidget {
+  final OptionGroup group;
+  final Set<String> selected;
+  final void Function(OptionItem) onToggle;
+
+  const _OptionGroupSection({
+    required this.group,
+    required this.selected,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final sortedOptions = [...group.options]
+      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(group.name, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(width: 8),
+              if (group.isRequired)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '必須',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                )
+              else
+                Text(
+                  '任意',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                ),
+              const Spacer(),
+              if (!group.isSingleSelect)
+                Text(
+                  '最大 ${group.maxSelect} 個',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...sortedOptions.map((opt) {
+            final isSelected = selected.contains(opt.id);
+            final disabled = !opt.isAvailable;
+            return InkWell(
+              onTap: disabled ? null : () => onToggle(opt),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    Icon(
+                      group.isSingleSelect
+                          ? (isSelected
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked)
+                          : (isSelected
+                              ? Icons.check_box_rounded
+                              : Icons.check_box_outline_blank_rounded),
+                      color: disabled
+                          ? AppColors.divider
+                          : (isSelected
+                              ? AppColors.primary
+                              : AppColors.textSecondary),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        opt.name,
+                        style:
+                            Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: disabled
+                                      ? AppColors.textSecondary
+                                      : AppColors.textPrimary,
+                                  decoration: disabled
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                      ),
+                    ),
+                    if (opt.priceDelta != 0)
+                      Text(
+                        '${opt.priceDelta > 0 ? "+" : ""}¥${opt.priceDelta.toInt()}',
+                        style:
+                            Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                      ),
+                    if (disabled) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        '売切',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: AppColors.error),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
 class _BottomBar extends StatelessWidget {
   final Burger burger;
   final int quantity;
   final bool inCart;
+  final double optionsDelta;
+  final bool isEnabled;
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
   final VoidCallback onAddToCart;
@@ -310,10 +525,15 @@ class _BottomBar extends StatelessWidget {
     required this.burger,
     required this.quantity,
     required this.inCart,
+    required this.optionsDelta,
+    required this.isEnabled,
     required this.onDecrement,
     required this.onIncrement,
     required this.onAddToCart,
   });
+
+  int get _totalPrice =>
+      ((burger.price + optionsDelta) * quantity).toInt();
 
   @override
   Widget build(BuildContext context) {
@@ -361,16 +581,20 @@ class _BottomBar extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton(
-                onPressed: onAddToCart,
+                onPressed: isEnabled ? onAddToCart : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor:
                       inCart ? AppColors.accent : AppColors.primary,
+                  disabledBackgroundColor:
+                      AppColors.divider,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: Text(
-                  inCart
-                      ? '追加する ¥${(burger.price * quantity).toInt()}'
-                      : 'カートに入れる ¥${(burger.price * quantity).toInt()}',
+                  isEnabled
+                      ? (inCart
+                          ? '追加する ¥$_totalPrice'
+                          : 'カートに入れる ¥$_totalPrice')
+                      : '必須オプションを選択',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
