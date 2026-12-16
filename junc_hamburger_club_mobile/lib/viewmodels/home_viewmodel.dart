@@ -71,34 +71,42 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     );
   }
 
-  Future<void> selectCategory(String categoryId) async {
+  /// `categoryId` に null を渡すと「すべて」として全バーガーを表示する。
+  Future<void> selectCategory(String? categoryId) async {
     final current = state.value ?? const HomeState();
+    // null にも対応できるよう HomeState を直接構築する (copyWith の
+    // `?? this.selectedCategoryId` 挙動では null へのリセットができないため)
+    HomeState withSelected(
+      String? id, {
+      bool? loading,
+      List<Burger>? burgers,
+      String? error,
+      bool clearError = false,
+    }) =>
+        HomeState(
+          popularBurgers: current.popularBurgers,
+          categories: current.categories,
+          selectedCategoryId: id,
+          categoryBurgers: burgers ?? current.categoryBurgers,
+          isCategoryLoading: loading ?? current.isCategoryLoading,
+          error: clearError ? null : (error ?? current.error),
+        );
+
     state = AsyncValue.data(
-      current.copyWith(
-        selectedCategoryId: categoryId,
-        isCategoryLoading: true,
-        clearError: true,
-      ),
+      withSelected(categoryId, loading: true, clearError: true),
     );
 
     try {
-      final burgers = await ref
-          .read(burgerRepositoryProvider)
-          .getBurgersByCategory(categoryId);
+      final repo = ref.read(burgerRepositoryProvider);
+      final burgers = categoryId == null
+          ? await repo.getBurgers()
+          : await repo.getBurgersByCategory(categoryId);
       state = AsyncValue.data(
-        current.copyWith(
-          selectedCategoryId: categoryId,
-          categoryBurgers: burgers,
-          isCategoryLoading: false,
-        ),
+        withSelected(categoryId, loading: false, burgers: burgers),
       );
     } catch (e) {
       state = AsyncValue.data(
-        current.copyWith(
-          selectedCategoryId: categoryId,
-          isCategoryLoading: false,
-          error: e.toString(),
-        ),
+        withSelected(categoryId, loading: false, error: e.toString()),
       );
     }
   }

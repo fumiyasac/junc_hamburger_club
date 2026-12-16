@@ -10,6 +10,16 @@ import '../../widgets/burger_card.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/shimmer_loading.dart';
 
+/// TOP ページ。表示する商品データは **user-api の以下のエンドポイントのみ** で揃える:
+///   - GET /burgers?popular=true → 人気バーガー (BurgerRepository.getPopularBurgers)
+///   - GET /categories            → カテゴリ (getCategories)
+///   - GET /burgers               → すべてのバーガー (getBurgers)
+///   - GET /burgers?categoryId=:id → カテゴリ別 (getBurgersByCategory)
+///
+/// 表示に使う Burger の field は `id / name / price / imageUrl / rating /
+/// reviewCount / isPopular / isAvailable` のみ。全て上記エンドポイントの
+/// fixture (`test/fixtures/api/burgers_list.json`) に存在するため、
+/// USE_MOCK=false でも破綻しない。MockData にしか無い値は参照しない。
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -49,6 +59,7 @@ class HomeScreen extends ConsumerWidget {
             child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(child: _Header(userName: user?.name)),
+                const SliverToBoxAdapter(child: _SearchBar()),
                 if (currentOrder != null) ...[
                   SliverToBoxAdapter(
                     child: _ActiveOrderBanner(
@@ -99,10 +110,19 @@ class HomeScreen extends ConsumerWidget {
                     child: ListView.separated(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       scrollDirection: Axis.horizontal,
-                      itemCount: state.categories.length,
+                      // 先頭に「すべて」の擬似チップを 1 つ加える
+                      itemCount: state.categories.length + 1,
                       separatorBuilder: (_, __) => const SizedBox(width: 8),
                       itemBuilder: (context, i) {
-                        final cat = state.categories[i];
+                        if (i == 0) {
+                          return _AllChip(
+                            isSelected: state.selectedCategoryId == null,
+                            onTap: () => ref
+                                .read(homeViewModelProvider.notifier)
+                                .selectCategory(null),
+                          );
+                        }
+                        final cat = state.categories[i - 1];
                         return CategoryChip(
                           category: cat,
                           isSelected: cat.id == state.selectedCategoryId,
@@ -117,6 +137,8 @@ class HomeScreen extends ConsumerWidget {
                 const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 if (state.isCategoryLoading)
                   const SliverToBoxAdapter(child: _CategoryShimmer())
+                else if (state.categoryBurgers.isEmpty)
+                  const SliverToBoxAdapter(child: _EmptyCategoryView())
                 else
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -176,7 +198,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -215,6 +237,112 @@ class _Header extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// タップで /search に遷移する検索バー。
+///
+/// HomeScreen 側ではインライン検索を持たず、検索操作は SearchScreen に委譲する
+/// (既存の search_viewmodel / 検索履歴ロジックを再利用するため)。
+class _SearchBar extends StatelessWidget {
+  const _SearchBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Semantics(
+        identifier: 'home_search_bar',
+        button: true,
+        label: 'バーガーを検索',
+        child: GestureDetector(
+          onTap: () => context.push('/search'),
+          child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.divider),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.search_rounded,
+                color: AppColors.textSecondary,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'バーガーを検索',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// カテゴリーチップの先頭に出す「すべて」ピル。CategoryChip と見た目を揃える。
+class _AllChip extends StatelessWidget {
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _AllChip({required this.isSelected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      identifier: 'home_category_all_chip',
+      button: true,
+      selected: isSelected,
+      label: 'すべて',
+      child: GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary : AppColors.surface,
+          borderRadius: BorderRadius.circular(100),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.divider,
+            width: 1.5,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('🍔', style: TextStyle(fontSize: isSelected ? 18 : 16)),
+            const SizedBox(width: 6),
+            Text(
+              'すべて',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ],
+        ),
+      ),
       ),
     );
   }
@@ -307,6 +435,29 @@ class _SectionHeader extends StatelessWidget {
               onPressed: onSeeAll,
               child: const Text('すべて見る'),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyCategoryView extends StatelessWidget {
+  const _EmptyCategoryView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      child: Column(
+        children: [
+          const Text('🍽', style: TextStyle(fontSize: 40)),
+          const SizedBox(height: 8),
+          Text(
+            'このカテゴリの商品はまだありません',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+          ),
         ],
       ),
     );
