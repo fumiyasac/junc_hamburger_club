@@ -14,9 +14,11 @@
 
 ### `Burger` (burger_detail.json → `lib/data/models/burger.dart`)
 
-| フィールド | fixture にある | model にある | 備考 |
-|---|---|---|---|
-| `optionGroups` | ✅ | ❌ | #56 で追加された options snapshot。詳細画面 (`BurgerDetailScreen`) で表示する想定。`List<OptionGroup>` + `OptionItem` 型を新設する必要あり |
+現時点で乖離なし (2026-12-17 PR で `optionGroups` を model + 詳細画面 UI に取り込み済み)。
+
+- `OptionGroup` / `OptionItem` を `lib/data/models/burger_option.dart` に新設
+- 詳細画面 (`BurgerDetailScreen`) で必須/任意・単一/複数選択を自動判定して描画
+- カート送信時のオプション受け渡しは **未対応** (CartRepository インターフェース変更が必要)。次 PR で対応予定
 
 ### `Order` (order_detail.json / orders_list.json → `lib/data/models/order.dart`)
 
@@ -46,7 +48,7 @@
 
 ## 対応方針の目安
 
-- Burger.optionGroups: **実装タスクが大きい** (`OptionGroup` / `OptionItem` 新設 + 詳細画面 UI + カート連携) → 独立 PR で対応
+- ~~Burger.optionGroups~~: 2026-12-17 PR で model + 詳細画面に取り込み済み。カート送信 (CartRepository.addToCart の optionIds 受け渡し) は未対応、次 PR
 - Cart エンベロープ + CartItem.options: **要検討** (クライアント側計算からサーバー側計算への切替 + UI 変更) → 独立 PR
 - ~~Order.pickupAt / updatedAt~~: 2026-12-14 PR で対応済み
 - ~~AppUser.isActive~~: 2026-12-14 PR で撤去済み
