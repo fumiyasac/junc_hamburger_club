@@ -223,12 +223,16 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
             ),
             onIncrement: () => setState(() => _quantity++),
             onAddToCart: () {
-              // NOTE: 現時点では cart の addToCart はオプションを受け取らない。
-              // user-api に送るときは CartRepository のインターフェース変更が
-              // 必要 (次 PR)。選択オプションは UI 内のみで価格表示に使う。
+              final optionIds = _selected.values
+                  .expand((s) => s)
+                  .toList(growable: false);
               ref
                   .read(cartViewModelProvider.notifier)
-                  .addToCart(burger, _quantity);
+                  .addToCart(
+                    burger,
+                    _quantity,
+                    optionIds: optionIds.isEmpty ? null : optionIds,
+                  );
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('${burger.name} × $_quantity をカートに追加しました 🛒'),

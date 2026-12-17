@@ -41,14 +41,20 @@ class CartViewModel extends Notifier<CartState> {
   @override
   CartState build() => const CartState();
 
-  Future<void> addToCart(Burger burger, int quantity) async {
+  Future<void> addToCart(
+    Burger burger,
+    int quantity, {
+    List<String>? optionIds,
+  }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final item = await ref
           .read(cartRepositoryProvider)
-          .addToCart(burger, quantity);
+          .addToCart(burger, quantity, optionIds: optionIds);
       final updatedItems = List<CartItem>.from(state.items);
-      final idx = updatedItems.indexWhere((i) => i.burgerId == burger.id);
+      // 同じ CartItem.id が既にあれば置き換え、なければ append。
+      // オプションの組み合わせが違えば id が別になるので別行として並ぶ。
+      final idx = updatedItems.indexWhere((i) => i.id == item.id);
       if (idx >= 0) {
         updatedItems[idx] = item;
       } else {

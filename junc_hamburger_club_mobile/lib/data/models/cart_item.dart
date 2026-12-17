@@ -1,3 +1,40 @@
+/// カート内アイテムのオプションスナップショット。
+///
+/// API (/cart レスポンス) の `items[].options[]` 形状に合わせる:
+///   { id, groupName, name, priceDelta }
+///
+/// 注文確定後の OrderItemOption と shape がやや異なる (API 側差分あり) ので
+/// 別型として扱う。
+class CartItemOption {
+  final String id;
+  final String groupName;
+  final String name;
+  final double priceDelta;
+
+  const CartItemOption({
+    required this.id,
+    required this.groupName,
+    required this.name,
+    required this.priceDelta,
+  });
+
+  factory CartItemOption.fromJson(Map<String, dynamic> json) {
+    return CartItemOption(
+      id: json['id'].toString(),
+      groupName: json['groupName'] as String,
+      name: json['name'] as String,
+      priceDelta: (json['priceDelta'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'groupName': groupName,
+        'name': name,
+        'priceDelta': priceDelta,
+      };
+}
+
 /// CartItem は API の /cart レスポンス形状に合わせたフラット構造。
 /// Burger の全情報は持たず、カート表示に必要なフィールドのみを保持する。
 class CartItem {
@@ -8,6 +45,10 @@ class CartItem {
   final String? burgerImageUrl;
   final int quantity;
 
+  /// 選択したオプションのスナップショット。API の cart.json に含まれるため
+  /// 常に取得側で埋める。Mock では選択値を元に合成する。
+  final List<CartItemOption> options;
+
   const CartItem({
     required this.id,
     required this.burgerId,
@@ -15,9 +56,15 @@ class CartItem {
     required this.burgerPrice,
     this.burgerImageUrl,
     required this.quantity,
+    this.options = const [],
   });
 
-  double get subtotal => burgerPrice * quantity;
+  /// オプションの priceDelta 合計 (1 個あたり)。
+  double get optionsDelta =>
+      options.fold(0.0, (sum, o) => sum + o.priceDelta);
+
+  /// (burgerPrice + optionsDelta) × quantity の小計。
+  double get subtotal => (burgerPrice + optionsDelta) * quantity;
 
   CartItem copyWith({
     String? id,
@@ -26,6 +73,7 @@ class CartItem {
     double? burgerPrice,
     String? burgerImageUrl,
     int? quantity,
+    List<CartItemOption>? options,
   }) {
     return CartItem(
       id: id ?? this.id,
@@ -34,6 +82,7 @@ class CartItem {
       burgerPrice: burgerPrice ?? this.burgerPrice,
       burgerImageUrl: burgerImageUrl ?? this.burgerImageUrl,
       quantity: quantity ?? this.quantity,
+      options: options ?? this.options,
     );
   }
 
@@ -45,6 +94,10 @@ class CartItem {
       burgerPrice: (json['burgerPrice'] as num).toDouble(),
       burgerImageUrl: json['burgerImageUrl'] as String?,
       quantity: json['quantity'] as int,
+      options: (json['options'] as List<dynamic>?)
+              ?.map((e) => CartItemOption.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
     );
   }
 
@@ -57,6 +110,7 @@ class CartItem {
       'burgerImageUrl': burgerImageUrl,
       'quantity': quantity,
       'subtotal': subtotal,
+      if (options.isNotEmpty) 'options': options.map((e) => e.toJson()).toList(),
     };
   }
 

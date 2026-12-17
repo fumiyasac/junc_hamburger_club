@@ -133,9 +133,20 @@ class _CartItemCard extends ConsumerWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (item.options.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    item.options.map((o) => o.name).join(' / '),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Text(
-                  '¥${item.burgerPrice.toInt()} × ${item.quantity}',
+                  '¥${(item.burgerPrice + item.optionsDelta).toInt()} × ${item.quantity}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
