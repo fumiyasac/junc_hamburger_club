@@ -34,13 +34,15 @@
 
 現時点で乖離なし (2026-12-14 PR で `isActive` を model から撤去済み)。
 
-### `Cart` / `CartItem` (cart.json → `lib/data/models/cart_item.dart`)
+### `Cart` / `CartItem` (cart.json → `lib/data/models/cart.dart`, `cart_item.dart`)
 
-| フィールド | fixture にある | model にある | 備考 |
-|---|---|---|---|
-| ルート `subtotal` / `tax` / `total` | ✅ | ❌ | API がサーバー計算で返す金額。Flutter 側は `CartState` の getter で `(burgerPrice + optionsDelta) * quantity` から再計算しており、サーバー値を信用していない。将来クーポン適用や丸め差分を考えると `Cart` エンベロープ model を新設してサーバー値を正とするのが望ましい |
-| ~~`items[].options`~~ | ✅ | ✅ | 2026-12-17 PR で `CartItemOption` を新設し `CartItem.options` として取り込み済み。`subtotal` は optionsDelta を含めて計算される。カート送信時は `addToCart(optionIds: [...])` で payload 化 |
-| `items[].unitPrice` / `items[].subtotal` | ✅ | ❌ | API 側で計算済み。現状は未使用 (`burgerPrice + optionsDelta` で代用) |
+現時点で乖離なし (2026-12-18 PR で解消済み):
+
+- 新規 `Cart` エンベロープ model (`lib/data/models/cart.dart`): `items / subtotal / tax / total`
+- CartRepository (abstract + Mock + Api) の全操作を Cart 返しに統一
+- CartViewModel.CartState: `cart` を保持し、`subtotal/tax/total` getter をサーバー値そのまま透過
+- Mock 側はサーバー計算を模した合成 (税率 10% floor)。クーポン等が入っても上層は変更不要
+- `items[].options` は #122 PR で対応済み
 
 ### `BurgerCategory`
 
@@ -50,7 +52,9 @@
 
 - ~~Burger.optionGroups~~: 2026-12-17 PR で model + 詳細画面に取り込み済み
 - ~~CartItem.options + CartRepository.addToCart(optionIds)~~: 2026-12-17 PR で対応済み
-- Cart エンベロープ (ルート subtotal/tax/total) をサーバー値に切り替え: **要検討** (クライアント側計算からサーバー側計算への切替 + クーポン導入時の UI 変更) → 独立 PR
+- ~~Cart エンベロープ (サーバー計算 subtotal/tax/total)~~: 2026-12-18 PR で対応済み
+
+**docs/flutter_api_model_diffs.md の残タスクはすべて解消**。次の model 乖離が発生した際にここに追記する。
 - ~~Order.pickupAt / updatedAt~~: 2026-12-14 PR で対応済み
 - ~~AppUser.isActive~~: 2026-12-14 PR で撤去済み
 

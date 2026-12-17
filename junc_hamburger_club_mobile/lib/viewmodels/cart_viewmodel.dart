@@ -1,33 +1,40 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/burger.dart';
+import '../data/models/cart.dart';
 import '../data/models/cart_item.dart';
 import '../providers/providers.dart';
 
+/// Cart 画面向け state。Cart エンベロープ (items + サーバー計算 totals) +
+/// UI ステート (isLoading / error) をまとめて持つ。
+///
+/// **subtotal / tax / total は Cart から取り出した値をそのまま使う**。
+/// 以前のように items から再計算しない (丸め・税率差・クーポン対応のため)。
 class CartState {
-  final List<CartItem> items;
+  final Cart cart;
   final bool isLoading;
   final String? error;
 
   const CartState({
-    this.items = const [],
+    this.cart = const Cart(),
     this.isLoading = false,
     this.error,
   });
 
-  double get subtotal => items.fold(0.0, (sum, i) => sum + i.subtotal);
-  double get tax => subtotal * 0.1;
-  double get total => subtotal + tax;
-  int get itemCount => items.fold(0, (sum, i) => sum + i.quantity);
-  bool get isEmpty => items.isEmpty;
+  List<CartItem> get items => cart.items;
+  double get subtotal => cart.subtotal;
+  double get tax => cart.tax;
+  double get total => cart.total;
+  int get itemCount => cart.itemCount;
+  bool get isEmpty => cart.isEmpty;
 
   CartState copyWith({
-    List<CartItem>? items,
+    Cart? cart,
     bool? isLoading,
     String? error,
     bool clearError = false,
   }) {
     return CartState(
-      items: items ?? this.items,
+      cart: cart ?? this.cart,
       isLoading: isLoading ?? this.isLoading,
       error: clearError ? null : (error ?? this.error),
     );
@@ -48,19 +55,10 @@ class CartViewModel extends Notifier<CartState> {
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final item = await ref
+      final cart = await ref
           .read(cartRepositoryProvider)
           .addToCart(burger, quantity, optionIds: optionIds);
-      final updatedItems = List<CartItem>.from(state.items);
-      // 同じ CartItem.id が既にあれば置き換え、なければ append。
-      // オプションの組み合わせが違えば id が別になるので別行として並ぶ。
-      final idx = updatedItems.indexWhere((i) => i.id == item.id);
-      if (idx >= 0) {
-        updatedItems[idx] = item;
-      } else {
-        updatedItems.add(item);
-      }
-      state = state.copyWith(items: updatedItems, isLoading: false);
+      state = state.copyWith(cart: cart, isLoading: false);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
     }
@@ -72,28 +70,32 @@ class CartViewModel extends Notifier<CartState> {
       return;
     }
     try {
-      final item = await ref
+      final cart = await ref
           .read(cartRepositoryProvider)
           .updateQuantity(cartItemId, quantity);
-      final updatedItems = List<CartItem>.from(state.items);
-      final idx = updatedItems.indexWhere((i) => i.id == cartItemId);
-      if (idx >= 0) updatedItems[idx] = item;
-      state = state.copyWith(items: updatedItems);
+      state = state.copyWith(cart: cart);
     } catch (e) {
       state = state.copyWith(error: e.toString());
     }
   }
 
   Future<void> removeFromCart(String cartItemId) async {
-    await ref.read(cartRepositoryProvider).removeFromCart(cartItemId);
-    final updatedItems =
-        state.items.where((i) => i.id != cartItemId).toList();
-    state = state.copyWith(items: updatedItems);
+    try {
+      final cart =
+          await ref.read(cartRepositoryProvider).removeFromCart(cartItemId);
+      state = state.copyWith(cart: cart);
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+    }
   }
 
   Future<void> clearCart() async {
-    await ref.read(cartRepositoryProvider).clearCart();
-    state = const CartState();
+    try {
+      final cart = await ref.read(cartRepositoryProvider).clearCart();
+      state = state.copyWith(cart: cart);
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+    }
   }
 
   bool containsBurger(String burgerId) {

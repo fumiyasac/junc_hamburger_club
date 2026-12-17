@@ -4,41 +4,36 @@ import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
 import '../../core/services/error_mapping.dart';
 import '../models/burger.dart';
-import '../models/cart_item.dart';
+import '../models/cart.dart';
 import 'cart_repository.dart';
 
 /// user-api 経由のカート Repository。
 ///
 /// - GET /cart → `{items, subtotal, tax, total}`
-/// - POST /cart/items → 新規追加
-/// - PATCH /cart/items/:id → 数量変更
-/// - DELETE /cart/items/:id → 削除
-/// - DELETE /cart → 全クリア
+/// - POST /cart/items → 新規追加 (同 shape を返す)
+/// - PUT /cart/items/:id → 数量変更 (同 shape を返す)
+/// - DELETE /cart/items/:id → 削除 (同 shape を返す)
+/// - DELETE /cart → 全クリア (empty cart を返す)
 ///
-/// 変更系 (add/update/remove) はレスポンスの `data.items` から対象 item を
-/// 取り出して返す。該当 item が見つからない場合は呼び出し元が getCartItems を
-/// 追従する前提。
+/// すべてサーバーが計算した subtotal/tax/total を含むエンベロープで返るため、
+/// クライアント側では再計算しない。
 class ApiCartRepository implements CartRepository {
   final ApiClient _client;
 
   ApiCartRepository(this._client);
 
   @override
-  Future<List<CartItem>> getCartItems() async {
+  Future<Cart> getCart() async {
     try {
       final res = await _client.get<Map<String, dynamic>>(ApiConstants.cart);
-      final data = res.data!['data'] as Map<String, dynamic>;
-      final items = (data['items'] as List<dynamic>?) ?? const [];
-      return items
-          .map((e) => CartItem.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return Cart.fromJson(res.data!['data'] as Map<String, dynamic>);
     } on DioException catch (e) {
       throw mapDioException(e);
     }
   }
 
   @override
-  Future<CartItem> addToCart(
+  Future<Cart> addToCart(
     Burger burger,
     int quantity, {
     List<String>? optionIds,
@@ -53,58 +48,54 @@ class ApiCartRepository implements CartRepository {
             'optionIds': optionIds,
         },
       );
-      return _pickItemForBurger(res.data!, burger.id);
+      return Cart.fromJson(res.data!['data'] as Map<String, dynamic>);
     } on DioException catch (e) {
       throw mapDioException(e);
     }
   }
 
   @override
-  Future<CartItem> updateQuantity(String cartItemId, int quantity) async {
+  Future<Cart> updateQuantity(String cartItemId, int quantity) async {
     try {
       final res = await _client.put<Map<String, dynamic>>(
         '${ApiConstants.cart}/items/$cartItemId',
         data: {'quantity': quantity},
       );
-      return _pickItemById(res.data!, cartItemId);
+      return Cart.fromJson(res.data!['data'] as Map<String, dynamic>);
     } on DioException catch (e) {
       throw mapDioException(e);
     }
   }
 
   @override
-  Future<void> removeFromCart(String cartItemId) async {
+  Future<Cart> removeFromCart(String cartItemId) async {
     try {
-      await _client.delete<Map<String, dynamic>>(
+      final res = await _client.delete<Map<String, dynamic>>(
         '${ApiConstants.cart}/items/$cartItemId',
       );
+      // DELETE もエンベロープを返す shape を想定。envelope 無しの 204 なら
+      // 空 Cart を返す。
+      final body = res.data;
+      if (body is Map<String, dynamic> && body['data'] is Map<String, dynamic>) {
+        return Cart.fromJson(body['data'] as Map<String, dynamic>);
+      }
+      return const Cart();
     } on DioException catch (e) {
       throw mapDioException(e);
     }
   }
 
   @override
-  Future<void> clearCart() async {
+  Future<Cart> clearCart() async {
     try {
-      await _client.delete<Map<String, dynamic>>(ApiConstants.cart);
+      final res = await _client.delete<Map<String, dynamic>>(ApiConstants.cart);
+      final body = res.data;
+      if (body is Map<String, dynamic> && body['data'] is Map<String, dynamic>) {
+        return Cart.fromJson(body['data'] as Map<String, dynamic>);
+      }
+      return const Cart();
     } on DioException catch (e) {
       throw mapDioException(e);
     }
-  }
-
-  CartItem _pickItemForBurger(Map<String, dynamic> body, String burgerId) {
-    final items =
-        ((body['data'] as Map<String, dynamic>)['items'] as List<dynamic>)
-            .cast<Map<String, dynamic>>();
-    final match = items.where((e) => e['burgerId'].toString() == burgerId);
-    return CartItem.fromJson(match.isNotEmpty ? match.first : items.last);
-  }
-
-  CartItem _pickItemById(Map<String, dynamic> body, String cartItemId) {
-    final items =
-        ((body['data'] as Map<String, dynamic>)['items'] as List<dynamic>)
-            .cast<Map<String, dynamic>>();
-    final match = items.where((e) => e['id'].toString() == cartItemId);
-    return CartItem.fromJson(match.isNotEmpty ? match.first : items.first);
   }
 }

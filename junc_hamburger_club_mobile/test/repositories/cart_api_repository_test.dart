@@ -1,4 +1,4 @@
-// ApiCartRepository のテスト (getCartItems の happy path + エラー)。
+// ApiCartRepository のテスト (Cart エンベロープ返し)。
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,34 +20,38 @@ void main() {
     repo = ApiCartRepository(ApiClient.forTest(dio));
   });
 
-  test('getCartItems: 200 → List<CartItem> を返す', () async {
+  test('getCart: 200 → Cart (items + サーバー計算 totals) を返す', () async {
     adapter.onGet(
       '/cart',
       (server) => server.reply(200, loadFixture('cart.json')),
     );
 
-    final items = await repo.getCartItems();
+    final cart = await repo.getCart();
 
-    expect(items, isNotEmpty);
-    expect(items.first.burgerName, isNotEmpty);
-    expect(items.first.quantity, greaterThan(0));
+    expect(cart.items, isNotEmpty);
+    expect(cart.items.first.burgerName, isNotEmpty);
+    expect(cart.subtotal, 980);
+    expect(cart.tax, 98);
+    expect(cart.total, 1078);
   });
 
-  test('getCartItems: 401 TOKEN_INVALID → TokenInvalidException', () async {
+  test('getCart: 401 TOKEN_INVALID → TokenInvalidException', () async {
     adapter.onGet(
       '/cart',
       (server) => server.reply(401, loadFixture('errors/token_invalid.json')),
     );
 
-    expect(repo.getCartItems(), throwsA(isA<TokenInvalidException>()));
+    expect(repo.getCart(), throwsA(isA<TokenInvalidException>()));
   });
 
-  test('clearCart: 204 → 完了 (例外を投げない)', () async {
+  test('clearCart: 204 → 空 Cart を返す (例外を投げない)', () async {
     adapter.onDelete(
       '/cart',
       (server) => server.reply(204, null),
     );
 
-    await repo.clearCart();
+    final cart = await repo.clearCart();
+    expect(cart.isEmpty, isTrue);
+    expect(cart.total, 0);
   });
 }

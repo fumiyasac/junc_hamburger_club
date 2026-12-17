@@ -1,67 +1,82 @@
 import '../models/burger.dart';
+import '../models/cart.dart';
 import '../models/cart_item.dart';
 import 'cart_repository.dart';
 
 class MockCartRepository implements CartRepository {
+  static const _taxRate = 0.1;
+
   final List<CartItem> _items = [];
 
   @override
-  Future<List<CartItem>> getCartItems() async {
-    return List.unmodifiable(_items);
-  }
+  Future<Cart> getCart() async => _buildCart();
 
   @override
-  Future<CartItem> addToCart(
+  Future<Cart> addToCart(
     Burger burger,
     int quantity, {
     List<String>? optionIds,
   }) async {
-    // optionIds から CartItemOption のスナップショットを合成する
-    // (Burger.optionGroups が空のときは空リスト)
     final snapshot = _snapshotOptions(burger, optionIds);
     final optionKey = _optionsKey(snapshot);
 
-    // 同じ burgerId + 同じ optionKey ならマージ (数量加算)
+    // 同じ burgerId + 同じ optionKey ならマージ (数量加算)、
+    // 違えば別アイテムとして並ぶ (詳細は #122 参照)
     final existingIdx = _items.indexWhere(
       (i) => i.burgerId == burger.id && _optionsKey(i.options) == optionKey,
     );
     if (existingIdx != -1) {
       final existing = _items[existingIdx];
-      final updated = existing.copyWith(quantity: existing.quantity + quantity);
-      _items[existingIdx] = updated;
-      return updated;
+      _items[existingIdx] =
+          existing.copyWith(quantity: existing.quantity + quantity);
+    } else {
+      _items.add(CartItem(
+        id: 'cart_${burger.id}_${DateTime.now().millisecondsSinceEpoch}',
+        burgerId: burger.id,
+        burgerName: burger.name,
+        burgerPrice: burger.price,
+        burgerImageUrl: burger.imageUrl,
+        quantity: quantity,
+        options: snapshot,
+      ));
     }
-
-    final item = CartItem(
-      id: 'cart_${burger.id}_${DateTime.now().millisecondsSinceEpoch}',
-      burgerId: burger.id,
-      burgerName: burger.name,
-      burgerPrice: burger.price,
-      burgerImageUrl: burger.imageUrl,
-      quantity: quantity,
-      options: snapshot,
-    );
-    _items.add(item);
-    return item;
+    return _buildCart();
   }
 
   @override
-  Future<CartItem> updateQuantity(String cartItemId, int quantity) async {
+  Future<Cart> updateQuantity(String cartItemId, int quantity) async {
     final index = _items.indexWhere((i) => i.id == cartItemId);
     if (index == -1) throw Exception('Cart item not found');
-    final updated = _items[index].copyWith(quantity: quantity);
-    _items[index] = updated;
-    return updated;
+    _items[index] = _items[index].copyWith(quantity: quantity);
+    return _buildCart();
   }
 
   @override
-  Future<void> removeFromCart(String cartItemId) async {
+  Future<Cart> removeFromCart(String cartItemId) async {
     _items.removeWhere((i) => i.id == cartItemId);
+    return _buildCart();
   }
 
   @override
-  Future<void> clearCart() async {
+  Future<Cart> clearCart() async {
     _items.clear();
+    return _buildCart();
+  }
+
+  /// サーバー計算を模したビルダー:
+  ///   subtotal = Σ item.subtotal (burgerPrice + optionsDelta) × quantity
+  ///   tax      = subtotal × 10% を整数に切り捨て
+  ///   total    = subtotal + tax
+  Cart _buildCart() {
+    final subtotal = _items.fold<double>(0, (sum, i) => sum + i.subtotal);
+    final tax = (subtotal * _taxRate).floorToDouble();
+    final total = subtotal + tax;
+    return Cart(
+      items: List.unmodifiable(_items),
+      subtotal: subtotal,
+      tax: tax,
+      total: total,
+    );
   }
 
   List<CartItemOption> _snapshotOptions(Burger burger, List<String>? ids) {
@@ -82,7 +97,6 @@ class MockCartRepository implements CartRepository {
     return snapshot;
   }
 
-  /// マージ判定用のキー。option.id をソートして結合。
   String _optionsKey(List<CartItemOption> options) {
     final ids = options.map((o) => o.id).toList()..sort();
     return ids.join(',');
