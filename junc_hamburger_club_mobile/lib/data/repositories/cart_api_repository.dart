@@ -38,13 +38,19 @@ class ApiCartRepository implements CartRepository {
   }
 
   @override
-  Future<CartItem> addToCart(Burger burger, int quantity) async {
+  Future<CartItem> addToCart(
+    Burger burger,
+    int quantity, {
+    List<String>? optionIds,
+  }) async {
     try {
       final res = await _client.post<Map<String, dynamic>>(
         '${ApiConstants.cart}/items',
         data: {
           'burgerId': burger.id,
           'quantity': quantity,
+          if (optionIds != null && optionIds.isNotEmpty)
+            'optionIds': optionIds,
         },
       );
       return _pickItemForBurger(res.data!, burger.id);

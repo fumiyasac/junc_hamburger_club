@@ -38,9 +38,9 @@
 
 | フィールド | fixture にある | model にある | 備考 |
 |---|---|---|---|
-| ルート `subtotal` / `tax` / `total` | ✅ | ❌ | API がサーバー計算で返す金額。Flutter 側は `CartState` の getter で `burgerPrice * quantity` から再計算しており、サーバー値を信用していない。将来クーポン適用や丸め差分を考えると `Cart` エンベロープ model を新設してサーバー値を正とするのが望ましい |
-| `items[].options` | ✅ | ❌ | #56 options snapshot のカート側コピー。カート画面でオプション表示するなら必須 |
-| `items[].unitPrice` / `items[].subtotal` | ✅ | ❌ | API 側で計算済み。現状は未使用 (`burgerPrice * quantity` で代用) |
+| ルート `subtotal` / `tax` / `total` | ✅ | ❌ | API がサーバー計算で返す金額。Flutter 側は `CartState` の getter で `(burgerPrice + optionsDelta) * quantity` から再計算しており、サーバー値を信用していない。将来クーポン適用や丸め差分を考えると `Cart` エンベロープ model を新設してサーバー値を正とするのが望ましい |
+| ~~`items[].options`~~ | ✅ | ✅ | 2026-12-17 PR で `CartItemOption` を新設し `CartItem.options` として取り込み済み。`subtotal` は optionsDelta を含めて計算される。カート送信時は `addToCart(optionIds: [...])` で payload 化 |
+| `items[].unitPrice` / `items[].subtotal` | ✅ | ❌ | API 側で計算済み。現状は未使用 (`burgerPrice + optionsDelta` で代用) |
 
 ### `BurgerCategory`
 
@@ -48,8 +48,9 @@
 
 ## 対応方針の目安
 
-- ~~Burger.optionGroups~~: 2026-12-17 PR で model + 詳細画面に取り込み済み。カート送信 (CartRepository.addToCart の optionIds 受け渡し) は未対応、次 PR
-- Cart エンベロープ + CartItem.options: **要検討** (クライアント側計算からサーバー側計算への切替 + UI 変更) → 独立 PR
+- ~~Burger.optionGroups~~: 2026-12-17 PR で model + 詳細画面に取り込み済み
+- ~~CartItem.options + CartRepository.addToCart(optionIds)~~: 2026-12-17 PR で対応済み
+- Cart エンベロープ (ルート subtotal/tax/total) をサーバー値に切り替え: **要検討** (クライアント側計算からサーバー側計算への切替 + クーポン導入時の UI 変更) → 独立 PR
 - ~~Order.pickupAt / updatedAt~~: 2026-12-14 PR で対応済み
 - ~~AppUser.isActive~~: 2026-12-14 PR で撤去済み
 
