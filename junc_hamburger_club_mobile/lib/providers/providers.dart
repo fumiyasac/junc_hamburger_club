@@ -10,6 +10,9 @@ import '../data/repositories/cart_repository.dart';
 import '../data/repositories/order_api_repository.dart';
 import '../data/repositories/order_mock_repository.dart';
 import '../data/repositories/order_repository.dart';
+import '../data/repositories/pickup_slot_api_repository.dart';
+import '../data/repositories/pickup_slot_mock_repository.dart';
+import '../data/repositories/pickup_slot_repository.dart';
 import '../data/repositories/user_api_repository.dart';
 import '../data/repositories/user_mock_repository.dart';
 import '../data/repositories/user_repository.dart';
@@ -46,6 +49,11 @@ final cartRepositoryProvider = Provider<CartRepository>((ref) {
 final orderRepositoryProvider = Provider<OrderRepository>((ref) {
   if (_useMock) return MockOrderRepository();
   return ApiOrderRepository(ref.read(apiClientProvider));
+});
+
+final pickupSlotRepositoryProvider = Provider<PickupSlotRepository>((ref) {
+  if (_useMock) return MockPickupSlotRepository();
+  return ApiPickupSlotRepository(ref.read(apiClientProvider));
 });
 
 final userRepositoryProvider = Provider<UserRepository>((ref) {

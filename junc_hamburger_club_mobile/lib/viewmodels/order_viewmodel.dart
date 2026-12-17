@@ -40,12 +40,16 @@ class OrderViewModel extends Notifier<OrderState> {
   @override
   OrderState build() => const OrderState();
 
-  Future<Order?> createOrder(List<CartItem> items, {String? notes}) async {
+  Future<Order?> createOrder(
+    List<CartItem> items, {
+    String? notes,
+    String? pickupAt,
+  }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final order = await ref
           .read(orderRepositoryProvider)
-          .createOrder(items, notes: notes);
+          .createOrder(items, notes: notes, pickupAt: pickupAt);
       state = state.copyWith(
         currentOrder: order,
         orderHistory: [order, ...state.orderHistory],

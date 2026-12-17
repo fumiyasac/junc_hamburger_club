@@ -7,7 +7,11 @@ class MockOrderRepository implements OrderRepository {
   int _orderCounter = 1000;
 
   @override
-  Future<Order> createOrder(List<CartItem> items, {String? notes}) async {
+  Future<Order> createOrder(
+    List<CartItem> items, {
+    String? notes,
+    String? pickupAt,
+  }) async {
     await Future.delayed(const Duration(milliseconds: 800));
 
     _orderCounter++;
@@ -37,6 +41,7 @@ class MockOrderRepository implements OrderRepository {
       totalAmount: total,
       taxAmount: tax,
       createdAt: DateTime.now(),
+      pickupAt: pickupAt != null ? DateTime.tryParse(pickupAt) : null,
       estimatedReadyAt: DateTime.now().add(const Duration(minutes: 15)),
       notes: notes,
     );
