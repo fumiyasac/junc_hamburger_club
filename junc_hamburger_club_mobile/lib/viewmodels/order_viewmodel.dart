@@ -74,11 +74,18 @@ class OrderViewModel extends Notifier<OrderState> {
     }
   }
 
+  /// 現在進行中の注文を取得する。API が 404 → null を返した場合は
+  /// currentOrder を明示的にクリア (「もう進行中の注文は無い」を UI に伝える)。
   Future<void> loadCurrentOrder() async {
     try {
       final order = await ref.read(orderRepositoryProvider).getCurrentOrder();
-      state = state.copyWith(currentOrder: order);
-    } catch (_) {}
+      state = order == null
+          ? state.copyWith(clearCurrentOrder: true)
+          : state.copyWith(currentOrder: order);
+    } catch (e) {
+      // 認証切れ等は上位の AuthInterceptor に任せる。ここは silent fail で
+      // UI が壊れないようにする (ホームバナー表示の auxiliary 取得)
+    }
   }
 
   Future<void> loadOrderHistory() async {

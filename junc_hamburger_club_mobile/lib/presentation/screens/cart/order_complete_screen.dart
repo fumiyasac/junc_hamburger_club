@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,7 +65,10 @@ class OrderCompleteScreen extends ConsumerWidget {
                           fontSize: 32,
                         ),
                       ),
-                      if (order.estimatedReadyAt != null) ...[
+                      // 受け取り時刻: pickupAt (ユーザー選択) を優先。
+                      // 無ければ estimatedReadyAt、どちらも無ければ非表示。
+                      if (order.pickupAt != null ||
+                          order.estimatedReadyAt != null) ...[
                         const SizedBox(height: 8),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -76,7 +80,9 @@ class OrderCompleteScreen extends ConsumerWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              '準備完了予定：約15分',
+                              order.pickupAt != null
+                                  ? '受け取り予定：${DateFormat('HH:mm').format(order.pickupAt!.toLocal())}'
+                                  : '準備完了予定：${DateFormat('HH:mm').format(order.estimatedReadyAt!.toLocal())}',
                               style: Theme.of(
                                 context,
                               ).textTheme.bodyMedium?.copyWith(
