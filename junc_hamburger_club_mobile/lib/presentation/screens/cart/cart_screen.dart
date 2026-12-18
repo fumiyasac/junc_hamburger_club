@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import 'package:intl/intl.dart';
 import '../../../data/models/cart_item.dart';
+import '../../../data/models/pickup_slot.dart';
 import '../../../viewmodels/cart_viewmodel.dart';
 import '../../../viewmodels/order_viewmodel.dart';
+import '../../../viewmodels/pickup_slot_viewmodel.dart';
 import '../../widgets/burger_image.dart';
 
 class CartScreen extends ConsumerWidget {
@@ -48,12 +51,18 @@ class CartScreen extends ConsumerWidget {
                     ),
                   ),
                   Expanded(
-                    child: ListView.separated(
+                    child: ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: cartState.items.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, i) =>
+                      children: [
+                        for (int i = 0; i < cartState.items.length; i++) ...[
                           _CartItemCard(item: cartState.items[i]),
+                          if (i != cartState.items.length - 1)
+                            const SizedBox(height: 12),
+                        ],
+                        const SizedBox(height: 16),
+                        const _PickupSlotSection(),
+                        const SizedBox(height: 8),
+                      ],
                     ),
                   ),
                   _OrderSummary(cartState: cartState),
@@ -306,15 +315,223 @@ class _OrderSummary extends ConsumerWidget {
     final cartVM = ref.read(cartViewModelProvider.notifier);
     final orderVM = ref.read(orderViewModelProvider.notifier);
     final items = ref.read(cartViewModelProvider).items;
+    final pickupAt = ref
+        .read(pickupSlotViewModelProvider)
+        .value
+        ?.selectedStartAt
+        ?.toIso8601String();
 
-    final order = await orderVM.createOrder(items);
-    if (order == null) return;
+    final order = await orderVM.createOrder(items, pickupAt: pickupAt);
+    if (order == null) {
+      if (!context.mounted) return;
+      final err = ref.read(orderViewModelProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(err ?? '注文に失敗しました'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+      return;
+    }
 
     await cartVM.clearCart();
 
     if (context.mounted) {
       context.go('/order-complete/${order.id}');
     }
+  }
+}
+
+/// 受け取り時刻の選択セクション。/pickup-slots を 15 分刻みで横スクロール表示。
+/// 選択は pickupSlotViewModelProvider のステートで管理し、注文確定時に pickupAt
+/// として Order 作成 API に渡す。
+class _PickupSlotSection extends ConsumerWidget {
+  const _PickupSlotSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncState = ref.watch(pickupSlotViewModelProvider);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.cardShadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '⏰ 受け取り時刻',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: '再取得',
+                onPressed: () => ref
+                    .read(pickupSlotViewModelProvider.notifier)
+                    .refresh(),
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          asyncState.when(
+            loading: () => const SizedBox(
+              height: 44,
+              child: Center(
+                child: SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+            error: (e, _) => Text(
+              '時刻を取得できませんでした',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.error,
+                  ),
+            ),
+            data: (state) {
+              if (state.day.closed) {
+                return Text(
+                  state.day.closedReason ?? '本日は営業しておりません',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                );
+              }
+              if (!state.day.hasAvailable) {
+                return Text(
+                  '本日は予約枠に空きがありません',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                );
+              }
+              return SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: state.day.slots.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) {
+                    final slot = state.day.slots[i];
+                    final isSelected = slot.startAt == state.selectedStartAt;
+                    return _SlotChip(
+                      slot: slot,
+                      isSelected: isSelected,
+                      onTap: () => ref
+                          .read(pickupSlotViewModelProvider.notifier)
+                          .select(slot.startAt),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SlotChip extends StatelessWidget {
+  final PickupSlot slot;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _SlotChip({
+    required this.slot,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = !slot.available;
+    final label = DateFormat('HH:mm').format(slot.startAt.toLocal());
+    final lowStock =
+        slot.available && slot.remaining != null && slot.remaining! <= 1;
+    return Semantics(
+      identifier: 'pickup_slot_$label',
+      button: true,
+      selected: isSelected,
+      enabled: !disabled,
+      label: '$label ${disabled ? "満枠" : "予約"}',
+      child: GestureDetector(
+        onTap: disabled ? null : onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: disabled
+                ? AppColors.surfaceVariant
+                : (isSelected ? AppColors.primary : AppColors.surface),
+            borderRadius: BorderRadius.circular(100),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : AppColors.divider,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: disabled
+                          ? AppColors.textSecondary
+                          : (isSelected
+                              ? Colors.white
+                              : AppColors.textPrimary),
+                      fontWeight: FontWeight.w700,
+                      decoration:
+                          disabled ? TextDecoration.lineThrough : null,
+                    ),
+              ),
+              if (lowStock) ...[
+                const SizedBox(width: 6),
+                Text(
+                  '残${slot.remaining}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: isSelected ? Colors.white : AppColors.warning,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ],
+              if (disabled) ...[
+                const SizedBox(width: 6),
+                Text(
+                  '満',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

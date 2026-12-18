@@ -28,16 +28,27 @@ class ApiOrderRepository implements OrderRepository {
   ApiOrderRepository(this._client, {Uuid? uuid}) : _uuid = uuid ?? const Uuid();
 
   @override
-  Future<Order> createOrder(List<CartItem> items, {String? notes}) async {
+  Future<Order> createOrder(
+    List<CartItem> items, {
+    String? notes,
+    String? pickupAt,
+  }) async {
     final key = _uuid.v4();
-    return _createWithKey(key, notes: notes);
+    return _createWithKey(key, notes: notes, pickupAt: pickupAt);
   }
 
-  Future<Order> _createWithKey(String key, {String? notes}) async {
+  Future<Order> _createWithKey(
+    String key, {
+    String? notes,
+    String? pickupAt,
+  }) async {
     try {
       final res = await _client.post<Map<String, dynamic>>(
         ApiConstants.orders,
-        data: {if (notes != null) 'notes': notes},
+        data: {
+          if (notes != null) 'notes': notes,
+          if (pickupAt != null) 'pickupAt': pickupAt,
+        },
         options: Options(headers: {'Idempotency-Key': key}),
       );
       return Order.fromJson(res.data!['data'] as Map<String, dynamic>);
