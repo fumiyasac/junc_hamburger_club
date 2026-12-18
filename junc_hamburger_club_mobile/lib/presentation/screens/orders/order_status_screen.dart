@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,12 +20,24 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
   Timer? _pollTimer;
   Order? _order;
 
+  /// ポーリング間隔。注文受理〜準備完了までの更新を追うのが目的で、
+  /// rate limit 配慮から 5s → 15s に調整。完了/キャンセルに至ったら停止する。
+  static const _pollInterval = Duration(seconds: 15);
+
   @override
   void initState() {
     super.initState();
     _loadOrder();
-    // Poll every 5 seconds for status updates
-    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _loadOrder());
+    _pollTimer = Timer.periodic(_pollInterval, (_) {
+      final current = _order?.status;
+      // 終端ステータスでは API を叩かない
+      if (current == OrderStatus.completed ||
+          current == OrderStatus.cancelled) {
+        _pollTimer?.cancel();
+        return;
+      }
+      _loadOrder();
+    });
   }
 
   @override
@@ -47,7 +60,9 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
     final stateOrder = ref.watch(
       orderViewModelProvider.select((s) => s.currentOrder),
     );
-    final displayOrder = _order ?? stateOrder;
+    // 別注文の currentOrder が表示されないよう、widget.orderId と一致するもののみ fallback
+    final displayOrder =
+        _order ?? (stateOrder?.id == widget.orderId ? stateOrder : null);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -143,21 +158,41 @@ class _OrderHeader extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            _formatDateTime(order.createdAt),
+            '注文 ${_fmt(order.createdAt)}',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.7),
               fontSize: 13,
             ),
           ),
+          if (order.pickupAt != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              '受け取り予定 ${_fmt(order.pickupAt!)}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          if (order.updatedAt != null &&
+              order.updatedAt!.isAfter(order.createdAt)) ...[
+            const SizedBox(height: 2),
+            Text(
+              '最終更新 ${_fmt(order.updatedAt!)}',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 12,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  String _formatDateTime(DateTime dt) {
-    return '${dt.year}/${dt.month.toString().padLeft(2, '0')}/${dt.day.toString().padLeft(2, '0')} '
-        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-  }
+  String _fmt(DateTime dt) =>
+      DateFormat('MM/dd HH:mm').format(dt.toLocal());
 }
 
 class _StatusStepper extends StatelessWidget {
@@ -300,14 +335,23 @@ class _EstimatedTime extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (order.estimatedReadyAt == null ||
-        order.status == OrderStatus.completed ||
+    if (order.status == OrderStatus.completed ||
         order.status == OrderStatus.cancelled) {
       return const SizedBox.shrink();
     }
 
-    final remaining = order.estimatedReadyAt!.difference(DateTime.now());
-    final minutes = remaining.inMinutes.clamp(0, 60);
+    // pickupAt (ユーザー選択) を最優先、無ければ estimatedReadyAt にフォールバック
+    final target = order.pickupAt ?? order.estimatedReadyAt;
+    if (target == null) return const SizedBox.shrink();
+
+    final remaining = target.difference(DateTime.now());
+    final label = order.pickupAt != null ? '受け取りまで' : '準備完了まで';
+
+    final body = remaining.isNegative
+        ? 'お越しください'
+        : (remaining.inHours >= 1
+            ? '約 ${remaining.inHours} 時間 ${remaining.inMinutes % 60} 分'
+            : '約 ${remaining.inMinutes} 分');
 
     return Container(
       width: double.infinity,
@@ -328,16 +372,16 @@ class _EstimatedTime extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '準備完了まで',
+                label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                      color: AppColors.textSecondary,
+                    ),
               ),
               Text(
-                '約 $minutes 分',
+                body,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                      fontWeight: FontWeight.w800,
+                    ),
               ),
             ],
           ),
@@ -396,6 +440,26 @@ class _OrderItems extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
+                        // fat shape (/orders/:id) は options[] を、
+                        // slim shape (/orders) は optionCount を表示する
+                        if (item.options != null && item.options!.isNotEmpty)
+                          Text(
+                            item.options!.map((o) => o.optionName).join(' / '),
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          )
+                        else if ((item.optionCount ?? 0) > 0)
+                          Text(
+                            'オプション ${item.optionCount} 個',
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                          ),
                         Text(
                           '× ${item.quantity}',
                           style: Theme.of(context).textTheme.bodySmall,
@@ -550,7 +614,7 @@ class _WaitingMessage extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              '5秒ごとに自動更新されます',
+              '15秒ごとに自動更新されます',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: AppColors.textSecondary,
               ),
