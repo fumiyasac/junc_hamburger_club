@@ -49,7 +49,7 @@ normalize() {
             .value = "<refresh_token>"
           elif .key == "accessTokenExpiresIn" or .key == "refreshTokenExpiresIn" then
             .value = 0
-          elif .key == "createdAt" or .key == "updatedAt" or .key == "pickupAt" or .key == "estimatedReadyAt" or .key == "lastUsedAt" or .key == "expiresAt" or .key == "issuedAt" or .key == "startAt" or .key == "requestedAt" then
+          elif .key == "createdAt" or .key == "updatedAt" or .key == "pickupAt" or .key == "estimatedReadyAt" or .key == "lastUsedAt" or .key == "expiresAt" or .key == "issuedAt" or .key == "startAt" or .key == "requestedAt" or .key == "publishedAt" then
             # DateTime.parse が通る固定 ISO8601 (JST +09:00)
             .value = "2026-12-01T12:00:00+09:00"
           elif .key == "date" then
@@ -92,7 +92,12 @@ echo "[fixtures] 認証不要 API"
 save "burgers_list.json"   "$(curl -s "$USER_API/burgers?limit=5")"
 save "burger_detail.json"  "$(curl -s "$USER_API/burgers/1")"
 save "categories.json"     "$(curl -s "$USER_API/burgers/categories")"
-save "news_list.json"      "$(curl -s "$USER_API/news?limit=3")"
+# news は seed が日付依存 (「最近 N 日の記事」を動的生成) で CI と記録時刻で
+# 返却セットが変わるため、record-fixtures.sh では上書きせずに手動管理とする。
+# 契約キーの監視が必要なら test/models/news_test.dart 側で既存 fixture に対する
+# fromJson を assert する。model 側で /news を参照する実装が増えた段階で
+# 再度自動化を検討する。
+# save "news_list.json"      "$(curl -s "$USER_API/news?limit=3")"
 save "store.json"          "$(curl -s "$USER_API/store")"
 save "app_config.json"     "$(curl -s "$USER_API/app-config")"
 # 受け取り枠: 翌日 (lead_time で当日が全埋まりでも拾えるように)
