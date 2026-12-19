@@ -1,0 +1,386 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../data/models/order.dart';
+import '../../../providers/providers.dart';
+import '../../../viewmodels/auth_viewmodel.dart';
+import '../../../viewmodels/order_viewmodel.dart';
+
+/// マイページタブ:
+///   - プロフィール (ユーザー名・メール・アイコン)
+///   - 注文履歴 (loadOrderHistory を初回取得、pull-to-refresh)
+///   - ログアウト (userRepo.clearUser → authViewModel.setLoggedOut)
+///
+/// 注文詳細遷移は既存の /order-status/:orderId を再利用する。
+class MypageScreen extends ConsumerStatefulWidget {
+  const MypageScreen({super.key});
+
+  @override
+  ConsumerState<MypageScreen> createState() => _MypageScreenState();
+}
+
+class _MypageScreenState extends ConsumerState<MypageScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // AsyncNotifier でないので初回 build 後に手動で呼ぶ
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(orderViewModelProvider.notifier).loadOrderHistory();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.watch(authViewModelProvider.select((s) => s.user));
+    final orderState = ref.watch(orderViewModelProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: () =>
+              ref.read(orderViewModelProvider.notifier).loadOrderHistory(),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            children: [
+              Text(
+                '👤 マイページ',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              _ProfileCard(userName: user?.name, userEmail: user?.email),
+              const SizedBox(height: 24),
+              Text(
+                '📋 注文履歴',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              if (orderState.isLoading && orderState.orderHistory.isEmpty)
+                const _LoadingState()
+              else if (orderState.orderHistory.isEmpty)
+                const _EmptyOrdersState()
+              else
+                ...orderState.orderHistory.map(
+                  (o) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _OrderHistoryCard(order: o),
+                  ),
+                ),
+              if (orderState.error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '履歴の取得に失敗しました',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
+                      ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              _SignOutButton(
+                onPressed: () => _confirmSignOut(context, ref),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('ログアウト'),
+        content: const Text('ログアウトしますか?保存された注文情報はサーバー側に残ります。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('キャンセル'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('ログアウト'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    if (!context.mounted) return;
+
+    // UserRepository.clearUser → SharedPreferences + AuthStore 両方をクリア
+    // (ApiUserRepository の実装、Mock 側は SharedPreferences のみ)
+    await ref.read(userRepositoryProvider).clearUser();
+    ref.read(authViewModelProvider.notifier).setLoggedOut();
+    // 以降は routerProvider の redirect が /onboarding に戻す
+  }
+}
+
+class _ProfileCard extends StatelessWidget {
+  final String? userName;
+  final String? userEmail;
+
+  const _ProfileCard({this.userName, this.userEmail});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.primary, AppColors.primaryDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: Colors.white,
+            child: Text(
+              (userName?.isNotEmpty == true)
+                  ? userName![0].toUpperCase()
+                  : '?',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  userName ?? 'ゲスト',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (userEmail != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    userEmail!,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 13,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderHistoryCard extends StatelessWidget {
+  final Order order;
+
+  const _OrderHistoryCard({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final itemSummary = order.items.isEmpty
+        ? '—'
+        : order.items
+            .map((i) => '${i.burgerName} × ${i.quantity}')
+            .join(' / ');
+    return Semantics(
+      identifier: 'order_history_card_${order.id}',
+      button: true,
+      label: '注文 ${order.orderNumber}',
+      child: GestureDetector(
+        onTap: () => context.push('/order-status/${order.id}'),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.cardShadow,
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Text(order.status.emoji, style: const TextStyle(fontSize: 28)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          order.orderNumber,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(width: 8),
+                        _StatusBadge(status: order.status),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      itemSummary,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      DateFormat('MM/dd HH:mm').format(order.createdAt.toLocal()),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.textHint,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '¥${order.totalAmount.toInt()}',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.textHint,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  final OrderStatus status;
+
+  const _StatusBadge({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    Color bg;
+    switch (status) {
+      case OrderStatus.completed:
+        bg = AppColors.success;
+      case OrderStatus.cancelled:
+        bg = AppColors.textSecondary;
+      case OrderStatus.ready:
+        bg = AppColors.warning;
+      case OrderStatus.preparing:
+      case OrderStatus.received:
+        bg = AppColors.primary;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        status.label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: bg,
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+    );
+  }
+}
+
+class _LoadingState extends StatelessWidget {
+  const _LoadingState();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 32),
+      child: Center(
+        child: SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyOrdersState extends StatelessWidget {
+  const _EmptyOrdersState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Column(
+        children: [
+          const Text('🧾', style: TextStyle(fontSize: 40)),
+          const SizedBox(height: 8),
+          Text(
+            'まだ注文履歴がありません',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SignOutButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _SignOutButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.error,
+          side: const BorderSide(color: AppColors.error),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        icon: const Icon(Icons.logout_rounded),
+        label: const Text('ログアウト', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+}

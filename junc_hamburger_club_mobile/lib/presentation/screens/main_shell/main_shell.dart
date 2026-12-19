@@ -14,6 +14,7 @@ class MainShell extends ConsumerWidget {
     final location = GoRouterState.of(context).matchedLocation;
     if (location.startsWith('/search')) return 1;
     if (location.startsWith('/cart')) return 2;
+    if (location.startsWith('/mypage')) return 3;
     return 0;
   }
 
@@ -37,6 +38,8 @@ class MainShell extends ConsumerWidget {
               context.go('/search');
             case 2:
               context.go('/cart');
+            case 3:
+              context.go('/mypage');
           }
         },
       ),
@@ -90,6 +93,12 @@ class _BottomNav extends StatelessWidget {
                 isSelected: selectedIndex == 2,
                 itemCount: cartItemCount,
                 onTap: () => onTap(2),
+              ),
+              _NavItem(
+                icon: Icons.person_rounded,
+                label: 'マイページ',
+                isSelected: selectedIndex == 3,
+                onTap: () => onTap(3),
               ),
             ],
           ),

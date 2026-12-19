@@ -11,6 +11,7 @@ import '../../presentation/screens/home/burger_detail_screen.dart';
 import '../../presentation/screens/search/search_screen.dart';
 import '../../presentation/screens/cart/cart_screen.dart';
 import '../../presentation/screens/cart/order_complete_screen.dart';
+import '../../presentation/screens/mypage/mypage_screen.dart';
 import '../../presentation/screens/orders/order_status_screen.dart';
 
 class _RouterNotifier extends ChangeNotifier {
@@ -78,6 +79,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/cart',
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: CartScreen()),
+          ),
+          GoRoute(
+            path: '/mypage',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: MypageScreen()),
           ),
         ],
       ),
