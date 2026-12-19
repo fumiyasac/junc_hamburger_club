@@ -486,9 +486,14 @@ flutter run -d "iPhone 17 Pro Max" --dart-define=API_HOST=localhost
 # Android エミュレーター (API_HOST=10.0.2.2 を指定)
 flutter run -d emulator-5556 --dart-define=API_HOST=10.0.2.2  # Pixel 9 (Android 16 / API 36)
 
+# Mock モード (バックエンド不要、CI / Maestro / UI 見た目確認)
+flutter run -d "iPhone 17 Pro Max" --dart-define=USE_MOCK=true
+
 # リリースモードで起動 (本番に近いパフォーマンス確認)
 flutter run --release
 ```
+
+> **USE_MOCK dart-define**: 全 Repository (burger / category / user / cart / order / pickup_slot) を `Mock*Repository` 実装に切り替える。デフォルトは `false` で実 API に接続。詳細は [verification_manual.md §1-1](verification_manual.md#1-1-flutter-アプリの起動モード-use_mock-切替) を参照。
 
 ### 8-5. ログの確認
 

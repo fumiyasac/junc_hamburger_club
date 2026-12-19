@@ -29,7 +29,7 @@
 
 ```
 □ バックエンド起動済み（docker compose up -d）
-□ curl http://localhost:3000/health → {"status":"ok","service":"junc-user-api"}
+□ curl http://localhost:3100/health → {"status":"ok","service":"junc-user-api"}
 □ curl http://localhost:8081/health → {"status":"ok","service":"junc-admin-api"}
 □ Webフロントエンド起動済み（npm run dev）
 □ http://localhost:3002 にアクセスできることを確認
@@ -37,6 +37,27 @@
 ```
 
 詳細な起動手順は [procedure_manual.md](procedure_manual.md) を参照してください。
+
+### 1-1. Flutter アプリの起動モード (`USE_MOCK` 切替)
+
+Flutter アプリは **USE_MOCK dart-define** で以下 2 モードを切り替える:
+
+| モード | 起動コマンド (iOS) | 起動コマンド (Android) | 用途 |
+|---|---|---|---|
+| **Mock モード** (default: false → true 指定) | `flutter run -d "iPhone 17 Pro Max" --dart-define=USE_MOCK=true` | `flutter run -d emulator-5556 --dart-define=USE_MOCK=true` | バックエンド不要。Maestro E2E や UI 単体の見た目確認 |
+| **実 API モード** (default) | `flutter run -d "iPhone 17 Pro Max" --dart-define=API_HOST=localhost` | `flutter run -d emulator-5556 --dart-define=API_HOST=10.0.2.2` | user-api に直接接続。本検証の基本モード |
+
+- 実 API モードは下表の **Repository 層がすべて `Api*Repository` 実装に切り替わる** (burger / category / user / cart / order / pickup_slot)
+- Mock モードは `mock_data.dart` と `Mock*Repository` ベースで動作し、サーバーに届かない
+- 2 モードを 1 日のうちで切り替える場合は、ターミナルを分けて `--dart-define=` の値ごとにインスタンスを使い分けるのが分かりやすい
+
+### 1-2. 認証とトークンの前提 (実 API モード時のみ)
+
+- アクセストークン: **メモリ保持** (15 分 TTL)。アプリを kill すると消える
+- リフレッシュトークン: **flutter_secure_storage (OS キーチェーン)** に保存 (30 日 TTL)
+- 401 `TOKEN_EXPIRED` は Dio AuthInterceptor が自動 refresh → 元リクエストを再送
+- 401 `TOKEN_INVALID` / `TOKEN_REUSE_DETECTED` / `USER_DEACTIVATED` および refresh 失敗時は **強制ログアウト** → `/onboarding` に遷移
+- 詳細設計は [`docs/flutter_auth_guide.md`](docs/flutter_auth_guide.md) を参照
 
 ---
 
@@ -104,16 +125,32 @@
    □ 「JUNC 🍔」タイトルが表示される
    □ 右上にユーザーアイコン（アバター）が表示される
 
+□ 検索バー (#120 で追加)
+   □ ヘッダー直下に「🔍 バーガーを検索」の検索バーが表示される
+   □ タップすると `/search` (検索画面) に遷移する
+   □ Semantics identifier: `home_search_bar`
+
+□ 進行中注文バナー (currentOrder あり時のみ)
+   □ ステータス絵文字 + 注文番号 + ステータスラベル
+   □ タップで注文状況画面 `/order-status/:orderId` に遷移
+
 □ 人気バーガーセクション
    □ 「🔥 人気バーガー」タイトルが表示される
    □ バーガーのサムネイル画像が表示される
    □ バーガー名・価格が表示される
+   □ 「すべて見る」で検索画面に遷移
 
 □ カテゴリセクション
-   □ 「📂 カテゴリから探す」タイトルが表示される
+   □ 「📋 カテゴリから探す」タイトルが表示される
+   □ **先頭に「🍔 すべて」チップ (#120)** が表示される
    □ カテゴリチップ（クラシック・グルメ・チキン・ベジタリアン）が表示される
-   □ カテゴリをタップするとそのカテゴリのバーガーのみ表示される
-   □ 同じカテゴリを再度タップするとトグルで解除される
+   □ 「すべて」タップで全バーガー、カテゴリタップでそのカテゴリのバーガー
+   □ 選択チップはプライマリ色でハイライト + 影がつく
+   □ Semantics identifier: `home_category_all_chip`
+
+□ グリッド表示
+   □ 2 列 x アスペクト比 0.75 の商品カード
+   □ **カテゴリ別一覧が空のとき** 「🍽 このカテゴリの商品はまだありません」を表示
 
 □ ボトムナビゲーション
    □ 「ホーム」「検索」「カート」の3タブが表示される
@@ -192,14 +229,23 @@
    □ 「材料」タイトルが表示される
    □ 材料チップが表示される（ビーフパティ・レタス・トマト・オニオン等）
 
+□ オプション選択 (#121)
+   □ 詳細取得時に optionGroups が降ってきたら、グループ単位でセクションが表示される
+   □ 必須グループは「必須」バッジ + 単一選択 (ラジオ)、任意グループは「任意」バッジ
+   □ maxSelect >= 2 のグループは複数選択 (チェック) で「最大 N 個」の説明
+   □ 売り切れオプション (isAvailable=false) は disable + 取り消し線 + 「売切」
+   □ priceDelta は「+¥150」のように右側に表示
+   □ 必須が未選択のときは下部ボタンが「必須オプションを選択」で無効化される
+
 □ カートに追加
    □ 数量調整ボタン（−・＋）が表示される
    □ 「−」で数量が減る（1未満にはならない）
    □ 「＋」で数量が増える
-   □ 「カートに入れる ¥XXX」ボタンが表示される
+   □ 「カートに入れる ¥XXX」ボタン: 価格は (burgerPrice + 選択オプション合計) × 数量
    □ ボタンをタップするとスナックバーで「XXX をカートに追加しました」が表示される
    □ ボトムナビのカートアイコンにバッジ（数量）が表示される
    □ 同じバーガーをカートに追加済みの場合、「カートに入っています」状態になる
+   □ **同じオプション組** で追加 → カートで数量加算、**違うオプション組** → 別行として追加される (#122)
 ```
 
 ---
@@ -218,7 +264,16 @@
 □ カートの内容表示
    □ 「🛒 カート」タイトルが表示される
    □ 商品名・画像が表示される
-   □ 単価 × 数量が表示される
+   □ **選択オプション名** が「ダブル / チェダー」のように「/」区切りで小さく表示される (#122)
+   □ 単価は (burgerPrice + optionsDelta) × 数量
+
+□ 受け取り時刻セクション (#124)
+   □ 「⏰ 受け取り時刻」タイトル、右端にリロード (`refresh`) ボタン
+   □ 時刻チップが水平スクロールで並ぶ (HH:mm 表示)
+   □ 満枠は disable + 取り消し線 + 「満」、残 1 は「残1」警告色
+   □ 休業時は closedReason、全満枠は「本日は予約枠に空きがありません」
+   □ 初期ロード時は最初の available な時刻が選択済み (プライマリ色)
+   □ Semantics identifier: `pickup_slot_HH:mm`
 
 □ 数量変更
    □ 「＋」ボタンで数量が1増える
@@ -227,15 +282,15 @@
    □ 🗑 ボタンで商品を個別に削除できる
    □ 「すべて削除」でカートが空になる
 
-□ 料金計算
-   □ 「小計」が正しく計算されている
-   □ 「消費税（10%）」が正しく計算されている
-   □ 「合計」 = 小計 ＋ 消費税 となっている
+□ 料金計算 (#123 以降はサーバー計算値をそのまま表示)
+   □ 「小計」「消費税 (10%)」「合計」がサーバー計算値で表示される
+   □ 実 API モードでは `/cart` レスポンスの `subtotal / tax / total`、Mock モードでは Mock 内で同じルール (税率 10%, 税は floor) で合成
+   □ 選択オプションの priceDelta が反映されている
 
 □ 注文ボタン
    □ 「🍴 注文する（¥XXX）」ボタンが表示される
-   □ タップすると確認ダイアログが表示される
-   □ 確認後、注文完了画面へ遷移する
+   □ タップすると注文完了画面へ遷移する (Mock モード)、または `/orders` に Idempotency-Key UUID v4 付きで POST (実 API モード)
+   □ **PICKUP_SLOT_FULL / CART_EMPTY / OPTION_OUT_OF_STOCK_AT_ORDER** などのエラーはエラー SnackBar で表示される (ユーザーが別時間を選ぶか、カートを修正する)
 
 □ カートが空の場合
    □ 「カートは空です」メッセージが表示される
@@ -260,35 +315,37 @@
 
 ```
 □ 注文完了画面
-   □ ✅ アイコンと「注文が完了しました！」メッセージが表示される
+   □ ✅ アイコンと「ご注文ありがとうございます！」メッセージが表示される
    □ 注文番号が表示される
+   □ **受け取り予定 (pickupAt)** または準備完了予定 (estimatedReadyAt) が HH:mm で表示される (#125)
    □ 注文内容の概要が表示される（商品名・合計金額）
    □ 「注文状況を確認する」ボタンが表示される
 
-□ 注文状況画面（5秒ポーリング）
-   □ 注文ステータスが表示される
-   □ ステータスに応じて進行バーが変化する
-   □ 自動でステータスが更新される（ポーリング間隔: 5秒）
+□ 注文状況画面 (#125 で 15 秒ポーリング)
+   □ 注文ステータス + 絵文字が表示される
+   □ 進行ステッパーが current index までハイライト
+   □ ヘッダーに注文時刻 (`注文 MM/dd HH:mm`) と **受け取り予定** を表示
+   □ **最終更新 (updatedAt)** が createdAt より新しければ表示される
+   □ 受け取りまでの残り時間 (pickupAt 優先、無ければ estimatedReadyAt)
+      - 1 時間以上残っていれば「約 N 時間 N 分」
+      - 過ぎていたら「お越しください」
+   □ 各 item に選択オプション (fat shape) または optionCount (slim) が表示される
+   □ ポーリング間隔は 15 秒。completed / cancelled に達したら停止
+   □ Pull-to-refresh / 右上リロードボタンで即時更新可能
 ```
 
-#### 注文ステータスの遷移（モック動作）
+#### 注文ステータスの遷移
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> received : 注文直後
-    received --> preparing : 〜15秒後
-    preparing --> ready : 〜40秒後
-    ready --> completed : 〜60秒後
-    completed --> [*]
-```
+実 API モードでは管理画面経由でステータス遷移。Mock モードでは経過時間で擬似遷移:
 
-| 経過時間 | ステータス | 表示 |
+| 経過時間 (Mock) | ステータス | 表示 |
 |---|---|---|
 | 0〜15秒 | 受付済み (received) | 📋 |
 | 15〜40秒 | 調理中 (preparing) | 👨‍🍳 |
 | 40〜60秒 | 受取可能 (ready) | 🔔 |
 | 60秒〜 | 完了 (completed) | ✅ |
+
+実 API モードでのステータス遷移は管理画面経由 (§9-5 参照)。 不正遷移は `ORDER_INVALID_STATUS_TRANSITION` で 409 が返り、details に current / requested / allowed が入る。
 
 ---
 
@@ -301,7 +358,7 @@ stateDiagram-v2
 #### ヘルスチェック
 
 ```bash
-curl -s http://localhost:3000/health | jq .
+curl -s http://localhost:3100/health | jq .
 # 期待: {"status":"ok","service":"junc-user-api"}
 
 curl -s http://localhost:8081/health | jq .
@@ -311,7 +368,7 @@ curl -s http://localhost:8081/health | jq .
 #### ユーザー登録
 
 ```bash
-curl -s -X POST http://localhost:3000/api/v1/auth/register \
+curl -s -X POST http://localhost:3100/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "name": "テストユーザー",
@@ -338,7 +395,7 @@ curl -s -X POST http://localhost:3000/api/v1/auth/register \
 
 ```bash
 # ログインして TOKEN 変数に自動格納
-TOKEN=$(curl -s -X POST http://localhost:3000/api/v1/auth/login \
+TOKEN=$(curl -s -X POST http://localhost:3100/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"password123"}' \
   | jq -r '.data.token')
@@ -350,16 +407,16 @@ echo "TOKEN: $TOKEN"
 
 ```bash
 # カテゴリ一覧
-curl -s http://localhost:3000/api/v1/burgers/categories \
+curl -s http://localhost:3100/api/v1/burgers/categories \
   | jq '.data.categories[].name'
 
 # バーガー一覧（20件確認）
-curl -s http://localhost:3000/api/v1/burgers \
+curl -s http://localhost:3100/api/v1/burgers \
   | jq '.data.burgers | length'
 # 期待: 20
 
 # バーガー検索
-curl -s "http://localhost:3000/api/v1/burgers/search?q=チーズ" \
+curl -s "http://localhost:3100/api/v1/burgers/search?q=チーズ" \
   | jq '.data.burgers[].name'
 ```
 
@@ -367,23 +424,23 @@ curl -s "http://localhost:3000/api/v1/burgers/search?q=チーズ" \
 
 ```bash
 # カートにバーガーを追加
-curl -s -X POST http://localhost:3000/api/v1/cart \
+curl -s -X POST http://localhost:3100/api/v1/cart \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"burgerId":"1","quantity":2}' | jq .
 
 # カート内容を確認
-curl -s http://localhost:3000/api/v1/cart \
+curl -s http://localhost:3100/api/v1/cart \
   -H "Authorization: Bearer $TOKEN" | jq .
 
 # 注文を作成
-curl -s -X POST http://localhost:3000/api/v1/orders \
+curl -s -X POST http://localhost:3100/api/v1/orders \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"notes":"ソース多めでお願いします"}' | jq .
 
 # 注文履歴を確認
-curl -s http://localhost:3000/api/v1/orders \
+curl -s http://localhost:3100/api/v1/orders \
   -H "Authorization: Bearer $TOKEN" \
   | jq '.data.orders[0].status'
 # 期待: "received" または "pending"
@@ -391,11 +448,11 @@ curl -s http://localhost:3000/api/v1/orders \
 
 #### Swagger UIでの確認
 
-ブラウザで `http://localhost:3000/api-docs` を開くと、全APIをGUIで試すことができます。
+ブラウザで `http://localhost:3100/api-docs` を開くと、全APIをGUIで試すことができます。
 
 ```
 手順:
-1. http://localhost:3000/api-docs を開く
+1. http://localhost:3100/api-docs を開く
 2. POST /api/v1/auth/login を展開する
 3. "Try it out" ボタンをクリック
 4. リクエストボディにメール・パスワードを入力
@@ -805,6 +862,9 @@ flutter install -d booted
 | 9 | 人気バーガーセクションにバーガーが表示される | □ | □ |
 | 10 | バーガー画像が表示される | □ | □ |
 | 11 | カテゴリチップでフィルタリングできる | □ | □ |
+| 11a | 検索バーをタップすると /search に遷移する (#120) | □ | □ |
+| 11b | 「🍔 すべて」チップで全バーガーが表示される (#120) | □ | □ |
+| 11c | currentOrder があれば進行中注文バナーが表示され、タップで /order-status に遷移 | □ | □ |
 
 #### 検索画面
 
@@ -824,6 +884,9 @@ flutter install -d booted
 | 18 | 数量調整ボタン（−/+）が正しく動作する | □ | □ |
 | 19 | カートに追加するとスナックバーが表示される | □ | □ |
 | 20 | カートアイコンにバッジ（数量）が表示される | □ | □ |
+| 20a | optionGroups 必須グループは初期選択あり、未選択時はボタン無効 (#121) | □ | □ |
+| 20b | 売り切れオプションが disable + 「売切」表示 | □ | □ |
+| 20c | 選択オプションの priceDelta が合計金額に反映される | □ | □ |
 
 #### カート画面
 
@@ -833,19 +896,27 @@ flutter install -d booted
 | 22 | 「＋」「−」ボタンで数量が変更できる | □ | □ |
 | 23 | 数量1で「−」を押すと商品が削除される | □ | □ |
 | 24 | 「すべて削除」でカートが空になる | □ | □ |
-| 25 | 小計・消費税（10%）・合計が正しく計算される | □ | □ |
-| 26 | 「注文する」で確認ダイアログが表示される | □ | □ |
+| 25 | 小計・消費税（10%）・合計が正しく計算される (サーバー計算値を反映, #123) | □ | □ |
+| 25a | 選択オプション名が「/」区切りで item に表示される (#122) | □ | □ |
+| 25b | 受け取り時刻セクションが表示され、満枠は disable + 「満」(#124) | □ | □ |
+| 25c | 時刻のリロードボタンで /pickup-slots が再取得される | □ | □ |
+| 26 | 「注文する」で /orders POST が送られる (Idempotency-Key 付き) | □ | □ |
 | 27 | 注文確定で注文完了画面へ遷移する | □ | □ |
+| 27a | PICKUP_SLOT_FULL / CART_EMPTY のエラーが SnackBar で表示される | □ | □ |
 | 28 | カートが空のとき適切なメッセージが表示される | □ | □ |
 
 #### 注文完了・注文状況
 
 | # | 確認内容 | Android | iOS |
 |---|---|---|---|
-| 29 | 注文完了画面に注文番号が表示される | □ | □ |
-| 30 | 注文状況画面でステータスが表示される | □ | □ |
-| 31 | 15秒後にステータスが「調理中」に自動更新される | □ | □ |
-| 32 | 40秒後にステータスが「受取可能」に自動更新される | □ | □ |
+| 29 | 注文完了画面に注文番号と受け取り予定時刻 (HH:mm) が表示される (#125) | □ | □ |
+| 30 | 注文状況画面にステータス + 絵文字が表示される | □ | □ |
+| 30a | ヘッダーに注文時刻 + 受け取り予定 + (更新あれば) 最終更新が表示される | □ | □ |
+| 30b | 残り時間が pickupAt 優先で表示される (1 時間以上なら「N 時間 N 分」) | □ | □ |
+| 30c | 各 item に選択オプション (fat) または optionCount (slim) が表示される | □ | □ |
+| 31 | Mock モード: 15秒後にステータスが「調理中」に更新される | □ | □ |
+| 32 | 実 API モード: ポーリング 15 秒で管理画面側のステータス遷移が反映される | □ | □ |
+| 32a | completed / cancelled に達するとポーリングが停止する | □ | □ |
 
 ---
 
@@ -864,7 +935,7 @@ flutter install -d booted
 | 9 | `GET /api/v1/cart` | カート内容が取得できる（要認証） | □ |
 | 10 | `POST /api/v1/orders` | 注文が作成できる（要認証） | □ |
 | 11 | `GET /api/v1/orders` | 注文履歴が取得できる（要認証） | □ |
-| 12 | Swagger UI | `http://localhost:3000/api-docs` にアクセスできる | □ |
+| 12 | Swagger UI | `http://localhost:3100/api-docs` にアクセスできる | □ |
 
 ---
 
