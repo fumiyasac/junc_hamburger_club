@@ -49,7 +49,7 @@ normalize() {
             .value = "<refresh_token>"
           elif .key == "accessTokenExpiresIn" or .key == "refreshTokenExpiresIn" then
             .value = 0
-          elif .key == "createdAt" or .key == "updatedAt" or .key == "pickupAt" or .key == "estimatedReadyAt" or .key == "lastUsedAt" or .key == "expiresAt" or .key == "issuedAt" or .key == "startAt" or .key == "requestedAt" then
+          elif .key == "createdAt" or .key == "updatedAt" or .key == "pickupAt" or .key == "estimatedReadyAt" or .key == "lastUsedAt" or .key == "expiresAt" or .key == "issuedAt" or .key == "startAt" or .key == "requestedAt" or .key == "publishedAt" then
             # DateTime.parse が通る固定 ISO8601 (JST +09:00)
             .value = "2026-12-01T12:00:00+09:00"
           elif .key == "date" then
