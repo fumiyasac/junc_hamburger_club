@@ -4,11 +4,13 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:junc_hamburger_club/core/services/search_history_service.dart';
 import 'package:junc_hamburger_club/data/models/burger.dart';
 import 'package:junc_hamburger_club/data/models/category.dart';
 import 'package:junc_hamburger_club/data/repositories/burger_repository.dart';
 import 'package:junc_hamburger_club/providers/providers.dart';
 import 'package:junc_hamburger_club/viewmodels/search_viewmodel.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeBurgerRepo implements BurgerRepository {
   final List<Burger> toReturn;
@@ -38,9 +40,15 @@ class _FakeBurgerRepo implements BurgerRepository {
   Future<List<BurgerCategory>> getCategories() async => const [];
 }
 
-ProviderContainer _buildContainer(_FakeBurgerRepo repo) {
+Future<ProviderContainer> _buildContainer(_FakeBurgerRepo repo) async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(overrides: [
     burgerRepositoryProvider.overrideWith((_) => repo),
+    searchHistoryServiceProvider.overrideWith(
+      (_) => SearchHistoryService.forTest(prefs),
+    ),
   ]);
   addTearDown(container.dispose);
   return container;
@@ -59,7 +67,7 @@ void main() {
         ),
       ],
     );
-    final container = _buildContainer(fake);
+    final container = await _buildContainer(fake);
 
     await container.read(searchViewModelProvider.notifier).search('チーズ');
 
@@ -71,7 +79,7 @@ void main() {
 
   test('search(""): repo を呼ばず results をクリアする', () async {
     final fake = _FakeBurgerRepo();
-    final container = _buildContainer(fake);
+    final container = await _buildContainer(fake);
 
     await container.read(searchViewModelProvider.notifier).search('');
 
@@ -82,7 +90,7 @@ void main() {
 
   test('search 失敗 → error を state に積み、results は空', () async {
     final fake = _FakeBurgerRepo(toThrow: Exception('boom'));
-    final container = _buildContainer(fake);
+    final container = await _buildContainer(fake);
 
     await container.read(searchViewModelProvider.notifier).search('q');
 
@@ -104,7 +112,7 @@ void main() {
         ),
       ],
     );
-    final container = _buildContainer(fake);
+    final container = await _buildContainer(fake);
 
     await container.read(searchViewModelProvider.notifier).search('x');
     container.read(searchViewModelProvider.notifier).clearSearch();
@@ -113,5 +121,52 @@ void main() {
     expect(s.query, '');
     expect(s.results, isEmpty);
     expect(s.error, isNull);
+  });
+
+  test('成功した search は履歴に追加される (最新順)', () async {
+    final fake = _FakeBurgerRepo();
+    final container = await _buildContainer(fake);
+
+    await container.read(searchViewModelProvider.notifier).search('a');
+    await container.read(searchViewModelProvider.notifier).search('b');
+    await container.read(searchViewModelProvider.notifier).search('a');
+
+    expect(container.read(searchViewModelProvider).history, ['a', 'b']);
+  });
+
+  test('失敗した search は履歴に追加されない', () async {
+    final fake = _FakeBurgerRepo(toThrow: Exception('boom'));
+    final container = await _buildContainer(fake);
+
+    await container.read(searchViewModelProvider.notifier).search('a');
+
+    expect(container.read(searchViewModelProvider).history, isEmpty);
+  });
+
+  test('removeFromHistory / clearHistory で履歴を編集できる', () async {
+    final fake = _FakeBurgerRepo();
+    final container = await _buildContainer(fake);
+
+    await container.read(searchViewModelProvider.notifier).search('a');
+    await container.read(searchViewModelProvider.notifier).search('b');
+
+    await container
+        .read(searchViewModelProvider.notifier)
+        .removeFromHistory('a');
+    expect(container.read(searchViewModelProvider).history, ['b']);
+
+    await container.read(searchViewModelProvider.notifier).clearHistory();
+    expect(container.read(searchViewModelProvider).history, isEmpty);
+  });
+
+  test('clearSearch は履歴を保持する', () async {
+    final fake = _FakeBurgerRepo();
+    final container = await _buildContainer(fake);
+
+    await container.read(searchViewModelProvider.notifier).search('a');
+    container.read(searchViewModelProvider.notifier).clearSearch();
+
+    expect(container.read(searchViewModelProvider).query, '');
+    expect(container.read(searchViewModelProvider).history, ['a']);
   });
 }

@@ -94,6 +94,10 @@ class ApiUserRepository implements UserRepository {
   Future<void> clearUser() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userKey);
+    // 検索履歴もログアウト時に消す (他人が端末を触るシナリオで
+    // 検索キーワードが残らないように)。キーは SearchHistoryService 側の
+    // 定数と揃える必要があるが、循環依存を避けるため直接 remove する
+    await prefs.remove('junc.searchHistory');
     await _store.clear();
   }
 
