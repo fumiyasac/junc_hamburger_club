@@ -162,4 +162,23 @@ void main() {
       throwsA(isA<ValidationFailedException>()),
     );
   });
+
+  test('deleteAccount: 200 → 例外を投げない', () async {
+    adapter.onDelete(
+      '/users/me',
+      (server) =>
+          server.reply(200, {'success': true, 'message': 'Account deactivated'}),
+    );
+
+    await repo.deleteAccount();
+  });
+
+  test('deleteAccount: 401 TOKEN_INVALID → TokenInvalidException', () async {
+    adapter.onDelete(
+      '/users/me',
+      (server) => server.reply(401, loadFixture('errors/token_invalid.json')),
+    );
+
+    expect(repo.deleteAccount(), throwsA(isA<TokenInvalidException>()));
+  });
 }

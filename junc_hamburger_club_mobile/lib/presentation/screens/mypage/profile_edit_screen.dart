@@ -7,6 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../providers/providers.dart';
 import '../../../viewmodels/auth_viewmodel.dart';
 
+const _deleteConfirmPhrase = 'DELETE';
+
 /// プロフィール編集画面。
 ///
 /// - 名前変更: PUT /users/me (name) → authViewModel.setLoggedIn で画面側 user を差し替え
@@ -29,8 +31,10 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
   bool _savingName = false;
   bool _changingPw = false;
+  bool _deleting = false;
   String? _nameError;
   String? _pwError;
+  String? _deleteError;
 
   @override
   void initState() {
@@ -147,6 +151,91 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         _ => e.message.isNotEmpty ? e.message : e.code,
       };
 
+  Future<void> _confirmAndDelete() async {
+    // 2 段階確認: ダイアログで「DELETE」と入力しないと押せない
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final controller = TextEditingController();
+        return StatefulBuilder(
+          builder: (ctx, setStateDialog) => AlertDialog(
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Text('アカウントを削除しますか?'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'この操作は取り消せません。カート / 進行中の注文は失われ、履歴へのアクセスもできなくなります。',
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  '削除するには下のフィールドに「DELETE」と入力してください。',
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration: const InputDecoration(hintText: 'DELETE'),
+                  onChanged: (_) => setStateDialog(() {}),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('キャンセル'),
+              ),
+              ElevatedButton(
+                style:
+                    ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+                onPressed: controller.text.trim() == _deleteConfirmPhrase
+                    ? () => Navigator.pop(ctx, true)
+                    : null,
+                child: const Text('削除する'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (confirmed != true) return;
+    if (!mounted) return;
+
+    setState(() {
+      _deleting = true;
+      _deleteError = null;
+    });
+    try {
+      await ref.read(userRepositoryProvider).deleteAccount();
+      // サーバー側は既にセッション失効。ローカルのトークン / ユーザーキャッシュも消す
+      await ref.read(userRepositoryProvider).clearUser();
+      if (!mounted) return;
+      ref.read(authViewModelProvider.notifier).setLoggedOut();
+      // routerProvider の redirect が /onboarding に戻す
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('アカウントを削除しました'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _deleteError =
+          e.message.isNotEmpty ? e.message : 'アカウント削除に失敗しました');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _deleteError = 'アカウント削除に失敗しました');
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -255,6 +344,51 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                               ),
                             )
                           : const Text('パスワードを変更'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SectionCard(
+              title: '⚠️ アカウント削除',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'アカウントを削除すると、カート / 進行中の注文は失われ、履歴へのアクセスもできなくなります。この操作は取り消せません。',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                  ),
+                  if (_deleteError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _deleteError!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.error,
+                          ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: _deleting ? null : _confirmAndDelete,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
+                      ),
+                      icon: _deleting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(Icons.delete_forever_rounded),
+                      label: const Text('アカウントを削除'),
                     ),
                   ),
                 ],

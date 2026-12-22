@@ -131,4 +131,13 @@ class ApiUserRepository implements UserRepository {
       throw mapDioException(e);
     }
   }
+
+  @override
+  Future<void> deleteAccount() async {
+    try {
+      await _client.delete<Map<String, dynamic>>(ApiConstants.me);
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
 }
