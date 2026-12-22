@@ -325,8 +325,12 @@ class _RatingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        RatingBarIndicator(
+        // flutter_rating_bar v5: RatingBarIndicator は deprecated。
+        // itemBuilder を使う場合は RatingBar.builder を明示、
+        // onRatingUpdate: null で読取専用になる。
+        RatingBar.builder(
           rating: burger.rating,
+          onRatingUpdate: null,
           itemBuilder: (context, _) =>
               const Icon(Icons.star_rounded, color: AppColors.secondary),
           itemCount: 5,
