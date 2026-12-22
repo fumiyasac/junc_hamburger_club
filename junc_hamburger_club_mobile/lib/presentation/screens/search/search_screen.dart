@@ -3,11 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/models/burger.dart';
 import '../../../viewmodels/cart_viewmodel.dart';
 import '../../../viewmodels/search_viewmodel.dart';
 import '../../widgets/burger_card.dart';
 import '../../widgets/shimmer_loading.dart';
 
+/// 検索画面。GET /burgers?q=... を叩いて (ApiBurgerRepository 経由) 結果表示する。
+///
+/// - 400ms debounce で API 連打を抑制
+/// - サジェスト chip をタップすると TextField にそのキーワードを入れて即検索
+/// - エラー状態 (ApiException 含む) は再試行可能な UI で表示
+/// - Maestro E2E 用の Semantics identifier を主要要素に付与
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -17,20 +24,54 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _searchController = TextEditingController();
+  final _focusNode = FocusNode();
   Timer? _debounce;
+
+  static const _suggestionTags = ['人気', 'ヘルシー', '辛い', 'プレミアム', 'ヴィーガン'];
+  static const _debounceDuration = Duration(milliseconds: 400);
+
+  @override
+  void initState() {
+    super.initState();
+    // 検索画面に来た時点でキーボードを開く (タブ切替直後はキーボードは閉じたまま
+    // にしたいケースもあるので requestFocus を遅延実行)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _focusNode.dispose();
     _debounce?.cancel();
     super.dispose();
   }
 
   void _onQueryChanged(String query) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), () {
+    _debounce = Timer(_debounceDuration, () {
+      if (!mounted) return;
       ref.read(searchViewModelProvider.notifier).search(query);
     });
+  }
+
+  /// サジェスト chip タップ: TextField にキーワードを入れて即検索 (debounce なし)
+  void _applySuggestion(String tag) {
+    _searchController.text = tag;
+    _searchController.selection = TextSelection.fromPosition(
+      TextPosition(offset: tag.length),
+    );
+    _debounce?.cancel();
+    ref.read(searchViewModelProvider.notifier).search(tag);
+    _focusNode.requestFocus();
+  }
+
+  void _clear() {
+    _searchController.clear();
+    _debounce?.cancel();
+    ref.read(searchViewModelProvider.notifier).clearSearch();
+    _focusNode.requestFocus();
   }
 
   @override
@@ -51,36 +92,40 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: TextField(
-                controller: _searchController,
-                onChanged: _onQueryChanged,
-                decoration: InputDecoration(
-                  hintText: 'バーガー名・タグで検索...',
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    color: AppColors.textHint,
+              child: Semantics(
+                identifier: 'search_input',
+                child: TextField(
+                  controller: _searchController,
+                  focusNode: _focusNode,
+                  onChanged: _onQueryChanged,
+                  decoration: InputDecoration(
+                    hintText: 'バーガー名・タグで検索...',
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: AppColors.textHint,
+                    ),
+                    suffixIcon: searchState.hasQuery
+                        ? IconButton(
+                            icon: const Icon(
+                              Icons.clear_rounded,
+                              color: AppColors.textHint,
+                            ),
+                            onPressed: _clear,
+                          )
+                        : null,
                   ),
-                  suffixIcon: searchState.hasQuery
-                      ? IconButton(
-                          icon: const Icon(
-                            Icons.clear_rounded,
-                            color: AppColors.textHint,
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            ref
-                                .read(searchViewModelProvider.notifier)
-                                .clearSearch();
-                          },
-                        )
-                      : null,
+                  textInputAction: TextInputAction.search,
                 ),
-                textInputAction: TextInputAction.search,
               ),
             ),
             Expanded(
               child: _SearchBody(
                 searchState: searchState,
+                suggestionTags: _suggestionTags,
+                onSuggestionTap: _applySuggestion,
+                onRetry: () => ref
+                    .read(searchViewModelProvider.notifier)
+                    .search(searchState.query),
                 onBurgerTap: (id) => context.push('/burger/$id'),
                 onAddToCart: (burger) {
                   ref
@@ -108,11 +153,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
 class _SearchBody extends StatelessWidget {
   final SearchState searchState;
+  final List<String> suggestionTags;
+  final ValueChanged<String> onSuggestionTap;
+  final VoidCallback onRetry;
   final ValueChanged<String> onBurgerTap;
-  final ValueChanged<dynamic> onAddToCart;
+  final ValueChanged<Burger> onAddToCart;
 
   const _SearchBody({
     required this.searchState,
+    required this.suggestionTags,
+    required this.onSuggestionTap,
+    required this.onRetry,
     required this.onBurgerTap,
     required this.onAddToCart,
   });
@@ -120,7 +171,10 @@ class _SearchBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!searchState.hasQuery) {
-      return const _EmptyPrompt();
+      return _EmptyPrompt(
+        tags: suggestionTags,
+        onTagTap: onSuggestionTap,
+      );
     }
 
     if (searchState.isLoading) {
@@ -134,6 +188,10 @@ class _SearchBody extends StatelessWidget {
           children: List.generate(4, (_) => const BurgerCardShimmer()),
         ),
       );
+    }
+
+    if (searchState.error != null) {
+      return _ErrorView(message: searchState.error!, onRetry: onRetry);
     }
 
     if (!searchState.hasResults) {
@@ -178,7 +236,10 @@ class _SearchBody extends StatelessWidget {
 }
 
 class _EmptyPrompt extends StatelessWidget {
-  const _EmptyPrompt();
+  final List<String> tags;
+  final ValueChanged<String> onTagTap;
+
+  const _EmptyPrompt({required this.tags, required this.onTagTap});
 
   @override
   Widget build(BuildContext context) {
@@ -192,24 +253,24 @@ class _EmptyPrompt extends StatelessWidget {
             'キーワードを入力して\nお好みのバーガーを探してみよう！',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppColors.textSecondary,
-              height: 1.6,
-            ),
+                  color: AppColors.textSecondary,
+                  height: 1.6,
+                ),
           ),
           const SizedBox(height: 24),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             alignment: WrapAlignment.center,
-            children: ['人気', 'ヘルシー', '辛い', 'プレミアム', 'ヴィーガン']
+            children: tags
                 .map(
-                  (tag) => GestureDetector(
-                    onTap: () {
-                      // This would be wired up in a real app
-                    },
-                    child: Chip(
+                  (tag) => Semantics(
+                    identifier: 'search_suggestion_$tag',
+                    button: true,
+                    child: ActionChip(
                       label: Text(tag),
                       backgroundColor: AppColors.surfaceVariant,
+                      onPressed: () => onTagTap(tag),
                     ),
                   ),
                 )
@@ -244,6 +305,49 @@ class _NoResults extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('😅', style: TextStyle(fontSize: 56)),
+            const SizedBox(height: 16),
+            Text(
+              '検索に失敗しました',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('再試行'),
+            ),
+          ],
+        ),
       ),
     );
   }
