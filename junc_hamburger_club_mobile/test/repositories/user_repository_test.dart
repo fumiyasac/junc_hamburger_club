@@ -95,4 +95,71 @@ void main() {
     expect(store.readAccessToken(), isNull);
     expect(await store.readRefreshToken(), isNull);
   });
+
+  test('updateProfile: 200 → AppUser を返しキャッシュも更新する', () async {
+    adapter.onPut(
+      '/users/me',
+      (server) => server.reply(200, {
+        'success': true,
+        'data': {
+          'id': '1',
+          'name': '新しい名前',
+          'email': 'u@example.com',
+          'profileImageUrl': null,
+          'createdAt': '2026-12-01T12:00:00+09:00',
+        },
+      }),
+      data: {'name': '新しい名前'},
+    );
+
+    final updated = await repo.updateProfile(name: '新しい名前');
+
+    expect(updated.name, '新しい名前');
+    final cached = await repo.loadStoredUser();
+    expect(cached?.name, '新しい名前');
+  });
+
+  test('updateProfile: VALIDATION_FAILED → ValidationFailedException', () async {
+    adapter.onPut(
+      '/users/me',
+      (server) =>
+          server.reply(400, loadFixture('errors/validation_failed.json')),
+      data: {'name': ''},
+    );
+
+    expect(
+      repo.updateProfile(name: ''),
+      throwsA(isA<ValidationFailedException>()),
+    );
+  });
+
+  test('changePassword: 204 → 例外を投げない', () async {
+    adapter.onPut(
+      '/users/me/password',
+      (server) => server.reply(204, null),
+      data: {'currentPassword': 'oldpw1234', 'newPassword': 'newpw1234'},
+    );
+
+    await repo.changePassword(
+      currentPassword: 'oldpw1234',
+      newPassword: 'newpw1234',
+    );
+  });
+
+  test('changePassword: 400 VALIDATION_FAILED → ValidationFailedException', () async {
+    adapter.onPut(
+      '/users/me/password',
+      (server) =>
+          server.reply(400, loadFixture('errors/validation_failed.json')),
+      data: {'currentPassword': 'oldpw1234', 'newPassword': 'short'},
+    );
+
+    expect(
+      repo.changePassword(
+        currentPassword: 'oldpw1234',
+        newPassword: 'short',
+      ),
+      throwsA(isA<ValidationFailedException>()),
+    );
+  });
 }

@@ -84,6 +84,53 @@ class MockUserRepository implements UserRepository {
     await prefs.remove(_userKey);
     await prefs.remove(_tokenKey);
   }
+
+  /// Mock: 現在ログイン中の user (シンプルな SharedPreferences キャッシュ) の
+  /// name を更新した AppUser を返す。実在ユーザー一覧側は更新しないので
+  /// 再ログイン時には初期値に戻る (本実装は実 API を正とする前提)。
+  @override
+  Future<AppUser> updateProfile({required String name}) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    final current = await loadStoredUser();
+    final updated = (current ??
+            AppUser(
+              id: '0',
+              name: name,
+              email: 'mock@example.com',
+              createdAt: DateTime.now(),
+            ))
+        .copyWith(name: name);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userKey, jsonEncode(updated.toJson()));
+    return updated;
+  }
+
+  /// Mock: 現在のパスワードが登録済み user のものと一致すれば成功。
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    final current = await loadStoredUser();
+    if (current == null) {
+      throw Exception('ログインしていません');
+    }
+    final stored =
+        _registeredUsers.where((u) => u.email == current.email).firstOrNull;
+    if (stored == null || stored.passwordHash != currentPassword) {
+      throw Exception('現在のパスワードが正しくありません');
+    }
+    // シンプルに置き換え (本実装は実 API を正とする前提)
+    final idx = _registeredUsers.indexOf(stored);
+    _registeredUsers[idx] = _StoredUser(
+      id: stored.id,
+      name: stored.name,
+      email: stored.email,
+      passwordHash: newPassword,
+      token: stored.token,
+    );
+  }
 }
 
 class _StoredUser {

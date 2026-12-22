@@ -11,4 +11,15 @@ abstract class UserRepository {
   Future<AppUser?> loadStoredUser();
   Future<void> saveUser(AppUser user, String token);
   Future<void> clearUser();
+
+  /// PUT /users/me: 名前の更新。
+  /// profileImageUrl は未対応 (UI で画像アップロードを実装する段階で拡張)。
+  Future<AppUser> updateProfile({required String name});
+
+  /// PUT /users/me/password: 現在のパスワードで本人確認し、新パスワードに変更する。
+  /// サーバー側は新パスワードを最低 8 文字で validate する。
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 }

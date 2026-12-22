@@ -12,6 +12,7 @@ import '../../presentation/screens/search/search_screen.dart';
 import '../../presentation/screens/cart/cart_screen.dart';
 import '../../presentation/screens/cart/order_complete_screen.dart';
 import '../../presentation/screens/mypage/mypage_screen.dart';
+import '../../presentation/screens/mypage/profile_edit_screen.dart';
 import '../../presentation/screens/orders/order_status_screen.dart';
 
 class _RouterNotifier extends ChangeNotifier {
@@ -91,6 +92,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/burger/:id',
         builder: (context, state) =>
             BurgerDetailScreen(burgerId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (context, state) => const ProfileEditScreen(),
       ),
       GoRoute(
         path: '/order-complete/:orderId',
