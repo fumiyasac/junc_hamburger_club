@@ -96,4 +96,39 @@ class ApiUserRepository implements UserRepository {
     await prefs.remove(_userKey);
     await _store.clear();
   }
+
+  @override
+  Future<AppUser> updateProfile({required String name}) async {
+    try {
+      final res = await _client.put<Map<String, dynamic>>(
+        ApiConstants.me,
+        data: {'name': name},
+      );
+      final user = AppUser.fromJson(res.data!['data'] as Map<String, dynamic>);
+      // user キャッシュも更新しておく (再ログインまで持ち越す)
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_userKey, jsonEncode(user.toJson()));
+      return user;
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      await _client.put<Map<String, dynamic>>(
+        '${ApiConstants.me}/password',
+        data: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
 }

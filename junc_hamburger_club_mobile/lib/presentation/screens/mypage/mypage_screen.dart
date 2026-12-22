@@ -53,7 +53,16 @@ class _MypageScreenState extends ConsumerState<MypageScreen> {
               ),
               const SizedBox(height: 16),
               _ProfileCard(userName: user?.name, userEmail: user?.email),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => context.push('/profile/edit'),
+                  icon: const Icon(Icons.edit_rounded, size: 16),
+                  label: const Text('プロフィール編集'),
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(
                 '📋 注文履歴',
                 style: Theme.of(context).textTheme.titleMedium,
