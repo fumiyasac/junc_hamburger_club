@@ -1,15 +1,22 @@
 import 'package:badges/badges.dart' as badges;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/services/order_status_notifier.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../viewmodels/cart_viewmodel.dart';
 
-class MainShell extends ConsumerWidget {
+class MainShell extends ConsumerStatefulWidget {
   final Widget child;
 
   const MainShell({super.key, required this.child});
 
+  @override
+  ConsumerState<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends ConsumerState<MainShell> {
   int _locationToIndex(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     if (location.startsWith('/search')) return 1;
@@ -19,14 +26,24 @@ class MainShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    // ステータス変化イベントを購読してアプリ内通知を表示する
+    // (ホーム / 検索 / カート / マイページのいずれにいても発火する)
+    ref.listen<OrderStatusChangeEvent?>(
+      orderStatusNotifierProvider,
+      (previous, next) {
+        if (next == null || !next.isRealTransition) return;
+        _showStatusBanner(context, next);
+      },
+    );
+
     final cartItemCount = ref.watch(
       cartViewModelProvider.select((s) => s.itemCount),
     );
     final selectedIndex = _locationToIndex(context);
 
     return Scaffold(
-      body: child,
+      body: widget.child,
       bottomNavigationBar: _BottomNav(
         selectedIndex: selectedIndex,
         cartItemCount: cartItemCount,
@@ -42,6 +59,47 @@ class MainShell extends ConsumerWidget {
               context.go('/mypage');
           }
         },
+      ),
+    );
+  }
+
+  /// MaterialBanner でトップから通知を出し、tap で注文状況画面に飛ばす。
+  /// HapticFeedback で軽い触覚フィードバックも添える。
+  /// 自動 dismiss はせず、ユーザー操作で閉じる (重要情報なので誤タップ流れを防ぐ)。
+  void _showStatusBanner(
+    BuildContext context,
+    OrderStatusChangeEvent event,
+  ) {
+    HapticFeedback.mediumImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearMaterialBanners();
+    messenger.showMaterialBanner(
+      MaterialBanner(
+        backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+        leading: Text(event.current.emoji, style: const TextStyle(fontSize: 28)),
+        content: Text(
+          '注文 ${event.order.orderNumber} が「${event.current.label}」に更新されました',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              messenger.hideCurrentMaterialBanner();
+              ref.read(orderStatusNotifierProvider.notifier).consume();
+              context.push('/order-status/${event.order.id}');
+            },
+            child: const Text('確認する'),
+          ),
+          TextButton(
+            onPressed: () {
+              messenger.hideCurrentMaterialBanner();
+              ref.read(orderStatusNotifierProvider.notifier).consume();
+            },
+            child: const Text('閉じる'),
+          ),
+        ],
       ),
     );
   }
