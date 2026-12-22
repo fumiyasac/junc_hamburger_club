@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/services/order_status_notifier.dart';
 import '../data/models/cart_item.dart';
 import '../data/models/order.dart';
 import '../providers/providers.dart';
@@ -67,6 +68,9 @@ class OrderViewModel extends Notifier<OrderState> {
       final order = await ref.read(orderRepositoryProvider).getOrderById(orderId);
       if (order != null) {
         state = state.copyWith(currentOrder: order);
+        // ステータス変化を検知したらグローバル notifier に通知
+        // (アプリ内 banner / haptic はルーター側の listener widget が描画)
+        ref.read(orderStatusNotifierProvider.notifier).notify(order);
       }
       return order;
     } catch (_) {
@@ -79,9 +83,13 @@ class OrderViewModel extends Notifier<OrderState> {
   Future<void> loadCurrentOrder() async {
     try {
       final order = await ref.read(orderRepositoryProvider).getCurrentOrder();
-      state = order == null
-          ? state.copyWith(clearCurrentOrder: true)
-          : state.copyWith(currentOrder: order);
+      if (order == null) {
+        state = state.copyWith(clearCurrentOrder: true);
+      } else {
+        state = state.copyWith(currentOrder: order);
+        // ホームからの定期取得でも status 変化は通知する
+        ref.read(orderStatusNotifierProvider.notifier).notify(order);
+      }
     } catch (e) {
       // 認証切れ等は上位の AuthInterceptor に任せる。ここは silent fail で
       // UI が壊れないようにする (ホームバナー表示の auxiliary 取得)
