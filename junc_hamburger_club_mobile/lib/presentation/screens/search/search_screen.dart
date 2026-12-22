@@ -126,6 +126,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 onRetry: () => ref
                     .read(searchViewModelProvider.notifier)
                     .search(searchState.query),
+                onRemoveHistory: (q) => ref
+                    .read(searchViewModelProvider.notifier)
+                    .removeFromHistory(q),
+                onClearHistory: () => ref
+                    .read(searchViewModelProvider.notifier)
+                    .clearHistory(),
                 onBurgerTap: (id) => context.push('/burger/$id'),
                 onAddToCart: (burger) {
                   ref
@@ -156,6 +162,8 @@ class _SearchBody extends StatelessWidget {
   final List<String> suggestionTags;
   final ValueChanged<String> onSuggestionTap;
   final VoidCallback onRetry;
+  final ValueChanged<String> onRemoveHistory;
+  final VoidCallback onClearHistory;
   final ValueChanged<String> onBurgerTap;
   final ValueChanged<Burger> onAddToCart;
 
@@ -164,6 +172,8 @@ class _SearchBody extends StatelessWidget {
     required this.suggestionTags,
     required this.onSuggestionTap,
     required this.onRetry,
+    required this.onRemoveHistory,
+    required this.onClearHistory,
     required this.onBurgerTap,
     required this.onAddToCart,
   });
@@ -174,6 +184,10 @@ class _SearchBody extends StatelessWidget {
       return _EmptyPrompt(
         tags: suggestionTags,
         onTagTap: onSuggestionTap,
+        history: searchState.history,
+        onHistoryTap: onSuggestionTap,
+        onRemoveHistory: onRemoveHistory,
+        onClearHistory: onClearHistory,
       );
     }
 
@@ -238,30 +252,92 @@ class _SearchBody extends StatelessWidget {
 class _EmptyPrompt extends StatelessWidget {
   final List<String> tags;
   final ValueChanged<String> onTagTap;
+  final List<String> history;
+  final ValueChanged<String> onHistoryTap;
+  final ValueChanged<String> onRemoveHistory;
+  final VoidCallback onClearHistory;
 
-  const _EmptyPrompt({required this.tags, required this.onTagTap});
+  const _EmptyPrompt({
+    required this.tags,
+    required this.onTagTap,
+    required this.history,
+    required this.onHistoryTap,
+    required this.onRemoveHistory,
+    required this.onClearHistory,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('🍔', style: TextStyle(fontSize: 64)),
-          const SizedBox(height: 16),
-          Text(
-            'キーワードを入力して\nお好みのバーガーを探してみよう！',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: AppColors.textSecondary,
-                  height: 1.6,
-                ),
+          if (history.isEmpty) ...[
+            const Text('🍔', style: TextStyle(fontSize: 64)),
+            const SizedBox(height: 16),
+            Text(
+              'キーワードを入力して\nお好みのバーガーを探してみよう！',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.6,
+                  ),
+            ),
+            const SizedBox(height: 24),
+          ] else ...[
+            // 履歴があるときは先頭に出す
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '🕘 最近の検索',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: onClearHistory,
+                    icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                    label: const Text('すべて消す'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: history
+                  .map(
+                    (q) => Semantics(
+                      identifier: 'search_history_$q',
+                      button: true,
+                      child: InputChip(
+                        label: Text(q),
+                        backgroundColor: AppColors.surfaceVariant,
+                        onPressed: () => onHistoryTap(q),
+                        // × アイコンでこの履歴だけ削除
+                        onDeleted: () => onRemoveHistory(q),
+                        deleteIconColor: AppColors.textSecondary,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 24),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '🏷 タグから探す',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            alignment: WrapAlignment.center,
             children: tags
                 .map(
                   (tag) => Semantics(

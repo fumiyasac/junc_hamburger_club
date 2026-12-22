@@ -83,6 +83,8 @@ class MockUserRepository implements UserRepository {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userKey);
     await prefs.remove(_tokenKey);
+    // 検索履歴もログアウト時に消す (他人が端末を触るシナリオ対策)
+    await prefs.remove('junc.searchHistory');
   }
 
   /// Mock: 現在ログイン中の user (シンプルな SharedPreferences キャッシュ) の
