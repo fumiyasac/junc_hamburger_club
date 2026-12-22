@@ -131,6 +131,17 @@ class MockUserRepository implements UserRepository {
       token: stored.token,
     );
   }
+
+  @override
+  Future<void> deleteAccount() async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    final current = await loadStoredUser();
+    if (current == null) {
+      throw Exception('ログインしていません');
+    }
+    // 登録一覧からも削除 (本実装は実 API を正とする前提の mock)
+    _registeredUsers.removeWhere((u) => u.email == current.email);
+  }
 }
 
 class _StoredUser {

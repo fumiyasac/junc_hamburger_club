@@ -22,4 +22,10 @@ abstract class UserRepository {
     required String currentPassword,
     required String newPassword,
   });
+
+  /// DELETE /users/me: アカウントの soft delete。
+  /// サーバー側で is_active = 0 とし、全セッションを失効させる。
+  /// 成功した呼び出し元は必ず `clearUser()` を続けて SharedPreferences /
+  /// AuthStore を空にすること (セッションはサーバーで既に破棄済み)。
+  Future<void> deleteAccount();
 }
