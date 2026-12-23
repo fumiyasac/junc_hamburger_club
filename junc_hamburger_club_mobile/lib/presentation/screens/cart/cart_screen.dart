@@ -16,6 +16,7 @@ class CartScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cartState = ref.watch(cartViewModelProvider);
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -35,15 +36,15 @@ class CartScreen extends ConsumerWidget {
                         ),
                         TextButton.icon(
                           onPressed: () => _confirmClear(context, ref),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline_rounded,
                             size: 18,
-                            color: AppColors.textSecondary,
+                            color: cs.onSurfaceVariant,
                           ),
                           label: Text(
                             'すべて削除',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
+                              color: cs.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -109,7 +110,7 @@ class _CartItemCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
@@ -147,7 +148,7 @@ class _CartItemCard extends ConsumerWidget {
                   Text(
                     item.options.map((o) => o.name).join(' / '),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -188,9 +189,10 @@ class _QuantityControl extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: cs.outlineVariant),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -211,7 +213,7 @@ class _QuantityControl extends ConsumerWidget {
               child: Icon(
                 item.quantity > 1 ? Icons.remove_rounded : Icons.delete_rounded,
                 size: 16,
-                color: item.quantity > 1 ? AppColors.textPrimary : AppColors.error,
+                color: item.quantity > 1 ? cs.onSurface : AppColors.error,
               ),
             ),
           ),
@@ -227,12 +229,12 @@ class _QuantityControl extends ConsumerWidget {
                   .read(cartViewModelProvider.notifier)
                   .updateQuantity(item.id, item.quantity + 1);
             },
-            child: const Padding(
-              padding: EdgeInsets.all(6),
+            child: Padding(
+              padding: const EdgeInsets.all(6),
               child: Icon(
                 Icons.add_rounded,
                 size: 16,
-                color: AppColors.textPrimary,
+                color: cs.onSurface,
               ),
             ),
           ),
@@ -257,7 +259,7 @@ class _OrderSummary extends ConsumerWidget {
         MediaQuery.of(context).padding.bottom + 16,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -355,11 +357,12 @@ class _PickupSlotSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(pickupSlotViewModelProvider);
+    final cs = Theme.of(context).colorScheme;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
@@ -384,10 +387,10 @@ class _PickupSlotSection extends ConsumerWidget {
                 onPressed: () => ref
                     .read(pickupSlotViewModelProvider.notifier)
                     .refresh(),
-                icon: const Icon(
+                icon: Icon(
                   Icons.refresh_rounded,
                   size: 18,
-                  color: AppColors.textSecondary,
+                  color: cs.onSurfaceVariant,
                 ),
               ),
             ],
@@ -415,7 +418,7 @@ class _PickupSlotSection extends ConsumerWidget {
                 return Text(
                   state.day.closedReason ?? '本日は営業しておりません',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: cs.onSurfaceVariant,
                       ),
                 );
               }
@@ -423,7 +426,7 @@ class _PickupSlotSection extends ConsumerWidget {
                 return Text(
                   '本日は予約枠に空きがありません',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: cs.onSurfaceVariant,
                       ),
                 );
               }
@@ -467,6 +470,7 @@ class _SlotChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final disabled = !slot.available;
     final label = DateFormat('HH:mm').format(slot.startAt.toLocal());
     final lowStock =
@@ -484,11 +488,11 @@ class _SlotChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: disabled
-                ? AppColors.surfaceVariant
-                : (isSelected ? AppColors.primary : AppColors.surface),
+                ? cs.surfaceContainerHighest
+                : (isSelected ? AppColors.primary : cs.surface),
             borderRadius: BorderRadius.circular(100),
             border: Border.all(
-              color: isSelected ? AppColors.primary : AppColors.divider,
+              color: isSelected ? AppColors.primary : cs.outlineVariant,
               width: 1.5,
             ),
           ),
@@ -499,10 +503,8 @@ class _SlotChip extends StatelessWidget {
                 label,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: disabled
-                          ? AppColors.textSecondary
-                          : (isSelected
-                              ? Colors.white
-                              : AppColors.textPrimary),
+                          ? cs.onSurfaceVariant
+                          : (isSelected ? Colors.white : cs.onSurface),
                       fontWeight: FontWeight.w700,
                       decoration:
                           disabled ? TextDecoration.lineThrough : null,
@@ -523,7 +525,7 @@ class _SlotChip extends StatelessWidget {
                 Text(
                   '満',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: cs.onSurfaceVariant,
                       ),
                 ),
               ],
@@ -591,7 +593,7 @@ class _EmptyCart extends StatelessWidget {
             'ホームからお気に入りのバーガーを\nカートに追加してください',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 24),
