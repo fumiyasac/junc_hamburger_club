@@ -8,6 +8,7 @@ import '../../../data/models/order.dart';
 import '../../../providers/providers.dart';
 import '../../../viewmodels/auth_viewmodel.dart';
 import '../../../viewmodels/order_viewmodel.dart';
+import '../../../viewmodels/theme_mode_viewmodel.dart';
 
 /// マイページタブ:
 ///   - プロフィール (ユーザー名・メール・アイコン)
@@ -89,6 +90,8 @@ class _MypageScreenState extends ConsumerState<MypageScreen> {
                 ),
               ],
               const SizedBox(height: 24),
+              const _ThemeModeSection(),
+              const SizedBox(height: 12),
               _LinkRow(
                 icon: Icons.help_outline_rounded,
                 label: 'ヘルプ・お問い合わせ',
@@ -369,6 +372,141 @@ class _EmptyOrdersState extends StatelessWidget {
                 ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// テーマモード切替セクション。system / light / dark の 3 択を SegmentedButton
+/// 風の chip 列で選ばせ、SharedPreferences に永続化する (ThemeModeService 経由)。
+class _ThemeModeSection extends ConsumerWidget {
+  const _ThemeModeSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(themeModeProvider);
+
+    Future<void> onSelect(ThemeMode mode) =>
+        ref.read(themeModeProvider.notifier).set(mode);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.cardShadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '🎨 テーマ',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'システムに合わせる / 常にライト / 常にダークから選べます',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _ThemeChoice(
+                  label: 'システム',
+                  icon: Icons.phone_iphone_rounded,
+                  selected: current == ThemeMode.system,
+                  onTap: () => onSelect(ThemeMode.system),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _ThemeChoice(
+                  label: 'ライト',
+                  icon: Icons.light_mode_rounded,
+                  selected: current == ThemeMode.light,
+                  onTap: () => onSelect(ThemeMode.light),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _ThemeChoice(
+                  label: 'ダーク',
+                  icon: Icons.dark_mode_rounded,
+                  selected: current == ThemeMode.dark,
+                  onTap: () => onSelect(ThemeMode.dark),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeChoice extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ThemeChoice({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      identifier: 'theme_mode_$label',
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primary.withValues(alpha: 0.12)
+                : AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? AppColors.primary : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: selected ? AppColors.primary : AppColors.textSecondary,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: selected
+                          ? AppColors.primary
+                          : AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

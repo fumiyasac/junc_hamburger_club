@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/services/api_client.dart';
 import '../core/services/auth_store.dart';
 import '../core/services/search_history_service.dart';
+import '../core/services/theme_mode_service.dart';
 import '../data/repositories/burger_api_repository.dart';
 import '../data/repositories/burger_mock_repository.dart';
 import '../data/repositories/burger_repository.dart';
@@ -32,6 +33,10 @@ final apiClientProvider = Provider<ApiClient>(
 /// 検索履歴ストア (SharedPreferences)。テスト時は override で差し替える。
 final searchHistoryServiceProvider =
     Provider<SearchHistoryService>((ref) => SearchHistoryService());
+
+/// ThemeMode の永続化ストア。テスト時は override で差し替える。
+final themeModeServiceProvider =
+    Provider<ThemeModeService>((ref) => ThemeModeService());
 
 // ─── Repositories ──────────────────────────────────────────────────────────────
 
