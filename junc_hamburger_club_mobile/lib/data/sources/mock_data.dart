@@ -3,41 +3,149 @@ import '../models/burger_option.dart';
 import '../models/category.dart';
 
 class MockData {
-  // 代表的なオプション構成 (/burgers/:id の fixture と同じ shape に揃える)。
-  // クラシックカテゴリーのバーガーに適用する。
+  // クラシックカテゴリー (id=1): 定番 + ダブル / トッピング / バンズ変更
   static const List<OptionGroup> _classicOptionGroups = [
     OptionGroup(
-      id: 'g1',
+      id: 'cg1',
       name: 'パティ',
       isRequired: true,
       minSelect: 1,
       maxSelect: 1,
       displayOrder: 10,
       options: [
-        OptionItem(id: 'p1', name: 'シングル', priceDelta: 0),
-        OptionItem(id: 'p2', name: 'ダブル', priceDelta: 600),
+        OptionItem(id: 'cp1', name: 'シングル', priceDelta: 0),
+        OptionItem(id: 'cp2', name: 'ダブル', priceDelta: 600),
       ],
     ),
     OptionGroup(
-      id: 'g2',
+      id: 'cg2',
       name: '追加トッピング',
       maxSelect: 3,
       displayOrder: 20,
       options: [
-        OptionItem(id: 't1', name: 'チェダーチーズ', priceDelta: 150),
-        OptionItem(id: 't2', name: 'ベーコン', priceDelta: 200),
-        OptionItem(id: 't3', name: 'アボカド', priceDelta: 250, isAvailable: false),
-        OptionItem(id: 't4', name: '目玉焼き', priceDelta: 150),
+        OptionItem(id: 'ct1', name: 'チェダーチーズ', priceDelta: 150),
+        OptionItem(id: 'ct2', name: 'ベーコン', priceDelta: 200),
+        OptionItem(id: 'ct3', name: 'アボカド', priceDelta: 250, isAvailable: false),
+        OptionItem(id: 'ct4', name: '目玉焼き', priceDelta: 150),
       ],
     ),
     OptionGroup(
-      id: 'g3',
+      id: 'cg3',
       name: 'バンズ変更',
       maxSelect: 1,
       displayOrder: 30,
       options: [
-        OptionItem(id: 'b1', name: 'ブリオッシュ', priceDelta: 0),
-        OptionItem(id: 'b2', name: '全粒粉', priceDelta: 100),
+        OptionItem(id: 'cb1', name: 'ブリオッシュ', priceDelta: 0),
+        OptionItem(id: 'cb2', name: '全粒粉', priceDelta: 100),
+      ],
+    ),
+  ];
+
+  // グルメカテゴリー (id=2): プレミアム食材
+  static const List<OptionGroup> _gourmetOptionGroups = [
+    OptionGroup(
+      id: 'gg1',
+      name: 'パティ',
+      isRequired: true,
+      minSelect: 1,
+      maxSelect: 1,
+      displayOrder: 10,
+      options: [
+        OptionItem(id: 'gp1', name: 'プレミアム 150g', priceDelta: 0),
+        OptionItem(id: 'gp2', name: 'プレミアム 250g', priceDelta: 800),
+      ],
+    ),
+    OptionGroup(
+      id: 'gg2',
+      name: '追加トッピング',
+      maxSelect: 3,
+      displayOrder: 20,
+      options: [
+        OptionItem(id: 'gt1', name: 'トリュフソルト', priceDelta: 300),
+        OptionItem(id: 'gt2', name: '生ハム', priceDelta: 250),
+        OptionItem(id: 'gt3', name: 'ブルーチーズ', priceDelta: 200),
+        OptionItem(id: 'gt4', name: 'フォアグラ', priceDelta: 500, isAvailable: false),
+      ],
+    ),
+    OptionGroup(
+      id: 'gg3',
+      name: 'ソース',
+      isRequired: true,
+      minSelect: 1,
+      maxSelect: 1,
+      displayOrder: 30,
+      options: [
+        OptionItem(id: 'gs1', name: 'ガーリックバター', priceDelta: 0),
+        OptionItem(id: 'gs2', name: 'マスタード粒', priceDelta: 0),
+        OptionItem(id: 'gs3', name: 'BBQ スモーク', priceDelta: 50),
+      ],
+    ),
+  ];
+
+  // チキンカテゴリー (id=3): 辛さと追加トッピング
+  static const List<OptionGroup> _chickenOptionGroups = [
+    OptionGroup(
+      id: 'kg1',
+      name: '辛さ',
+      isRequired: true,
+      minSelect: 1,
+      maxSelect: 1,
+      displayOrder: 10,
+      options: [
+        OptionItem(id: 'ks1', name: 'マイルド', priceDelta: 0),
+        OptionItem(id: 'ks2', name: 'スパイシー', priceDelta: 0),
+        OptionItem(id: 'ks3', name: '激辛', priceDelta: 100),
+      ],
+    ),
+    OptionGroup(
+      id: 'kg2',
+      name: '追加トッピング',
+      maxSelect: 2,
+      displayOrder: 20,
+      options: [
+        OptionItem(id: 'kt1', name: 'チーズ', priceDelta: 150),
+        OptionItem(id: 'kt2', name: 'ピクルス追加', priceDelta: 50),
+        OptionItem(id: 'kt3', name: 'ハラペーニョ', priceDelta: 100),
+      ],
+    ),
+    OptionGroup(
+      id: 'kg3',
+      name: 'サイドディップ',
+      maxSelect: 1,
+      displayOrder: 30,
+      options: [
+        OptionItem(id: 'kd1', name: 'ハニーマスタード', priceDelta: 50),
+        OptionItem(id: 'kd2', name: 'BBQ', priceDelta: 50),
+      ],
+    ),
+  ];
+
+  // ベジタリアンカテゴリー (id=4): 植物性パティ + ソース
+  static const List<OptionGroup> _veggieOptionGroups = [
+    OptionGroup(
+      id: 'vg1',
+      name: 'パティ',
+      isRequired: true,
+      minSelect: 1,
+      maxSelect: 1,
+      displayOrder: 10,
+      options: [
+        OptionItem(id: 'vp1', name: 'ソイパティ', priceDelta: 0),
+        OptionItem(id: 'vp2', name: 'ポートベロー (きのこ)', priceDelta: 100),
+        OptionItem(id: 'vp3', name: 'ブラックビーン', priceDelta: 100),
+      ],
+    ),
+    OptionGroup(
+      id: 'vg2',
+      name: 'ソース',
+      isRequired: true,
+      minSelect: 1,
+      maxSelect: 1,
+      displayOrder: 20,
+      options: [
+        OptionItem(id: 'vs1', name: 'ビーガンマヨ', priceDelta: 0),
+        OptionItem(id: 'vs2', name: 'サウザンアイランド', priceDelta: 0),
+        OptionItem(id: 'vs3', name: 'ワサビマヨ', priceDelta: 50),
       ],
     ),
   ];
@@ -79,6 +187,7 @@ class MockData {
       calories: 780,
       ingredients: ['ビーフパティ×2', 'チェダーチーズ×2', 'ピクルス', 'マスタード', 'バンズ'],
       tags: ['ボリューム', '人気'],
+      optionGroups: _classicOptionGroups,
     ),
     Burger(
       id: '3',
@@ -93,6 +202,7 @@ class MockData {
       calories: 650,
       ingredients: ['ビーフパティ', '厚切りベーコン', 'BBQソース', 'レタス', 'トマト', 'バンズ'],
       tags: ['スモーキー'],
+      optionGroups: _classicOptionGroups,
     ),
     Burger(
       id: '4',
@@ -107,6 +217,7 @@ class MockData {
       calories: 580,
       ingredients: ['ビーフパティ', 'アボカド', 'レモンマヨ', 'レタス', 'トマト', 'バンズ'],
       tags: ['ヘルシー', '人気'],
+      optionGroups: _classicOptionGroups,
     ),
     Burger(
       id: '5',
@@ -121,6 +232,7 @@ class MockData {
       calories: 560,
       ingredients: ['ビーフパティ', '照り焼きソース', 'マヨネーズ', 'レタス', 'バンズ'],
       tags: ['和風'],
+      optionGroups: _classicOptionGroups,
     ),
     // Gourmet Burgers
     Burger(
@@ -136,6 +248,7 @@ class MockData {
       calories: 720,
       ingredients: ['プレミアムビーフパティ', 'トリュフオイル', 'ポルチーニマッシュルーム', 'グリュイエールチーズ', 'ルッコラ', 'バンズ'],
       tags: ['プレミアム', '贅沢'],
+      optionGroups: _gourmetOptionGroups,
     ),
     Burger(
       id: '7',
@@ -150,6 +263,7 @@ class MockData {
       calories: 890,
       ingredients: ['A5ビーフパティ', 'フォアグラ', 'キャラメルオニオン', 'バルサミコソース', 'ブリオッシュバンズ'],
       tags: ['プレミアム', '限定'],
+      optionGroups: _gourmetOptionGroups,
     ),
     Burger(
       id: '8',
@@ -164,6 +278,7 @@ class MockData {
       calories: 750,
       ingredients: ['ビーフパティ', 'ゴルゴンゾーラ', '蜂蜜', 'クルミ', 'ルッコラ', 'バンズ'],
       tags: ['個性的'],
+      optionGroups: _gourmetOptionGroups,
     ),
     Burger(
       id: '9',
@@ -178,6 +293,7 @@ class MockData {
       calories: 640,
       ingredients: ['スモークサーモン', 'ディルクリームチーズ', 'ケッパー', 'レッドオニオン', '全粒粉バンズ'],
       tags: ['おしゃれ', 'プレミアム'],
+      optionGroups: _gourmetOptionGroups,
     ),
     Burger(
       id: '10',
@@ -192,6 +308,7 @@ class MockData {
       calories: 820,
       ingredients: ['A5和牛パティ', 'トリュフマヨ', 'キャラメルオニオン', 'ルッコラ', 'ブリオッシュバンズ'],
       tags: ['最高級', '人気'],
+      optionGroups: _gourmetOptionGroups,
     ),
     // Chicken Burgers
     Burger(
@@ -207,6 +324,7 @@ class MockData {
       calories: 590,
       ingredients: ['フライドチキン', 'スパイシーソース', 'コールスロー', 'ピクルス', 'バンズ'],
       tags: ['辛い', '人気'],
+      optionGroups: _chickenOptionGroups,
     ),
     Burger(
       id: '12',
@@ -221,6 +339,7 @@ class MockData {
       calories: 440,
       ingredients: ['グリルチキン', 'レモンハーブマヨ', 'トマト', 'レタス', '全粒粉バンズ'],
       tags: ['ヘルシー', 'あっさり'],
+      optionGroups: _chickenOptionGroups,
     ),
     Burger(
       id: '13',
@@ -235,6 +354,7 @@ class MockData {
       calories: 560,
       ingredients: ['チキンパティ', 'アボカド', 'サルサ', 'コリアンダー', 'バンズ'],
       tags: ['ヘルシー', '人気'],
+      optionGroups: _chickenOptionGroups,
     ),
     Burger(
       id: '14',
@@ -249,6 +369,7 @@ class MockData {
       calories: 620,
       ingredients: ['フライドチキン', 'バッファローソース', 'ブルーチーズソース', 'セロリ', 'バンズ'],
       tags: ['辛い', '個性的'],
+      optionGroups: _chickenOptionGroups,
     ),
     // Veggie Burgers
     Burger(
@@ -264,6 +385,7 @@ class MockData {
       calories: 380,
       ingredients: ['ポルタベロマッシュルーム', 'アボカドペースト', 'グリル野菜', 'バジルペスト', '全粒粉バンズ'],
       tags: ['ヴィーガン', 'ヘルシー'],
+      optionGroups: _veggieOptionGroups,
     ),
     Burger(
       id: '16',
@@ -278,6 +400,7 @@ class MockData {
       calories: 420,
       ingredients: ['キヌアパティ', 'ひよこ豆', 'ビーツ', 'ハーブマヨ', '全粒粉バンズ'],
       tags: ['ヴィーガン', '栄養満点'],
+      optionGroups: _veggieOptionGroups,
     ),
     Burger(
       id: '17',
@@ -292,6 +415,7 @@ class MockData {
       calories: 390,
       ingredients: ['ビーツパティ', 'クリームチーズ', 'ルッコラ', 'ウォールナッツ', '全粒粉バンズ'],
       tags: ['ヴィーガン', 'インスタ映え'],
+      optionGroups: _veggieOptionGroups,
     ),
     // Sides
     Burger(
