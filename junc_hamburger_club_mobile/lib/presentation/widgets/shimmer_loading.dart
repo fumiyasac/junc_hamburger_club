@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
-import '../../core/theme/app_theme.dart';
 
 class ShimmerBox extends StatelessWidget {
   final double width;
@@ -41,7 +40,7 @@ class BurgerCardShimmer extends StatelessWidget {
       highlightColor: Colors.grey[100]!,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
@@ -130,7 +129,7 @@ class BurgerCardHorizontalShimmer extends StatelessWidget {
       child: Container(
         width: 180,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(

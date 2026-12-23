@@ -118,9 +118,10 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cs.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -198,7 +199,9 @@ class _NavItem extends StatelessWidget {
             ),
             child: Icon(
               icon,
-              color: isSelected ? AppColors.primary : AppColors.textHint,
+              color: isSelected
+                  ? AppColors.primary
+                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
               size: 26,
             ),
           ),
@@ -206,7 +209,9 @@ class _NavItem extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: isSelected ? AppColors.primary : AppColors.textHint,
+              color: isSelected
+                  ? AppColors.primary
+                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
               fontSize: 11,
             ),
@@ -261,7 +266,9 @@ class _CartNavItem extends StatelessWidget {
               ),
               child: Icon(
                 Icons.shopping_cart_rounded,
-                color: isSelected ? AppColors.primary : AppColors.textHint,
+                color: isSelected
+                  ? AppColors.primary
+                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
                 size: 26,
               ),
             ),
@@ -270,7 +277,9 @@ class _CartNavItem extends StatelessWidget {
           Text(
             'カート',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: isSelected ? AppColors.primary : AppColors.textHint,
+              color: isSelected
+                  ? AppColors.primary
+                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
               fontSize: 11,
             ),
