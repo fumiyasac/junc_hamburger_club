@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'data/models/user.dart';
 import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/theme_mode_viewmodel.dart';
 import 'providers/providers.dart';
 
 Future<void> main() async {
@@ -63,10 +64,14 @@ class _AppState extends ConsumerState<_App> {
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
 
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp.router(
       title: 'JUNC Hamburger Club',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
       routerConfig: router,
     );
   }
