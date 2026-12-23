@@ -189,7 +189,9 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surfaceVariant,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(100),
                                   ),
                                   child: Text(
@@ -259,17 +261,18 @@ class _HeroAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return SliverAppBar(
       expandedHeight: 280,
       pinned: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: cs.surface,
       leading: Padding(
         padding: const EdgeInsets.all(8),
         child: CircleAvatar(
           backgroundColor: Colors.white,
           child: IconButton(
             icon: const Icon(Icons.arrow_back_rounded, size: 20),
-            color: AppColors.textPrimary,
+            color: cs.onSurface,
             onPressed: () => context.pop(),
           ),
         ),
@@ -402,6 +405,7 @@ class _OptionGroupSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final sortedOptions = [...group.options]
       ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
@@ -436,7 +440,7 @@ class _OptionGroupSection extends StatelessWidget {
                 Text(
                   '任意',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: cs.onSurfaceVariant,
                       ),
                 ),
               const Spacer(),
@@ -444,7 +448,7 @@ class _OptionGroupSection extends StatelessWidget {
                 Text(
                   '最大 ${group.maxSelect} 個',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: cs.onSurfaceVariant,
                       ),
                 ),
             ],
@@ -469,10 +473,10 @@ class _OptionGroupSection extends StatelessWidget {
                               ? Icons.check_box_rounded
                               : Icons.check_box_outline_blank_rounded),
                       color: disabled
-                          ? AppColors.divider
+                          ? cs.outlineVariant
                           : (isSelected
                               ? AppColors.primary
-                              : AppColors.textSecondary),
+                              : cs.onSurfaceVariant),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -481,8 +485,8 @@ class _OptionGroupSection extends StatelessWidget {
                         style:
                             Theme.of(context).textTheme.bodyLarge?.copyWith(
                                   color: disabled
-                                      ? AppColors.textSecondary
-                                      : AppColors.textPrimary,
+                                      ? cs.onSurfaceVariant
+                                      : cs.onSurface,
                                   decoration: disabled
                                       ? TextDecoration.lineThrough
                                       : null,
@@ -494,7 +498,7 @@ class _OptionGroupSection extends StatelessWidget {
                         '${opt.priceDelta > 0 ? "+" : ""}¥${opt.priceDelta.toInt()}',
                         style:
                             Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: cs.onSurfaceVariant,
                                   fontWeight: FontWeight.w700,
                                 ),
                       ),
@@ -545,6 +549,7 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Align(
       alignment: Alignment.bottomCenter,
       child: Container(
@@ -555,7 +560,7 @@ class _BottomBar extends StatelessWidget {
           MediaQuery.of(context).padding.bottom + 16,
         ),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: cs.surface,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.08),
@@ -568,7 +573,7 @@ class _BottomBar extends StatelessWidget {
           children: [
             Container(
               decoration: BoxDecoration(
-                border: Border.all(color: AppColors.divider, width: 1.5),
+                border: Border.all(color: cs.outlineVariant, width: 1.5),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -593,8 +598,7 @@ class _BottomBar extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor:
                       inCart ? AppColors.accent : AppColors.primary,
-                  disabledBackgroundColor:
-                      AppColors.divider,
+                  disabledBackgroundColor: cs.outlineVariant,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: Text(
@@ -630,7 +634,11 @@ class _QtyButton extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(8),
-        child: Icon(icon, size: 20, color: AppColors.textPrimary),
+        child: Icon(
+          icon,
+          size: 20,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
     );
   }
