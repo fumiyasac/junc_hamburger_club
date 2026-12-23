@@ -1,0 +1,55 @@
+# 重複登録エラー E2E (Issue #31 P1 エラー系)。
+#
+# シナリオ:
+#   1. clearState で起動
+#   2. 新規登録を 1 回成功 (同一セッション中の Mock _registeredUsers に残す)
+#   3. ログアウトして /onboarding に戻る
+#   4. 「はじめる」で再度登録画面へ
+#   5. 同じメールで登録を試みる → エラー表示「このメールアドレスは既に登録されています」
+#      を確認 (ホームに戻らないことも暗に保証)
+#
+# 前提: MockUserRepository は _registeredUsers (in-memory) を保持する。
+# clearState=false の間は同一セッションなのでエラーが再現される。
+appId: com.junc.juncHamburgerClub
+name: duplicate_registration
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-dup-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E Dup'}
+- evalScript: ${output.password = 'password123'}
+
+# 1 回目: 新規登録 (成功) → ホーム
+- runFlow: ../subflows/register_and_login.yaml
+
+# ログアウト
+- tapOn: "マイページ"
+- extendedWaitUntil:
+    visible: "👤 マイページ"
+    timeout: 5000
+- tapOn: "ログアウト"
+- extendedWaitUntil:
+    visible: "ログアウトしますか?"
+    timeout: 3000
+- tapOn:
+    text: "ログアウト"
+    index: 1
+- extendedWaitUntil:
+    visible: "はじめる"
+    timeout: 10000
+
+# 2 回目: 同じメールで登録を試みる
+- runFlow: ../subflows/onboarding_to_register.yaml
+- runFlow: ../subflows/fill_register_form.yaml
+- tapOn:
+    id: "register_submit_button"
+
+# エラー表示が見える (Exception → _errorMessage に展開される)
+- extendedWaitUntil:
+    visible: "このメールアドレスは既に登録されています"
+    timeout: 5000
+
+# ホームに遷移していないことも暗に確認 (エラー文言が可視 = 登録画面のまま)
+- assertVisible: "新規会員登録"
