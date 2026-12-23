@@ -85,6 +85,8 @@ flutter run -d emulator-5556 --dart-define=API_HOST=10.0.2.2
 - `pickup_and_order` — ピックアップ時刻 (12:00) を選んで注文確定、完了画面に反映されることを確認 (#124 / #148 対応)
 - `options_and_order` — バーガー詳細でパティ (ダブル+600) + チェダー (+150) を選択、売切項目 (アボカド) が選べないこと、カートに「ダブル / チェダーチーズ」で表示、合計 ¥1573 で注文確定まで通る
 - `mypage_and_signout` — 登録 → 注文 → マイページ (プロフィール + 履歴) → プロフィール編集 → ヘルプ → ログアウト
+- `existing_user_login` — 登録 → ログアウト → ログインモードに切替 → 同じメール/パスワードで再ログイン (Issue #31 P1)
+- `search_flow` — 検索タブで「チーズ」入力 → debounce 後に「ダブルチーズバーガー」ヒット → 空クエリで履歴 chip 復元 (Issue #31 P1)
 
 **重要**: 現在 Repository は全てモック実装 (詳細は上部 "現状" 節)。したがって Maestro テストは **モック駆動のアプリに対して動作** する。バックエンド起動は不要。実 API 接続に切り替えた際はフロー側に認証 API のレート/重複対策が必要。
 
@@ -111,6 +113,8 @@ maestro test .maestro/flows/short_password.yaml
 maestro test .maestro/flows/pickup_and_order.yaml
 maestro test .maestro/flows/options_and_order.yaml
 maestro test .maestro/flows/mypage_and_signout.yaml
+maestro test .maestro/flows/existing_user_login.yaml
+maestro test .maestro/flows/search_flow.yaml
 
 # 全フロー (config.yaml の executionOrder に従う):
 maestro test .maestro

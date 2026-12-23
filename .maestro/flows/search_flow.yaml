@@ -1,0 +1,60 @@
+# 検索タブの E2E (Issue #31 P1 の「バーガー検索」)。
+#
+# シナリオ:
+#   1. 登録 → ホーム
+#   2. 検索タブへ切替、autofocus で TextField が開く
+#   3. 「チーズ」を入力 → 400ms debounce を待つ
+#   4. 「ダブルチーズバーガー」が結果に出る (Mock の searchBurgers は
+#      name/description/tags を小文字 contains で判定)
+#   5. clear ボタンでクリア、空クエリの履歴 chip に「チーズ」が残ること
+appId: com.junc.juncHamburgerClub
+name: search_flow
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-search-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E Search'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/register_and_login.yaml
+
+# 検索タブに切り替え
+- tapOn: "検索"
+- extendedWaitUntil:
+    visible: "🔍 バーガーを探す"
+    timeout: 5000
+
+# TextField (Semantics: search_input) に「チーズ」を入力
+- tapOn:
+    id: "search_input"
+- inputText: "チーズ"
+
+# 400ms debounce + API 呼び出し (Mock は delay 300ms) を見込んで余裕を持たせる
+- extendedWaitUntil:
+    visible: "ダブルチーズバーガー"
+    timeout: 5000
+
+# 件数ヘッダーも可視
+- assertVisible:
+    text: "見つかりました"
+
+# クリア (× ボタン)
+- tapOn:
+    id: "search_input"
+- eraseText
+
+# 空クエリに戻ると履歴 chip が表示される (#146)
+- extendedWaitUntil:
+    visible: "🕘 最近の検索"
+    timeout: 5000
+- assertVisible:
+    id: "search_history_チーズ"
+
+# 履歴 chip タップで再検索
+- tapOn:
+    id: "search_history_チーズ"
+- extendedWaitUntil:
+    visible: "ダブルチーズバーガー"
+    timeout: 5000
