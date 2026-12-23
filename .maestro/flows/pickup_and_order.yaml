@@ -1,0 +1,51 @@
+# pickup スロット選択を含む注文確定フロー (#124 で追加された UI の E2E)。
+#
+# 前提: すべての Repository は Mock 実装 (USE_MOCK=true と等価)。Mock Pickup
+# スロットは「今日の 11:00 〜 20:30 を 15 分刻み」で 3 番目 (11:30) を満枠、
+# それ以外は available。11:00 が初期選択で、別時刻への変更をテストする。
+appId: com.junc.juncHamburgerClub
+name: pickup_and_order
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-pickup-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E Pickup'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/register_and_login.yaml
+
+# ホーム → バーガー詳細 → カート追加
+- tapOn: "JUNCクラシックバーガー"
+- extendedWaitUntil:
+    visible:
+      text: "カートに入れる"
+      enabled: true
+    timeout: 5000
+- tapOn:
+    text: "カートに入れる"
+
+# カート画面へ
+- back
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 5000
+- tapOn: "カート"
+- extendedWaitUntil:
+    visible: "⏰ 受け取り時刻"
+    timeout: 5000
+
+# 別時刻を選択 (12:00 を選択。11:00 は初期選択なので違う時刻で変化を確認)
+# Semantics identifier を使って HH:mm 単位でタップできるようにしている。
+- tapOn:
+    id: "pickup_slot_12:00"
+
+# 注文確定
+- tapOn:
+    text: "注文する"
+- extendedWaitUntil:
+    visible: "ご注文ありがとうございます！"
+    timeout: 10000
+# 受け取り予定の HH:mm 表示を確認 (選択した 12:00 が反映される)
+- assertVisible: "受け取り予定：12:00"

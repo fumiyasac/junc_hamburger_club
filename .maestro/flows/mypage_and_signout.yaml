@@ -1,0 +1,80 @@
+# マイページタブ (プロフィール + 注文履歴 + ログアウト) の E2E。
+# #141 で追加されたタブと、#142 で追加されたプロフィール編集画面、
+# ログアウト導線を一通り踏む。
+#
+# 前提: Mock Repository。注文履歴を 1 件作ってからマイページに入る。
+appId: com.junc.juncHamburgerClub
+name: mypage_and_signout
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-mypage-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E Mypage'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/register_and_login.yaml
+
+# 注文を 1 件作って履歴を用意
+- tapOn: "JUNCクラシックバーガー"
+- extendedWaitUntil:
+    visible:
+      text: "カートに入れる"
+      enabled: true
+    timeout: 5000
+- tapOn:
+    text: "カートに入れる"
+- back
+- tapOn: "カート"
+- extendedWaitUntil:
+    visible: "🛒 カート"
+    timeout: 5000
+- tapOn:
+    text: "注文する"
+- extendedWaitUntil:
+    visible: "ご注文ありがとうございます！"
+    timeout: 10000
+
+# ホームに戻って マイページタブへ
+- tapOn: "ホームに戻る"
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 5000
+- tapOn: "マイページ"
+- extendedWaitUntil:
+    visible: "👤 マイページ"
+    timeout: 5000
+
+# プロフィールカードに表示名 (E2E Mypage) が出ている
+- assertVisible: "E2E Mypage"
+# 注文履歴セクション
+- assertVisible: "📋 注文履歴"
+
+# プロフィール編集画面を開いて戻る
+- tapOn: "プロフィール編集"
+- extendedWaitUntil:
+    visible: "👤 名前"
+    timeout: 5000
+- back
+
+# ヘルプ・お問い合わせ画面を開いて戻る (#148)
+- tapOn: "ヘルプ・お問い合わせ"
+- extendedWaitUntil:
+    visible: "❓ よくある質問"
+    timeout: 5000
+- back
+
+# ログアウト (確認ダイアログ経由)
+- tapOn: "ログアウト"
+- extendedWaitUntil:
+    visible: "ログアウトしますか?"
+    timeout: 3000
+- tapOn:
+    text: "ログアウト"
+    index: 1
+
+# /onboarding に戻ったことを確認
+- extendedWaitUntil:
+    visible: "はじめる"
+    timeout: 10000
