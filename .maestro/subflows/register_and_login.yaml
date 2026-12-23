@@ -1,0 +1,11 @@
+# 新規登録 → ホームへ遷移する共通サブフロー。
+# 呼び出し元の launchApp (clearState: true) の直後に実行する想定。
+# output.email / output.name / output.password は呼び出し元で evalScript で設定する。
+appId: com.junc.juncHamburgerClub
+---
+- runFlow: ./onboarding_to_register.yaml
+- runFlow: ./fill_register_form.yaml
+- tapOn: "登録する 🎉"
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 10000

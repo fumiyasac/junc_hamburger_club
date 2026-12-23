@@ -82,6 +82,8 @@ flutter run -d emulator-5556 --dart-define=API_HOST=10.0.2.2
 - `happy_path` — オンボーディング → 新規登録 → バーガー詳細 → カート追加 → 注文確定 → 注文完了
 - `invalid_email` — @ を含まないメールでバリデーションエラー
 - `short_password` — 7 文字パスワードでバリデーションエラー
+- `pickup_and_order` — ピックアップ時刻 (12:00) を選んで注文確定、完了画面に反映されることを確認 (#124 / #148 対応)
+- `mypage_and_signout` — 登録 → 注文 → マイページ (プロフィール + 履歴) → プロフィール編集 → ヘルプ → ログアウト
 
 **重要**: 現在 Repository は全てモック実装 (詳細は上部 "現状" 節)。したがって Maestro テストは **モック駆動のアプリに対して動作** する。バックエンド起動は不要。実 API 接続に切り替えた際はフロー側に認証 API のレート/重複対策が必要。
 
@@ -105,6 +107,8 @@ flutter run -d "iPhone 17 Pro Max" --dart-define=API_HOST=localhost
 maestro test .maestro/flows/happy_path.yaml
 maestro test .maestro/flows/invalid_email.yaml
 maestro test .maestro/flows/short_password.yaml
+maestro test .maestro/flows/pickup_and_order.yaml
+maestro test .maestro/flows/mypage_and_signout.yaml
 
 # 全フロー (config.yaml の executionOrder に従う):
 maestro test .maestro

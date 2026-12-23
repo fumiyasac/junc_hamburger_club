@@ -11,3 +11,5 @@ executionOrder:
     - invalid_email
     - short_password
     - happy_path
+    - pickup_and_order
+    - mypage_and_signout
