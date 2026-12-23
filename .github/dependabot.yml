@@ -19,6 +19,13 @@ updates:
     labels:
       - dependencies
       - backend-user-api
+    ignore:
+      # 実行環境は Node 22 LTS (Dockerfile.user-api: node:22-alpine,
+      # .github/workflows/*: node-version: '22.23.5')。
+      # @types/node の major は Node major に追従させ、22 系に固定する。
+      # minor/patch は引き続き追従する。Issue #86 参照。
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   # admin-api (gomod)
   - package-ecosystem: gomod
@@ -61,6 +68,10 @@ updates:
         update-types:
           - "patch"
           - "minor"
+    ignore:
+      # 実行環境は Node 22 LTS。@types/node の major は手動で追従する。Issue #86 参照。
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   # GitHub Actions (ワークフロー内の uses: バージョン)
   - package-ecosystem: github-actions
