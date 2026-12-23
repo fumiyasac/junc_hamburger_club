@@ -89,6 +89,12 @@ class _MypageScreenState extends ConsumerState<MypageScreen> {
                 ),
               ],
               const SizedBox(height: 24),
+              _LinkRow(
+                icon: Icons.help_outline_rounded,
+                label: 'ヘルプ・お問い合わせ',
+                onTap: () => context.push('/support'),
+              ),
+              const SizedBox(height: 12),
               _SignOutButton(
                 onPressed: () => _confirmSignOut(context, ref),
               ),
@@ -363,6 +369,49 @@ class _EmptyOrdersState extends StatelessWidget {
                 ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LinkRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _LinkRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.cardShadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ListTile(
+        leading: Icon(icon, color: AppColors.textSecondary),
+        title: Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          color: AppColors.textHint,
+        ),
+        onTap: onTap,
       ),
     );
   }
