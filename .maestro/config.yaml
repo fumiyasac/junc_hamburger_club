@@ -12,4 +12,5 @@ executionOrder:
     - short_password
     - happy_path
     - pickup_and_order
+    - options_and_order
     - mypage_and_signout

@@ -1,0 +1,80 @@
+# オプション選択 + カート追加 + 注文確定の E2E。
+#
+# 前提: MockBurgerRepository が「JUNCクラシックバーガー」(id=1) に
+# optionGroups を返す (このフローと同じ PR で MockData に追加)。
+# - パティ (必須 / 単一選択): シングル / ダブル (+600)
+# - 追加トッピング (任意 / 最大 3): チェダー (+150) / ベーコン (+200) /
+#   アボカド (売切) / 目玉焼き (+150)
+# - バンズ変更 (任意 / 単一): ブリオッシュ (+0) / 全粒粉 (+100)
+#
+# 初期選択: パティは必須なので先頭「シングル」。合計は 680 円 × 1 = 680 円。
+# このフローでは「ダブル」+「チェダーチーズ」を選び、
+# 680 + 600 + 150 = 1430 円になることを確認する。
+appId: com.junc.juncHamburgerClub
+name: options_and_order
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-opts-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E Options'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/register_and_login.yaml
+
+# JUNCクラシックバーガーの詳細を開く
+- tapOn: "JUNCクラシックバーガー"
+- extendedWaitUntil:
+    visible: "パティ"
+    timeout: 5000
+
+# パティを「ダブル」に切替 (+600)
+- tapOn: "ダブル"
+# 「カートに入れる ¥1280」 (680 + 600 = 1280) が表示されるのを待つ
+- extendedWaitUntil:
+    visible: "¥1280"
+    timeout: 3000
+
+# トッピングで「チェダーチーズ」を選択 (+150)
+- tapOn: "チェダーチーズ"
+- extendedWaitUntil:
+    visible: "¥1430"
+    timeout: 3000
+
+# 売切 (アボカド) をタップしても選択できないことを軽く確認
+# (タップしても価格が変わらない)
+- tapOn: "アボカド"
+- assertVisible: "¥1430"
+- assertVisible: "売切"
+
+# カートに追加
+- tapOn:
+    text: "カートに入れる"
+- extendedWaitUntil:
+    visible: "追加する"
+    timeout: 3000
+
+# ホーム経由でカートへ
+- back
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 5000
+- tapOn: "カート"
+- extendedWaitUntil:
+    visible: "🛒 カート"
+    timeout: 5000
+
+# オプション名が item に表示されている (「/」区切り)
+- assertVisible: "ダブル / チェダーチーズ"
+
+# 合計はサーバー (Mock) 計算: 小計 1430 + 10% 税 143 = 1573
+- assertVisible: "¥1573"
+
+# 注文確定
+- tapOn:
+    text: "注文する"
+- extendedWaitUntil:
+    visible: "ご注文ありがとうございます！"
+    timeout: 10000
+- assertVisible: "¥1573"
