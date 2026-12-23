@@ -229,18 +229,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 SizedBox(
                   width: double.infinity,
                   height: 56,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _submit,
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(isRegister ? '登録する 🎉' : 'ログイン'),
+                  child: Semantics(
+                    // Maestro E2E からラベル重複 (タイトル / トグル / ボタンの
+                    // 「ログイン」) を回避して submit ボタンだけを狙うための ID
+                    identifier: isRegister
+                        ? 'register_submit_button'
+                        : 'login_submit_button',
+                    button: true,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _submit,
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(isRegister ? '登録する 🎉' : 'ログイン'),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
