@@ -1,7 +1,46 @@
 import '../models/burger.dart';
+import '../models/burger_option.dart';
 import '../models/category.dart';
 
 class MockData {
+  // 代表的なオプション構成 (/burgers/:id の fixture と同じ shape に揃える)。
+  // クラシックカテゴリーのバーガーに適用する。
+  static const List<OptionGroup> _classicOptionGroups = [
+    OptionGroup(
+      id: 'g1',
+      name: 'パティ',
+      isRequired: true,
+      minSelect: 1,
+      maxSelect: 1,
+      displayOrder: 10,
+      options: [
+        OptionItem(id: 'p1', name: 'シングル', priceDelta: 0),
+        OptionItem(id: 'p2', name: 'ダブル', priceDelta: 600),
+      ],
+    ),
+    OptionGroup(
+      id: 'g2',
+      name: '追加トッピング',
+      maxSelect: 3,
+      displayOrder: 20,
+      options: [
+        OptionItem(id: 't1', name: 'チェダーチーズ', priceDelta: 150),
+        OptionItem(id: 't2', name: 'ベーコン', priceDelta: 200),
+        OptionItem(id: 't3', name: 'アボカド', priceDelta: 250, isAvailable: false),
+        OptionItem(id: 't4', name: '目玉焼き', priceDelta: 150),
+      ],
+    ),
+    OptionGroup(
+      id: 'g3',
+      name: 'バンズ変更',
+      maxSelect: 1,
+      displayOrder: 30,
+      options: [
+        OptionItem(id: 'b1', name: 'ブリオッシュ', priceDelta: 0),
+        OptionItem(id: 'b2', name: '全粒粉', priceDelta: 100),
+      ],
+    ),
+  ];
   static const List<BurgerCategory> categories = [
     BurgerCategory(id: '1', name: 'クラシック', emoji: '🍔', displayOrder: 0),
     BurgerCategory(id: '2', name: 'グルメ', emoji: '✨', displayOrder: 1),
@@ -25,6 +64,7 @@ class MockData {
       calories: 520,
       ingredients: ['ビーフパティ', 'レタス', 'トマト', 'オニオン', 'JUNC特製ソース', 'バンズ'],
       tags: ['定番', '人気'],
+      optionGroups: _classicOptionGroups,
     ),
     Burger(
       id: '2',
