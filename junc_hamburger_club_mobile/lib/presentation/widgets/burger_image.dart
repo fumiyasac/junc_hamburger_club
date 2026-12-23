@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
-import '../../core/theme/app_theme.dart';
 
 /// バーガー画像を表示するラッパー。
 /// imageUrl が http(s) で始まる場合は CachedNetworkImage、それ以外は
@@ -29,7 +28,7 @@ class BurgerImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl == null || imageUrl!.isEmpty) return _placeholder();
+    if (imageUrl == null || imageUrl!.isEmpty) return _placeholder(context);
 
     if (_isNetwork) {
       return CachedNetworkImage(
@@ -37,8 +36,8 @@ class BurgerImage extends StatelessWidget {
         fit: fit,
         width: width,
         height: height,
-        placeholder: (_, __) => _shimmer(),
-        errorWidget: (_, __, ___) => _placeholder(),
+        placeholder: (_, __) => _shimmer(context),
+        errorWidget: (_, __, ___) => _placeholder(context),
       );
     }
     return Image.asset(
@@ -46,22 +45,28 @@ class BurgerImage extends StatelessWidget {
       fit: fit,
       width: width,
       height: height,
-      errorBuilder: (_, __, ___) => _placeholder(),
+      errorBuilder: (_, __, ___) => _placeholder(context),
     );
   }
 
-  Widget _shimmer() => Shimmer.fromColors(
-        baseColor: Colors.grey[300]!,
-        highlightColor: Colors.grey[100]!,
-        child: Container(color: Colors.white),
-      );
+  Widget _shimmer(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Shimmer.fromColors(
+      baseColor: cs.surfaceContainerHighest,
+      highlightColor: cs.surfaceContainer,
+      child: Container(color: cs.surface),
+    );
+  }
 
-  Widget _placeholder() => Container(
-        width: width,
-        height: height,
-        color: AppColors.surfaceVariant,
-        child: Center(
-          child: Text('🍔', style: TextStyle(fontSize: placeholderFontSize)),
-        ),
-      );
+  Widget _placeholder(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: width,
+      height: height,
+      color: cs.surfaceContainerHighest,
+      child: Center(
+        child: Text('🍔', style: TextStyle(fontSize: placeholderFontSize)),
+      ),
+    );
+  }
 }

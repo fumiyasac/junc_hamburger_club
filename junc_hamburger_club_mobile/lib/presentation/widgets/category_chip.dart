@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import '../../core/theme/app_theme.dart';
 import '../../data/models/category.dart';
 
 class CategoryChip extends StatelessWidget {
@@ -16,22 +15,23 @@ class CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.surface,
+          color: isSelected ? cs.primary : cs.surface,
           borderRadius: BorderRadius.circular(100),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.divider,
+            color: isSelected ? cs.primary : cs.outlineVariant,
             width: 1.5,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.3),
+                    color: cs.primary.withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -46,7 +46,7 @@ class CategoryChip extends StatelessWidget {
             Text(
               category.name,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isSelected ? Colors.white : AppColors.textPrimary,
+                color: isSelected ? cs.onPrimary : cs.onSurface,
                 fontWeight: FontWeight.w700,
               ),
             ),
