@@ -2,17 +2,19 @@
 # 新規起動直後 (= 未ログイン) に限り呼び出す。
 appId: com.junc.juncHamburgerClub
 ---
+# ページ見出しは Dart source に `\n` を含むハード改行だが、iOS シミュレータ
+# (特に macOS 26 ランナーの iPhone 17 系) の a11y テキストでは改行が空白化
+# されるケースがある。改行に依存しない unique な部分文字列で待つ。
 - extendedWaitUntil:
-    visible:
-      text: "JUNC Hamburger\nClubへようこそ！"
+    visible: "Clubへようこそ"
     timeout: 10000
 - tapOn: "次へ"
 - extendedWaitUntil:
-    visible: "こだわりメニューを\n自由に選んで"
+    visible: "こだわりメニューを"
     timeout: 5000
 - tapOn: "次へ"
 - extendedWaitUntil:
-    visible: "できたてを\nすぐ受け取れる"
+    visible: "できたてを"
     timeout: 5000
 - tapOn: "はじめる 🍔"
 - extendedWaitUntil:
