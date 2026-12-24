@@ -1,0 +1,51 @@
+# バーガー詳細画面の表示項目を検証する E2E (Issue #31 P2)。
+# JUNCクラシックバーガー (id=1) を開いて以下を visible 判定する:
+#   - タグ: 定番 / 人気
+#   - レーティング: 4.5 (234件のレビュー)
+#   - カロリー: 520 kcal
+#   - 材料: ビーフパティ / レタス / JUNC特製ソース
+#   - 見出し: 材料
+# mock_data.dart のフィクスチャと直接突き合わせ、backend 変更時に
+# ずれたら即座に失敗するよう具体的な数値・文言を含める。
+appId: com.junc.juncHamburgerClub
+name: burger_detail_display
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E ユーザー'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/onboarding_to_register.yaml
+- runFlow: ../subflows/fill_register_form.yaml
+- tapOn: "登録する 🎉"
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 10000
+
+# 詳細画面を開く
+- tapOn: "JUNCクラシックバーガー"
+- extendedWaitUntil:
+    visible:
+      text: "カートに入れる"
+      enabled: true
+    timeout: 5000
+
+# タグ (chip として表示)
+- assertVisible: "定番"
+- assertVisible: "人気"
+
+# レーティング (数値表示とレビュー数)
+- assertVisible: "4.5"
+- assertVisible: "(234件のレビュー)"
+
+# カロリー (アイコン + "カロリー: 520 kcal")
+- assertVisible: "520 kcal"
+
+# 材料セクションの見出しと中身
+- assertVisible: "材料"
+- assertVisible: "ビーフパティ"
+- assertVisible: "レタス"
+- assertVisible: "JUNC特製ソース"

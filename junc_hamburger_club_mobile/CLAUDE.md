@@ -92,6 +92,7 @@ flutter run -d emulator-5556 --dart-define=API_HOST=10.0.2.2
 - `password_mismatch` — 新規登録で password と confirm_password が食い違う場合に「パスワードが一致しません」バリデーションが出ることを確認 (Issue #31 P1 バリデーション)
 - `category_filter` — ホームのカテゴリ chip (すべて / グルメ / チキン / ベジタリアン) を切り替えて grid のバーガーが絞り込まれることを確認 (Issue #31 P2)
 - `cart_quantity_and_clear` — カート各アイテムの +/- タップで数量が変動、1→0 で自動削除、「すべて削除」確認ダイアログで空カートに戻ることを確認 (Issue #31 P1)
+- `burger_detail_display` — バーガー詳細 (JUNCクラシックバーガー) でタグ・レーティング・カロリー・材料リストが mock_data と同じ値で表示されることを確認 (Issue #31 P2)
 
 **重要**: 現在 Repository は全てモック実装 (詳細は上部 "現状" 節)。したがって Maestro テストは **モック駆動のアプリに対して動作** する。バックエンド起動は不要。実 API 接続に切り替えた際はフロー側に認証 API のレート/重複対策が必要。
 
@@ -125,6 +126,7 @@ maestro test .maestro/flows/wrong_password_login.yaml
 maestro test .maestro/flows/password_mismatch.yaml
 maestro test .maestro/flows/category_filter.yaml
 maestro test .maestro/flows/cart_quantity_and_clear.yaml
+maestro test .maestro/flows/burger_detail_display.yaml
 
 # 全フロー (config.yaml の executionOrder に従う):
 maestro test .maestro

@@ -17,6 +17,7 @@ executionOrder:
     - wrong_password_login
     - search_flow
     - category_filter
+    - burger_detail_display
     - pickup_and_order
     - options_and_order
     - cart_quantity_and_clear
