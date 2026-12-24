@@ -18,6 +18,7 @@ executionOrder:
     - search_flow
     - category_filter
     - burger_detail_display
+    - popular_badge
     - active_order_banner
     - pickup_and_order
     - options_and_order

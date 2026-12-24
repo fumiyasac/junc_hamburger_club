@@ -1,0 +1,55 @@
+# 「人気」タグ (= バッジ) 表示の E2E (Issue #31 P2)。
+#
+# mock_data.dart では tags[] に「人気」を含むバーガーが isPopular=true、
+# 含まないものが isPopular=false という対応付けになっており、BurgerCard
+# および BurgerDetail の _TagChips に「人気」として描画される。
+#
+# - JUNCクラシックバーガー (isPopular=true, tags: 定番 / 人気)
+#   → 詳細画面に「人気」と「定番」の両方が出る
+# - ベーコンバーガー (isPopular=false, tags: スモーキー)
+#   → 詳細画面に「スモーキー」が出る、「人気」は出ない
+appId: com.junc.juncHamburgerClub
+name: popular_badge
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E ユーザー'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/onboarding_to_register.yaml
+- runFlow: ../subflows/fill_register_form.yaml
+- tapOn: "登録する 🎉"
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 10000
+
+# ── 人気商品: JUNCクラシックバーガーの詳細 ──
+- tapOn: "JUNCクラシックバーガー"
+- extendedWaitUntil:
+    visible:
+      text: "カートに入れる"
+      enabled: true
+    timeout: 5000
+- assertVisible: "定番"
+- assertVisible: "人気"
+- back
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 5000
+
+# ── 非人気商品: ベーコンバーガーの詳細 ──
+# grid 内なので画面外にあることがある。scroll で見つけてから tap する
+- scrollUntilVisible:
+    element: "ベーコンバーガー"
+    direction: DOWN
+- tapOn: "ベーコンバーガー"
+- extendedWaitUntil:
+    visible:
+      text: "カートに入れる"
+      enabled: true
+    timeout: 5000
+- assertVisible: "スモーキー"
+- assertNotVisible: "人気"
