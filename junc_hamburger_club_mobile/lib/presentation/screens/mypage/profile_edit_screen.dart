@@ -358,7 +358,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   Text(
                     'アカウントを削除すると、カート / 進行中の注文は失われ、履歴へのアクセスもできなくなります。この操作は取り消せません。',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
                   if (_deleteError != null) ...[
@@ -412,7 +412,7 @@ class _SectionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
