@@ -16,6 +16,7 @@ executionOrder:
     - duplicate_registration
     - wrong_password_login
     - search_flow
+    - category_filter
     - pickup_and_order
     - options_and_order
     - mypage_and_signout

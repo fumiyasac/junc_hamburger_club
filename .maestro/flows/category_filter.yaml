@@ -1,0 +1,59 @@
+# ホーム画面のカテゴリフィルタ切替を検証する E2E (Issue #31 P2)。
+# 初期は「すべて」が選択されており grid に全カテゴリの商品が並ぶ。
+# カテゴリ chip をタップすると、そのカテゴリ限定の商品だけが grid に残る。
+#
+# 判定には各カテゴリに 1 件ずつある **非人気 (isPopular=false)** 商品を使う。
+# 人気商品は上部の「🔥 人気バーガー」横スクロールにも並ぶため、フィルタ切替
+# を観察するには grid 専用の商品 = 非人気商品を見る必要がある。
+appId: com.junc.juncHamburgerClub
+name: category_filter
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E ユーザー'}
+- evalScript: ${output.password = 'password123'}
+
+# オンボーディング → 登録 → ホーム
+- runFlow: ../subflows/onboarding_to_register.yaml
+- runFlow: ../subflows/fill_register_form.yaml
+- tapOn: "登録する 🎉"
+
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 10000
+
+# 初期状態 (すべて選択): クラシック非人気の「ベーコンバーガー」が grid に見える
+- extendedWaitUntil:
+    visible: "ベーコンバーガー"
+    timeout: 5000
+
+# グルメに切替 → 「フォアグラバーガー」(非人気) が見える / ベーコンバーガーは消える
+- tapOn: "グルメ"
+- extendedWaitUntil:
+    visible: "フォアグラバーガー"
+    timeout: 5000
+- assertNotVisible: "ベーコンバーガー"
+
+# チキンに切替 → 「グリルドチキンバーガー」(非人気) が見える / フォアグラバーガーは消える
+- tapOn: "チキン"
+- extendedWaitUntil:
+    visible: "グリルドチキンバーガー"
+    timeout: 5000
+- assertNotVisible: "フォアグラバーガー"
+
+# ベジタリアンに切替 → 「マッシュルームベジバーガー」(非人気) が見える
+- tapOn: "ベジタリアン"
+- extendedWaitUntil:
+    visible: "マッシュルームベジバーガー"
+    timeout: 5000
+- assertNotVisible: "グリルドチキンバーガー"
+
+# すべてに戻す → ベーコンバーガーが復活する
+- tapOn:
+    id: "home_category_all_chip"
+- extendedWaitUntil:
+    visible: "ベーコンバーガー"
+    timeout: 5000

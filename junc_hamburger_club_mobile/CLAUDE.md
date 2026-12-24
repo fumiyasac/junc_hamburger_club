@@ -90,6 +90,7 @@ flutter run -d emulator-5556 --dart-define=API_HOST=10.0.2.2
 - `duplicate_registration` — 同一セッション内で同じメールで再登録を試みて「このメールアドレスは既に登録されています」エラーを確認 (Issue #31 P1 エラー系)
 - `wrong_password_login` — 正しいメール + 誤ったパスワードで login → 「メールアドレスまたはパスワードが正しくありません」エラーを確認 (Issue #31 P1 エラー系)
 - `password_mismatch` — 新規登録で password と confirm_password が食い違う場合に「パスワードが一致しません」バリデーションが出ることを確認 (Issue #31 P1 バリデーション)
+- `category_filter` — ホームのカテゴリ chip (すべて / グルメ / チキン / ベジタリアン) を切り替えて grid のバーガーが絞り込まれることを確認 (Issue #31 P2)
 
 **重要**: 現在 Repository は全てモック実装 (詳細は上部 "現状" 節)。したがって Maestro テストは **モック駆動のアプリに対して動作** する。バックエンド起動は不要。実 API 接続に切り替えた際はフロー側に認証 API のレート/重複対策が必要。
 
@@ -121,6 +122,7 @@ maestro test .maestro/flows/search_flow.yaml
 maestro test .maestro/flows/duplicate_registration.yaml
 maestro test .maestro/flows/wrong_password_login.yaml
 maestro test .maestro/flows/password_mismatch.yaml
+maestro test .maestro/flows/category_filter.yaml
 
 # 全フロー (config.yaml の executionOrder に従う):
 maestro test .maestro
