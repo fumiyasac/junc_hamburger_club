@@ -198,22 +198,30 @@ class _QuantityControl extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GestureDetector(
-            onTap: () {
-              if (item.quantity > 1) {
-                ref
-                    .read(cartViewModelProvider.notifier)
-                    .updateQuantity(item.id, item.quantity - 1);
-              } else {
-                ref.read(cartViewModelProvider.notifier).removeFromCart(item.id);
-              }
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(
-                item.quantity > 1 ? Icons.remove_rounded : Icons.delete_rounded,
-                size: 16,
-                color: item.quantity > 1 ? cs.onSurface : AppColors.error,
+          Semantics(
+            identifier: 'cart_item_${item.burgerId}_qty_dec',
+            button: true,
+            child: GestureDetector(
+              onTap: () {
+                if (item.quantity > 1) {
+                  ref
+                      .read(cartViewModelProvider.notifier)
+                      .updateQuantity(item.id, item.quantity - 1);
+                } else {
+                  ref
+                      .read(cartViewModelProvider.notifier)
+                      .removeFromCart(item.id);
+                }
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(
+                  item.quantity > 1
+                      ? Icons.remove_rounded
+                      : Icons.delete_rounded,
+                  size: 16,
+                  color: item.quantity > 1 ? cs.onSurface : AppColors.error,
+                ),
               ),
             ),
           ),
@@ -223,18 +231,22 @@ class _QuantityControl extends ConsumerWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          GestureDetector(
-            onTap: () {
-              ref
-                  .read(cartViewModelProvider.notifier)
-                  .updateQuantity(item.id, item.quantity + 1);
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(
-                Icons.add_rounded,
-                size: 16,
-                color: cs.onSurface,
+          Semantics(
+            identifier: 'cart_item_${item.burgerId}_qty_inc',
+            button: true,
+            child: GestureDetector(
+              onTap: () {
+                ref
+                    .read(cartViewModelProvider.notifier)
+                    .updateQuantity(item.id, item.quantity + 1);
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 16,
+                  color: cs.onSurface,
+                ),
               ),
             ),
           ),

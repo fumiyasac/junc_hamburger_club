@@ -1,0 +1,104 @@
+# カート数量変更 + カートクリアの E2E (Issue #31 P1)。
+#
+# 1. 商品を 1 件追加 → カート画面へ
+# 2. +ボタンで 1 → 2 → 3 に増える、-ボタンで 3 → 2 → 1 に戻る
+# 3. 1 件追加で別商品 (ダブルチーズバーガー) も入れる
+# 4. 「すべて削除」ダイアログで全て消して「🛒 カートは空です」を確認
+#
+# Semantics ID (cart_item_<burgerId>_qty_inc/dec) は cart_screen.dart の
+# _QuantityControl で付与している。burgerId='1' = JUNCクラシックバーガー、
+# '2' = ダブルチーズバーガー。
+appId: com.junc.juncHamburgerClub
+name: cart_quantity_and_clear
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E ユーザー'}
+- evalScript: ${output.password = 'password123'}
+
+# オンボーディング → 登録 → ホーム
+- runFlow: ../subflows/onboarding_to_register.yaml
+- runFlow: ../subflows/fill_register_form.yaml
+- tapOn: "登録する 🎉"
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 10000
+
+# ── 1. JUNCクラシックバーガー (id=1) を +アイコン経由で追加 ──
+# 人気バーガー横スクロールの BurgerCardHorizontal の +アイコンを押す代わりに、
+# 詳細画面経由で確実に追加する。
+- tapOn: "JUNCクラシックバーガー"
+- extendedWaitUntil:
+    visible:
+      text: "カートに入れる"
+      enabled: true
+    timeout: 5000
+- tapOn:
+    text: "カートに入れる"
+- extendedWaitUntil:
+    visible: "追加する"
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 5000
+
+# ── 2. ダブルチーズバーガー (id=2) も追加 ──
+- tapOn: "ダブルチーズバーガー"
+- extendedWaitUntil:
+    visible:
+      text: "カートに入れる"
+      enabled: true
+    timeout: 5000
+- tapOn:
+    text: "カートに入れる"
+- extendedWaitUntil:
+    visible: "追加する"
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 5000
+
+# ── 3. カート画面に移動 ──
+- tapOn: "カート"
+- extendedWaitUntil:
+    visible: "🛒 カート"
+    timeout: 5000
+
+# JUNCクラシックバーガー: +ボタンで 1 → 2 → 3
+- tapOn:
+    id: "cart_item_1_qty_inc"
+- tapOn:
+    id: "cart_item_1_qty_inc"
+# 数量 3 がどこかに現れる (他 item が 1 なので "3" 単体でも区別付かないが、
+# 合計金額の変動含めて動作確認のために visible 判定)
+- assertVisible: "3"
+
+# -ボタンで 3 → 2 → 1
+- tapOn:
+    id: "cart_item_1_qty_dec"
+- tapOn:
+    id: "cart_item_1_qty_dec"
+
+# ── 4. ダブルチーズバーガーを 1→0 で自動削除 ──
+# -ボタン (ゴミ箱アイコン化) をタップすると item ごと消える
+- tapOn:
+    id: "cart_item_2_qty_dec"
+- assertNotVisible: "ダブルチーズバーガー"
+
+# ── 5. 「すべて削除」で確認ダイアログ → 削除する ──
+- tapOn: "すべて削除"
+- extendedWaitUntil:
+    visible: "カートの商品をすべて削除しますか？"
+    timeout: 5000
+- tapOn: "削除する"
+
+# 空カート表示を確認
+- extendedWaitUntil:
+    visible: "カートは空です"
+    timeout: 5000
+- assertNotVisible: "JUNCクラシックバーガー"
