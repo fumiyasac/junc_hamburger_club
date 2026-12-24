@@ -75,7 +75,12 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Run Maestro flows
-        run: maestro test .maestro
+        # 最近の Maestro CLI は top-level dir のサブディレクトリに flows を
+        # 置いても拾ってくれないため、flows ディレクトリを直接指定する。
+        # config.yaml (executionOrder) は親ディレクトリ `.maestro/` から参照
+        # されるが、各 flow は launchApp clearState: true で独立しているので
+        # alphabetical fallback でも動作上の支障はない。
+        run: maestro test .maestro/flows
 
       # 失敗時にフローの screenshot / recording が残っていれば artifact として
       # 残す。Maestro は ~/.maestro/tests/ に実行記録を書き出す。

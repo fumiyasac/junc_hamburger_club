@@ -133,7 +133,7 @@ maestro test .maestro/flows/active_order_banner.yaml
 maestro test .maestro/flows/popular_badge.yaml
 
 # 全フロー (config.yaml の executionOrder に従う):
-maestro test .maestro
+maestro test .maestro/flows
 ```
 
 各フローは先頭で `launchApp: clearState: true` を実行するため、前のフローの状態は引き継がない。
