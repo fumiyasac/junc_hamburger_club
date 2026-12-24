@@ -2,21 +2,28 @@
 # 新規起動直後 (= 未ログイン) に限り呼び出す。
 appId: com.junc.juncHamburgerClub
 ---
-# ページ見出しは Dart source に `\n` を含むハード改行だが、iOS シミュレータ
-# (特に macOS 26 ランナーの iPhone 17 系) の a11y テキストでは改行が空白化
-# されるケースがある。改行に依存しない unique な部分文字列で待つ。
+# macOS 26 ランナーの iOS 26 シミュレータでは Flutter の Text ウィジェット
+# の内容が a11y に公開されないケースがあり、見出し文字列待ちが機能しない。
+# ここではボタンテキスト (「次へ」「はじめる 🍔」) だけに依存して駆動する。
 - extendedWaitUntil:
-    visible: "Clubへようこそ"
+    visible: "次へ"
     timeout: 10000
+# page 1 → 2
 - tapOn: "次へ"
-- extendedWaitUntil:
-    visible: "こだわりメニューを"
-    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+# page 2 → 3
 - tapOn: "次へ"
+- waitForAnimationToEnd:
+    timeout: 3000
+# page 3 のみボタンが「はじめる 🍔」に変化するのでそれで page 3 を確認
 - extendedWaitUntil:
-    visible: "できたてを"
+    visible: "はじめる 🍔"
     timeout: 5000
 - tapOn: "はじめる 🍔"
+# 「新規会員登録」は Text ウィジェットで a11y に出ないことがあるため、
+# 必ずある TextFormField の Semantics ID で登録画面到達を確認する。
 - extendedWaitUntil:
-    visible: "新規会員登録"
+    visible:
+      id: "register_name_field"
     timeout: 5000
