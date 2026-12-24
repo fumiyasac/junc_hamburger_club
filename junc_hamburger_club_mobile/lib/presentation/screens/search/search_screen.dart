@@ -100,15 +100,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   onChanged: _onQueryChanged,
                   decoration: InputDecoration(
                     hintText: 'バーガー名・タグで検索...',
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: AppColors.textHint,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.45),
                     ),
                     suffixIcon: searchState.hasQuery
                         ? IconButton(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.clear_rounded,
-                              color: AppColors.textHint,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.45),
                             ),
                             onPressed: _clear,
                           )
@@ -268,6 +274,7 @@ class _EmptyPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Column(
@@ -279,7 +286,7 @@ class _EmptyPrompt extends StatelessWidget {
               'キーワードを入力して\nお好みのバーガーを探してみよう！',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: cs.onSurfaceVariant,
                     height: 1.6,
                   ),
             ),
@@ -315,11 +322,11 @@ class _EmptyPrompt extends StatelessWidget {
                       button: true,
                       child: InputChip(
                         label: Text(q),
-                        backgroundColor: AppColors.surfaceVariant,
+                        backgroundColor: cs.surfaceContainerHighest,
                         onPressed: () => onHistoryTap(q),
                         // × アイコンでこの履歴だけ削除
                         onDeleted: () => onRemoveHistory(q),
-                        deleteIconColor: AppColors.textSecondary,
+                        deleteIconColor: cs.onSurfaceVariant,
                       ),
                     ),
                   )
@@ -345,7 +352,7 @@ class _EmptyPrompt extends StatelessWidget {
                     button: true,
                     child: ActionChip(
                       label: Text(tag),
-                      backgroundColor: AppColors.surfaceVariant,
+                      backgroundColor: cs.surfaceContainerHighest,
                       onPressed: () => onTagTap(tag),
                     ),
                   ),
@@ -411,7 +418,7 @@ class _ErrorView extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
