@@ -99,8 +99,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       Container(
                         width: 90,
                         height: 90,
-                        decoration: const BoxDecoration(
-                          color: AppColors.surfaceVariant,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                           shape: BoxShape.circle,
                         ),
                         child: const Center(
@@ -283,7 +285,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       '登録することで利用規約・プライバシーポリシーに同意したことになります',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textHint,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.45),
                         fontSize: 11,
                       ),
                     ),
@@ -327,6 +332,8 @@ class _InputField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final hintIconColor = cs.onSurface.withValues(alpha: 0.45);
     final field = TextFormField(
       controller: controller,
       obscureText: isPassword && obscureText,
@@ -334,14 +341,14 @@ class _InputField extends StatelessWidget {
       validator: validator,
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(icon, color: AppColors.textHint, size: 20),
+        prefixIcon: Icon(icon, color: hintIconColor, size: 20),
         suffixIcon: isPassword
             ? IconButton(
                 icon: Icon(
                   obscureText
                       ? Icons.visibility_off_rounded
                       : Icons.visibility_rounded,
-                  color: AppColors.textHint,
+                  color: hintIconColor,
                   size: 20,
                 ),
                 onPressed: onToggleObscure,
@@ -356,7 +363,7 @@ class _InputField extends StatelessWidget {
           label,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: cs.onSurface,
           ),
         ),
         const SizedBox(height: 8),

@@ -68,7 +68,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Text(
                   'スキップ',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -91,7 +91,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     count: _pages.length,
                     effect: ExpandingDotsEffect(
                       activeDotColor: _pages[_currentPage].dotColor,
-                      dotColor: AppColors.divider,
+                      dotColor: Theme.of(context).colorScheme.outlineVariant,
                       dotHeight: 8,
                       dotWidth: 8,
                       expansionFactor: 3,
@@ -210,7 +210,7 @@ class _OnboardingPageView extends StatelessWidget {
             page.description,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.6,
             ),
           ),
