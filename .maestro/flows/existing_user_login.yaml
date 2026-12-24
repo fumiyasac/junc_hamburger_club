@@ -49,11 +49,9 @@ name: existing_user_login
 - tapOn:
     id: "register_email_field"
 - inputText: ${output.email}
-- hideKeyboard
 - tapOn:
     id: "register_password_field"
 - inputText: ${output.password}
-- hideKeyboard
 
 # login submit ボタンは Semantics identifier `login_submit_button` で狙う。
 - tapOn:
