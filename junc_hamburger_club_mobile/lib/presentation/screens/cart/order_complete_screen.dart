@@ -15,6 +15,7 @@ class OrderCompleteScreen extends ConsumerWidget {
     final order = ref.watch(
       orderViewModelProvider.select((s) => s.currentOrder),
     );
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -37,7 +38,7 @@ class OrderCompleteScreen extends ConsumerWidget {
               Text(
                 '只今、調理の準備をしています 👨‍🍳',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: cs.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -47,7 +48,7 @@ class OrderCompleteScreen extends ConsumerWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
+                    color: cs.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(
@@ -73,10 +74,10 @@ class OrderCompleteScreen extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.access_time_rounded,
                               size: 16,
-                              color: AppColors.textSecondary,
+                              color: cs.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -86,7 +87,7 @@ class OrderCompleteScreen extends ConsumerWidget {
                               style: Theme.of(
                                 context,
                               ).textTheme.bodyMedium?.copyWith(
-                                color: AppColors.textSecondary,
+                                color: cs.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -224,7 +225,7 @@ class _OrderItemsList extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(

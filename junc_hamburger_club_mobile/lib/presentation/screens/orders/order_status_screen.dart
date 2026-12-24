@@ -217,11 +217,12 @@ class _StatusStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentIndex = _currentIndex;
+    final cs = Theme.of(context).colorScheme;
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -247,7 +248,7 @@ class _StatusStepper extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isCompleted
                             ? AppColors.primary
-                            : AppColors.divider,
+                            : cs.outlineVariant,
                         shape: BoxShape.circle,
                         boxShadow: isActive
                             ? [
@@ -287,7 +288,7 @@ class _StatusStepper extends StatelessWidget {
                         height: 32,
                         color: i < currentIndex
                             ? AppColors.primary
-                            : AppColors.divider,
+                            : cs.outlineVariant,
                       ),
                   ],
                 ),
@@ -303,8 +304,8 @@ class _StatusStepper extends StatelessWidget {
                           fontWeight:
                               isActive ? FontWeight.w800 : FontWeight.w400,
                           color: isCompleted
-                              ? AppColors.textPrimary
-                              : AppColors.textHint,
+                              ? cs.onSurface
+                              : cs.onSurface.withValues(alpha: 0.45),
                         ),
                       ),
                       if (isActive)
@@ -374,7 +375,7 @@ class _EstimatedTime extends StatelessWidget {
               Text(
                 label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
               ),
               Text(
@@ -398,11 +399,12 @@ class _OrderItems extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -419,7 +421,7 @@ class _OrderItems extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
+                      color: cs.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Center(
@@ -447,7 +449,7 @@ class _OrderItems extends StatelessWidget {
                             item.options!.map((o) => o.optionName).join(' / '),
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppColors.textSecondary,
+                                      color: cs.onSurfaceVariant,
                                     ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -457,7 +459,7 @@ class _OrderItems extends StatelessWidget {
                             'オプション ${item.optionCount} 個',
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppColors.textSecondary,
+                                      color: cs.onSurfaceVariant,
                                     ),
                           ),
                         Text(
@@ -594,11 +596,12 @@ class _CompletedActions extends StatelessWidget {
 class _WaitingMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
+        color: cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -616,7 +619,7 @@ class _WaitingMessage extends StatelessWidget {
             child: Text(
               '15秒ごとに自動更新されます',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
+                color: cs.onSurfaceVariant,
               ),
             ),
           ),
