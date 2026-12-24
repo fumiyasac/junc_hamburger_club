@@ -138,6 +138,10 @@ maestro test .maestro
 
 各フローは先頭で `launchApp: clearState: true` を実行するため、前のフローの状態は引き継がない。
 
+### CI 実行
+
+`.github/workflows/maestro.yml` が `junc_hamburger_club_mobile/**` / `.maestro/**` 変更時の PR で自動実行する (macos-latest / iOS シミュレータ)。失敗時は `~/.maestro/tests/**` が `maestro-artifacts` として 7 日間保管される (Run → Artifacts からダウンロード可)。手動実行は Actions タブの `maestro` → `Run workflow` から。
+
 ### フローから要素を特定する方針
 
 - **できる限り visible text で特定する** (日本語ラベル・絵文字入りボタン名など)

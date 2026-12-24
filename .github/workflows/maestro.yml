@@ -1,0 +1,91 @@
+name: maestro
+
+# Maestro E2E を iOS シミュレータ上で実行する。macos-latest 限定なので
+# 他の workflow より実行コストが高い。モバイル / Maestro まわりの変更時のみ
+# トリガーし、それ以外の PR では走らない。
+on:
+  pull_request:
+    paths:
+      - 'junc_hamburger_club_mobile/**'
+      - '.maestro/**'
+      - '.github/workflows/maestro.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'junc_hamburger_club_mobile/**'
+      - '.maestro/**'
+      - '.github/workflows/maestro.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: maestro-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  maestro:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        working-directory: junc_hamburger_club_mobile
+        run: flutter pub get
+
+      - name: List available iOS simulators
+        run: xcrun simctl list devices available | grep -E "iPhone" | head -10
+
+      # macos-latest ランナーに存在する iPhone をフォールバック付きで boot する。
+      # バージョン差異で device 名が変わるため複数候補を試す。
+      - name: Boot iOS simulator
+        run: |
+          for name in "iPhone 16 Pro" "iPhone 16" "iPhone 15 Pro" "iPhone 15"; do
+            if xcrun simctl boot "$name" 2>/dev/null; then
+              echo "Booted: $name"
+              SIM_NAME="$name"
+              break
+            fi
+          done
+          if [[ -z "${SIM_NAME:-}" ]]; then
+            echo "No known iPhone simulator could be booted" >&2
+            exit 1
+          fi
+          UDID=$(xcrun simctl list devices booted -j | jq -r '.devices | to_entries[].value[].udid' | head -1)
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Build Flutter app for iOS simulator
+        working-directory: junc_hamburger_club_mobile
+        run: flutter build ios --simulator --debug
+
+      - name: Install app to simulator
+        working-directory: junc_hamburger_club_mobile
+        run: xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
+
+      - name: Install Maestro CLI
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Maestro flows
+        run: maestro test .maestro
+
+      # 失敗時にフローの screenshot / recording が残っていれば artifact として
+      # 残す。Maestro は ~/.maestro/tests/ に実行記録を書き出す。
+      - name: Upload Maestro artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-artifacts
+          path: ~/.maestro/tests/**
+          retention-days: 7
+          if-no-files-found: ignore
