@@ -44,24 +44,22 @@ jobs:
       - name: List available iOS simulators
         run: xcrun simctl list devices available | grep -E "iPhone" | head -10
 
-      # macos-latest ランナーに存在する iPhone をフォールバック付きで boot する。
-      # バージョン差異で device 名が変わるため複数候補を試す。
+      # macos-latest ランナー上で利用可能な最初の iPhone (iPhone X / X Pro /
+      # Air / XX e 含む) を UDID で boot する。device 名はランナー更新で
+      # 変わるため、ハードコードせず jq で自動選択する。
       - name: Boot iOS simulator
         run: |
-          for name in "iPhone 16 Pro" "iPhone 16" "iPhone 15 Pro" "iPhone 15"; do
-            if xcrun simctl boot "$name" 2>/dev/null; then
-              echo "Booted: $name"
-              SIM_NAME="$name"
-              break
-            fi
-          done
-          if [[ -z "${SIM_NAME:-}" ]]; then
-            echo "No known iPhone simulator could be booted" >&2
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[].value[] | select(.name | startswith("iPhone "))] | .[0].udid')
+          if [[ -z "$UDID" || "$UDID" == "null" ]]; then
+            echo "No iPhone simulator available" >&2
+            xcrun simctl list devices available
             exit 1
           fi
-          UDID=$(xcrun simctl list devices booted -j | jq -r '.devices | to_entries[].value[].udid' | head -1)
-          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          echo "Booting UDID: $UDID"
+          xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
 
       - name: Build Flutter app for iOS simulator
         working-directory: junc_hamburger_club_mobile
