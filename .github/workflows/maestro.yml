@@ -47,8 +47,12 @@ jobs:
       # macos-latest ランナー上で利用可能な最初の iPhone (iPhone X / X Pro /
       # Air / XX e 含む) を UDID で boot する。device 名はランナー更新で
       # 変わるため、ハードコードせず jq で自動選択する。
+      # ハードウェアキーボード接続を事前に無効化しておくと、ソフトウェア
+      # キーボードが表示されるようになり Maestro の `hideKeyboard` が
+      # 正常動作する (CI シミュレータの既知の落とし穴)。
       - name: Boot iOS simulator
         run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           UDID=$(xcrun simctl list devices available -j \
             | jq -r '[.devices | to_entries[].value[] | select(.name | startswith("iPhone "))] | .[0].udid')
           if [[ -z "$UDID" || "$UDID" == "null" ]]; then
