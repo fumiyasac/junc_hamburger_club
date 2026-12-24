@@ -1,0 +1,69 @@
+# 現在注文バナーの E2E (Issue #31 P2)。
+#   - 登録直後はバナー非表示
+#   - 注文確定後にホームへ戻ると「オーダー中 <orderNumber>」バナーが出る
+#   - バナーをタップすると注文状況画面 (/order-status/:id) に遷移する
+appId: com.junc.juncHamburgerClub
+name: active_order_banner
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E ユーザー'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/onboarding_to_register.yaml
+- runFlow: ../subflows/fill_register_form.yaml
+- tapOn: "登録する 🎉"
+
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 10000
+
+# 登録直後は進行中注文なし → バナー非表示
+- assertNotVisible: "オーダー中"
+
+# 商品を 1 件追加して注文確定する
+- tapOn: "JUNCクラシックバーガー"
+- extendedWaitUntil:
+    visible:
+      text: "カートに入れる"
+      enabled: true
+    timeout: 5000
+- tapOn:
+    text: "カートに入れる"
+- extendedWaitUntil:
+    visible: "追加する"
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 5000
+- tapOn: "カート"
+- extendedWaitUntil:
+    visible: "🛒 カート"
+    timeout: 5000
+- tapOn:
+    text: "注文する"
+- extendedWaitUntil:
+    visible: "ご注文ありがとうございます！"
+    timeout: 10000
+
+# 「ホームに戻る」でホームへ
+- tapOn: "ホームに戻る"
+- extendedWaitUntil:
+    visible: "🔥 人気バーガー"
+    timeout: 10000
+
+# バナーが出現する (orderNumber は実行毎に変わるので prefix だけ assert)
+- extendedWaitUntil:
+    visible: "オーダー中"
+    timeout: 5000
+
+# バナーをタップ → 注文状況画面に遷移
+- tapOn: "オーダー中"
+- extendedWaitUntil:
+    visible: "進行状況"
+    timeout: 5000
+- assertVisible: "注文状況"
