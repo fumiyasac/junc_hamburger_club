@@ -10,6 +10,7 @@ executionOrder:
   flowsOrder:
     - invalid_email
     - short_password
+    - password_mismatch
     - happy_path
     - existing_user_login
     - duplicate_registration
