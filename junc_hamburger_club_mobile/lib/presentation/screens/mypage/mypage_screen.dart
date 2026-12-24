@@ -229,7 +229,7 @@ class _OrderHistoryCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(14),
             boxShadow: const [
               BoxShadow(
@@ -264,7 +264,7 @@ class _OrderHistoryCard extends StatelessWidget {
                     Text(
                       itemSummary,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -273,7 +273,10 @@ class _OrderHistoryCard extends StatelessWidget {
                     Text(
                       DateFormat('MM/dd HH:mm').format(order.createdAt.toLocal()),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textHint,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.45),
                           ),
                     ),
                   ],
@@ -287,10 +290,13 @@ class _OrderHistoryCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: AppColors.textHint,
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.45),
               ),
             ],
           ),
@@ -312,7 +318,7 @@ class _StatusBadge extends StatelessWidget {
       case OrderStatus.completed:
         bg = AppColors.success;
       case OrderStatus.cancelled:
-        bg = AppColors.textSecondary;
+        bg = Theme.of(context).colorScheme.onSurfaceVariant;
       case OrderStatus.ready:
         bg = AppColors.warning;
       case OrderStatus.preparing:
@@ -368,7 +374,7 @@ class _EmptyOrdersState extends StatelessWidget {
           Text(
             'まだ注文履歴がありません',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
           ),
         ],
@@ -385,6 +391,7 @@ class _ThemeModeSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(themeModeProvider);
+    final cs = Theme.of(context).colorScheme;
 
     Future<void> onSelect(ThemeMode mode) =>
         ref.read(themeModeProvider.notifier).set(mode);
@@ -392,7 +399,7 @@ class _ThemeModeSection extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
@@ -413,7 +420,7 @@ class _ThemeModeSection extends ConsumerWidget {
           Text(
             'システムに合わせる / 常にライト / 常にダークから選べます',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: cs.onSurfaceVariant,
                 ),
           ),
           const SizedBox(height: 12),
@@ -468,6 +475,7 @@ class _ThemeChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Semantics(
       identifier: 'theme_mode_$label',
       button: true,
@@ -480,7 +488,7 @@ class _ThemeChoice extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected
                 ? AppColors.primary.withValues(alpha: 0.12)
-                : AppColors.surfaceVariant,
+                : cs.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected ? AppColors.primary : Colors.transparent,
@@ -492,15 +500,13 @@ class _ThemeChoice extends StatelessWidget {
               Icon(
                 icon,
                 size: 20,
-                color: selected ? AppColors.primary : AppColors.textSecondary,
+                color: selected ? AppColors.primary : cs.onSurfaceVariant,
               ),
               const SizedBox(height: 4),
               Text(
                 label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: selected
-                          ? AppColors.primary
-                          : AppColors.textPrimary,
+                      color: selected ? AppColors.primary : cs.onSurface,
                       fontWeight: FontWeight.w700,
                     ),
               ),
@@ -525,9 +531,10 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(
@@ -538,16 +545,16 @@ class _LinkRow extends StatelessWidget {
         ],
       ),
       child: ListTile(
-        leading: Icon(icon, color: AppColors.textSecondary),
+        leading: Icon(icon, color: cs.onSurfaceVariant),
         title: Text(
           label,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
         ),
-        trailing: const Icon(
+        trailing: Icon(
           Icons.chevron_right_rounded,
-          color: AppColors.textHint,
+          color: cs.onSurface.withValues(alpha: 0.45),
         ),
         onTap: onTap,
       ),
