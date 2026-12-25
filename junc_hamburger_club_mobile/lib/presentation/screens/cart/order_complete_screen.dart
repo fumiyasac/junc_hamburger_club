@@ -57,12 +57,19 @@ class OrderCompleteScreen extends ConsumerWidget {
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        order.orderNumber,
-                        style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 32,
+                      Semantics(
+                        identifier: 'order_complete_number',
+                        label: order.orderNumber,
+                        child: Text(
+                          order.orderNumber,
+                          style: Theme.of(context)
+                              .textTheme
+                              .displayMedium
+                              ?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 32,
+                          ),
                         ),
                       ),
                       // 受け取り時刻: pickupAt (ユーザー選択) を優先。
@@ -112,11 +119,18 @@ class OrderCompleteScreen extends ConsumerWidget {
                         '合計金額',
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      Text(
-                        '¥${order.totalAmount.toInt()}',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
+                      Semantics(
+                        identifier: 'order_complete_total',
+                        label: '合計金額 ¥${order.totalAmount.toInt()}',
+                        child: Text(
+                          '¥${order.totalAmount.toInt()}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],
