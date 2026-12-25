@@ -4,11 +4,13 @@
 #   output.email     - メール (呼び出しごとに重複しない値推奨)
 #   output.password  - パスワード (ハッピーパス=8文字以上、バリデ失敗=7文字など任意)
 #
-# NOTE: 各 inputText の後に以前は `hideKeyboard` を入れていたが、CI の iOS
-# シミュレータでは Hardware Keyboard 接続のためソフトキーボードが出ず
-# `hideKeyboard` が「閉じるものが無い」で失敗する。別の TextField を tap
-# すれば iOS 側がフォーカス遷移してくれるので dismiss は不要。
-# 最後の submit ボタン tap は Maestro が必要なら自動 scroll してくれる。
+# NOTE:
+#   - 以前は各 inputText の後に `hideKeyboard` を入れていたが、CI の iOS
+#     シミュレータは Hardware Keyboard 接続のためソフトキーボードが出ず
+#     `hideKeyboard` が失敗する。別の TextField tap で遷移するので削除。
+#   - password / confirm_password は画面下の方にあり、ソフトキーボード展開
+#     時に off-screen となって Semantics ツリーから落ちることがある。tap
+#     前に `scrollUntilVisible` で明示的に手繰り寄せる。
 appId: com.junc.juncHamburgerClub
 ---
 - tapOn:
@@ -19,10 +21,20 @@ appId: com.junc.juncHamburgerClub
     id: "register_email_field"
 - inputText: ${output.email}
 
+- scrollUntilVisible:
+    element:
+      id: "register_password_field"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "register_password_field"
 - inputText: ${output.password}
 
+- scrollUntilVisible:
+    element:
+      id: "register_confirm_password_field"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "register_confirm_password_field"
 - inputText: ${output.password}
