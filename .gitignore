@@ -46,3 +46,8 @@ junc_hamburger_club_backend/.env
 # ===== macOS =====
 .DS_Store
 **/.DS_Store
+
+# ===== Claude Code (CLI) =====
+# ScheduleWakeup などで一時的に作られる lock ファイル。各開発者のローカル
+# にしか意味がないので tracking しない。
+.claude/scheduled_tasks.lock
