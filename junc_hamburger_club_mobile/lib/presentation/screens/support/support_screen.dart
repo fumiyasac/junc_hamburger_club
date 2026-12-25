@@ -56,7 +56,6 @@ class SupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('ヘルプ・お問い合わせ'),
         leading: IconButton(

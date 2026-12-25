@@ -19,7 +19,6 @@ class CartScreen extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: SafeArea(
         child: cartState.isEmpty
             ? const _EmptyCart()

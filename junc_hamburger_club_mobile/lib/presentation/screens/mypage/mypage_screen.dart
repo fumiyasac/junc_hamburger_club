@@ -39,7 +39,6 @@ class _MypageScreenState extends ConsumerState<MypageScreen> {
     final orderState = ref.watch(orderViewModelProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primary,
