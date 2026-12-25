@@ -36,7 +36,8 @@ name: existing_user_login
 - runFlow: ../subflows/onboarding_to_register.yaml
 
 # 登録画面下部の toggle「ログイン」をタップ (この時点では唯一の該当テキスト)
-- tapOn: "ログイン"
+- tapOn:
+    id: "register_toggle_mode_button"
 - waitForAnimationToEnd:
     timeout: 2000
 

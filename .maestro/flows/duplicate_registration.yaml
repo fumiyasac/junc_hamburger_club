@@ -43,6 +43,6 @@ name: duplicate_registration
     timeout: 3000
 - assertNotVisible:
     id: "home_category_all_chip"
-# 登録画面に留まっている (register_name_field が存在する)
+# 登録画面に留まっている (submit ボタンは画面下部にあるため scroll 後も可視)
 - assertVisible:
-    id: "register_name_field"
+    id: "register_submit_button"

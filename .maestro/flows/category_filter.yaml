@@ -57,6 +57,13 @@ name: category_filter
     id: "burger_card_7"
 
 # ベジタリアン (id=4) に切替 → 「マッシュルームベジバーガー (id=15)」が見える
+# チップ列は横スクロール、id=4 は画面右端の外にあるので左にスワイプして出す
+- scrollUntilVisible:
+    element:
+      id: "home_category_4_chip"
+    direction: LEFT
+    timeout: 5000
+    visibilityPercentage: 10
 - tapOn:
     id: "home_category_4_chip"
 - extendedWaitUntil:

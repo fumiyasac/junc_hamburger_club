@@ -21,6 +21,10 @@ appId: com.junc.juncHamburgerClub
     id: "register_email_field"
 - inputText: ${output.email}
 
+# キーボード表示や autoscroll の遷移を落ち着かせてから scroll する
+- waitForAnimationToEnd:
+    timeout: 1500
+
 # visibilityPercentage: 10 で「少しでも見えていれば OK」として scroll を
 # 緩める。CI の iOS シミュレータでソフトキーボードが被さったとき 100%
 # visible を要求すると scroll が永久に手繰り続けて fail するため。
@@ -28,7 +32,7 @@ appId: com.junc.juncHamburgerClub
     element:
       id: "register_password_field"
     direction: DOWN
-    timeout: 10000
+    timeout: 15000
     visibilityPercentage: 10
 - tapOn:
     id: "register_password_field"
