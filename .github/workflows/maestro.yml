@@ -65,9 +65,12 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
 
+      # USE_MOCK=true で Mock Repository を使う。CI には backend が無く、
+      # デフォルトの `USE_MOCK=false` だと登録 API 呼び出しで
+      # 「INTERNAL_ERROR: 通信エラーが発生しました」が出て全フロー落ちる。
       - name: Build Flutter app for iOS simulator
         working-directory: junc_hamburger_club_mobile
-        run: flutter build ios --simulator --debug
+        run: flutter build ios --simulator --debug --dart-define=USE_MOCK=true
 
       - name: Install app to simulator
         working-directory: junc_hamburger_club_mobile
