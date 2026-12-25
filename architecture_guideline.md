@@ -105,19 +105,36 @@ lib/
 
 ### データの流れ（バーガー一覧取得の例）
 
+Repository は **抽象クラス + Api 実装 + Mock 実装の 3 層構造**。`providers.dart` の `_useMock` (dart-define `USE_MOCK`) で切替。
+
+- `BurgerRepository` (抽象) ← `data/repositories/burger_repository.dart`
+- `ApiBurgerRepository` (user-api を Dio で叩く実装) ← `burger_api_repository.dart`
+- `MockBurgerRepository` (`mock_data.dart` を返す実装) ← `burger_mock_repository.dart`
+
+| ビルド構成 | 使う Repository | 備考 |
+|---|---|---|
+| デフォルト (`USE_MOCK=false`) | Api 実装 | バックエンド稼働必須 |
+| `--dart-define=USE_MOCK=true` | Mock 実装 | バックエンド不要、CI の Maestro E2E はこれを使う |
+
 ```mermaid
 sequenceDiagram
     participant Screen as HomeScreen（View）
     participant Provider as homeViewModelProvider
     participant VM as HomeViewModel
-    participant Repo as BurgerRepository
-    participant Mock as mock_data.dart
+    participant Repo as BurgerRepository (抽象)
+    participant Api as ApiBurgerRepository<br/>(= Dio → user-api)
+    participant Mock as MockBurgerRepository<br/>(= mock_data.dart)
 
     Screen->>Provider: ref.watch(homeViewModelProvider)
     Provider->>VM: build() を呼び出す
     VM->>Repo: getPopularBurgers() + getCategories()
-    Repo->>Mock: データ取得
-    Mock-->>Repo: List<Burger> / List<BurgerCategory>
+    alt USE_MOCK=false (default)
+        Repo->>Api: Dio GET /burgers?popular=true, /categories
+        Api-->>Repo: List<Burger> / List<BurgerCategory>
+    else USE_MOCK=true
+        Repo->>Mock: in-memory lookup
+        Mock-->>Repo: List<Burger> / List<BurgerCategory>
+    end
     Repo-->>VM: 各リスト
     VM-->>Provider: HomeState(popularBurgers: [...], categories: [...])
     Provider-->>Screen: AsyncValue.data(HomeState)
@@ -584,11 +601,12 @@ junc_hamburger_club/
 │   │   ├── core/                      ← 共通設定
 │   │   │   ├── constants/             ← API URLなどの定数
 │   │   │   ├── router/                ← 画面遷移設定（GoRouter）
-│   │   │   ├── services/              ← Dio HTTP クライアント
+│   │   │   ├── services/              ← Dio HTTP クライアント + AuthInterceptor + ApiException
 │   │   │   └── theme/                 ← デザインテーマ（AppColors）
 │   │   ├── data/                      ← データ層
 │   │   │   ├── models/                ← データクラス（copyWith パターン）
-│   │   │   ├── repositories/          ← データ取得インターフェース＋実装
+│   │   │   ├── repositories/          ← 抽象 + Api 実装 + Mock 実装の 3 層
+│   │   │   │                             （USE_MOCK dart-define で切替）
 │   │   │   └── sources/               ← モックデータ（mock_data.dart）
 │   │   ├── viewmodels/                ← ViewModel（状態管理）
 │   │   ├── presentation/              ← UI層
