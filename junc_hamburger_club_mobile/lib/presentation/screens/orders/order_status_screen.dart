@@ -65,7 +65,6 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
         _order ?? (stateOrder?.id == widget.orderId ? stateOrder : null);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),

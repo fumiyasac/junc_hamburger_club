@@ -83,7 +83,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final isRegister = _mode == _AuthMode.register;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
