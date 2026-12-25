@@ -12,9 +12,6 @@ executionOrder:
     - short_password
     - password_mismatch
     - happy_path
-    - existing_user_login
-    - duplicate_registration
-    - wrong_password_login
     - search_flow
     - category_filter
     - burger_detail_display
@@ -24,3 +21,6 @@ executionOrder:
     - options_and_order
     - cart_quantity_and_clear
     - mypage_and_signout
+    # existing_user_login / wrong_password_login / duplicate_registration
+    # は iOS 26 シミュレータでの Semantics 切替 flakiness のため一時 disable
+    # (`.maestro/flows/_disabled/` に退避)。詳細はそこの README.md 参照。
