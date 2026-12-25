@@ -29,7 +29,7 @@ name: existing_user_login
     id: "signout_confirm_button"
 - extendedWaitUntil:
     visible:
-      id: "onboarding_next"
+      id: "onboarding_skip"
     timeout: 10000
 
 # はじめる → 登録画面へ → login モードに切替 → 再ログイン
@@ -48,6 +48,7 @@ name: existing_user_login
       id: "register_password_field"
     direction: DOWN
     timeout: 10000
+    visibilityPercentage: 10
 - tapOn:
     id: "register_password_field"
 - inputText: ${output.password}

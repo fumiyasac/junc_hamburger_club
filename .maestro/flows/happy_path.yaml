@@ -36,7 +36,8 @@ name: happy_path
     timeout: 5000
 
 # カートに追加 (ElevatedButton → text 一致で動く)
-- tapOn: "カートに入れる"
+- tapOn:
+    id: "detail_add_to_cart_button"
 - waitForAnimationToEnd:
     timeout: 2000
 
@@ -53,7 +54,8 @@ name: happy_path
       id: "cart_title"
     timeout: 5000
 
-- tapOn: "注文する"
+- tapOn:
+    id: "cart_place_order_button"
 - extendedWaitUntil:
     visible:
       id: "order_complete_title"

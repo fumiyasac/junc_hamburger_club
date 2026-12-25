@@ -39,3 +39,4 @@ name: popular_badge
       id: "burger_card_3"
     direction: DOWN
     timeout: 10000
+    visibilityPercentage: 10

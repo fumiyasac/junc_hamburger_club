@@ -32,7 +32,8 @@ name: cart_quantity_and_clear
     visible:
       id: "detail_burger_name"
     timeout: 5000
-- tapOn: "カートに入れる"
+- tapOn:
+    id: "detail_add_to_cart_button"
 - waitForAnimationToEnd:
     timeout: 2000
 - back
@@ -48,7 +49,8 @@ name: cart_quantity_and_clear
     visible:
       id: "detail_burger_name"
     timeout: 5000
-- tapOn: "カートに入れる"
+- tapOn:
+    id: "detail_add_to_cart_button"
 - waitForAnimationToEnd:
     timeout: 2000
 - back

@@ -29,7 +29,7 @@ name: duplicate_registration
     id: "signout_confirm_button"
 - extendedWaitUntil:
     visible:
-      id: "onboarding_next"
+      id: "onboarding_skip"
     timeout: 10000
 
 # 2 回目: 同じメールで登録を試みる

@@ -310,22 +310,32 @@ class _OrderSummary extends ConsumerWidget {
           SizedBox(
             width: double.infinity,
             height: 54,
-            child: ElevatedButton.icon(
-              onPressed: cartState.isLoading
+            child: Semantics(
+              identifier: 'cart_place_order_button',
+              button: true,
+              enabled: !cartState.isLoading,
+              onTap: cartState.isLoading
                   ? null
                   : () => _placeOrder(context, ref),
-              icon: cartState.isLoading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.restaurant_menu_rounded),
-              label: Text(
-                cartState.isLoading ? '処理中...' : '注文する (¥${cartState.total.toInt()})',
+              child: ElevatedButton.icon(
+                onPressed: cartState.isLoading
+                    ? null
+                    : () => _placeOrder(context, ref),
+                icon: cartState.isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.restaurant_menu_rounded),
+                label: Text(
+                  cartState.isLoading
+                      ? '処理中...'
+                      : '注文する (¥${cartState.total.toInt()})',
+                ),
               ),
             ),
           ),

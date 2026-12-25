@@ -21,11 +21,15 @@ appId: com.junc.juncHamburgerClub
     id: "register_email_field"
 - inputText: ${output.email}
 
+# visibilityPercentage: 10 で「少しでも見えていれば OK」として scroll を
+# 緩める。CI の iOS シミュレータでソフトキーボードが被さったとき 100%
+# visible を要求すると scroll が永久に手繰り続けて fail するため。
 - scrollUntilVisible:
     element:
       id: "register_password_field"
     direction: DOWN
     timeout: 10000
+    visibilityPercentage: 10
 - tapOn:
     id: "register_password_field"
 - inputText: ${output.password}
@@ -35,6 +39,7 @@ appId: com.junc.juncHamburgerClub
       id: "register_confirm_password_field"
     direction: DOWN
     timeout: 10000
+    visibilityPercentage: 10
 - tapOn:
     id: "register_confirm_password_field"
 - inputText: ${output.password}

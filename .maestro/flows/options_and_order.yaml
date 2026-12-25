@@ -26,7 +26,8 @@ name: options_and_order
     timeout: 5000
 
 # 必須オプション (パティ) は先頭が自動選択されるので そのまま add 可
-- tapOn: "カートに入れる"
+- tapOn:
+    id: "detail_add_to_cart_button"
 - waitForAnimationToEnd:
     timeout: 2000
 
@@ -41,7 +42,8 @@ name: options_and_order
     visible:
       id: "cart_title"
     timeout: 5000
-- tapOn: "注文する"
+- tapOn:
+    id: "cart_place_order_button"
 - extendedWaitUntil:
     visible:
       id: "order_complete_title"

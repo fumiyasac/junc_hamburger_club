@@ -24,7 +24,8 @@ name: mypage_and_signout
     visible:
       id: "detail_burger_name"
     timeout: 5000
-- tapOn: "カートに入れる"
+- tapOn:
+    id: "detail_add_to_cart_button"
 - waitForAnimationToEnd:
     timeout: 2000
 - back
@@ -34,14 +35,16 @@ name: mypage_and_signout
     visible:
       id: "cart_title"
     timeout: 5000
-- tapOn: "注文する"
+- tapOn:
+    id: "cart_place_order_button"
 - extendedWaitUntil:
     visible:
       id: "order_complete_title"
     timeout: 10000
 
 # ホームに戻って マイページタブへ
-- tapOn: "ホームに戻る"
+- tapOn:
+    id: "order_complete_home_button"
 - extendedWaitUntil:
     visible:
       id: "home_category_all_chip"
@@ -60,8 +63,8 @@ name: mypage_and_signout
 - tapOn:
     id: "signout_confirm_button"
 
-# /onboarding に戻ったことを onboarding_next id で確認
+# /onboarding に戻ったことを onboarding_skip id で確認
 - extendedWaitUntil:
     visible:
-      id: "onboarding_next"
+      id: "onboarding_skip"
     timeout: 10000

@@ -28,10 +28,13 @@ name: category_filter
     timeout: 10000
 
 # 初期状態 (すべて選択): クラシック非人気の「ベーコンバーガー (id=3)」が grid に見える
-- extendedWaitUntil:
-    visible:
+# grid の下方なので scroll で手繰り寄せる
+- scrollUntilVisible:
+    element:
       id: "burger_card_3"
-    timeout: 5000
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 10
 
 # グルメ (id=2) に切替 → 「フォアグラバーガー (id=7)」が見える / id=3 は消える
 - tapOn:
