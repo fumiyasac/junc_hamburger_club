@@ -142,6 +142,9 @@ maestro test .maestro
 
 - **できる限り visible text で特定する** (日本語ラベル・絵文字入りボタン名など)
 - テキスト欄 (`TextFormField`) のみ `Semantics(identifier: '...')` を付与して `id:` 指定でタップする。現状の識別子:
-  - `register_name_field` / `register_email_field` / `register_password_field` / `register_confirm_password_field`
+  - 登録フォーム: `register_name_field` / `register_email_field` / `register_password_field` / `register_confirm_password_field`
+  - バーガー詳細の数量 +/-: `detail_qty_inc` / `detail_qty_dec`
+  - カート各アイテムの +/-: `cart_item_<burgerId>_qty_inc` / `cart_item_<burgerId>_qty_dec`
+  - ホームのカテゴリ: `home_category_all_chip`
 - 固定 `sleep` を書かず、`extendedWaitUntil: visible: ...` で状態を待つ
 - テストデータは `evalScript: ${output.email = 'e2e-' + Date.now() + '@example.com'}` で実行毎にユニーク化する (モック Repository の重複登録エラー回避)

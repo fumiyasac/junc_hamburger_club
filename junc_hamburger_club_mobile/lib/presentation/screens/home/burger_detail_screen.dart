@@ -578,7 +578,11 @@ class _BottomBar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  _QtyButton(icon: Icons.remove_rounded, onTap: onDecrement),
+                  _QtyButton(
+                    identifier: 'detail_qty_dec',
+                    icon: Icons.remove_rounded,
+                    onTap: onDecrement,
+                  ),
                   SizedBox(
                     width: 36,
                     child: Text(
@@ -587,7 +591,11 @@ class _BottomBar extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  _QtyButton(icon: Icons.add_rounded, onTap: onIncrement),
+                  _QtyButton(
+                    identifier: 'detail_qty_inc',
+                    icon: Icons.add_rounded,
+                    onTap: onIncrement,
+                  ),
                 ],
               ),
             ),
@@ -623,21 +631,31 @@ class _BottomBar extends StatelessWidget {
 }
 
 class _QtyButton extends StatelessWidget {
+  /// Maestro など自動テストから一意に特定するための Semantics identifier。
+  final String identifier;
   final IconData icon;
   final VoidCallback onTap;
 
-  const _QtyButton({required this.icon, required this.onTap});
+  const _QtyButton({
+    required this.identifier,
+    required this.icon,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Icon(
-          icon,
-          size: 20,
-          color: Theme.of(context).colorScheme.onSurface,
+    return Semantics(
+      identifier: identifier,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Icon(
+            icon,
+            size: 20,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ),
     );
