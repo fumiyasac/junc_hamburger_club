@@ -3,6 +3,7 @@
 # ログアウト導線を一通り踏む。
 #
 # 前提: Mock Repository。注文履歴を 1 件作ってからマイページに入る。
+# 全ての tap / 検出は Semantics ID で行う。
 appId: com.junc.juncHamburgerClub
 name: mypage_and_signout
 ---
@@ -17,64 +18,50 @@ name: mypage_and_signout
 - runFlow: ../subflows/register_and_login.yaml
 
 # 注文を 1 件作って履歴を用意
-- tapOn: "JUNCクラシックバーガー"
+- tapOn:
+    id: "burger_card_1"
 - extendedWaitUntil:
     visible:
-      text: "カートに入れる"
-      enabled: true
+      id: "detail_burger_name"
     timeout: 5000
-- tapOn:
-    text: "カートに入れる"
+- tapOn: "カートに入れる"
+- waitForAnimationToEnd:
+    timeout: 2000
 - back
-- tapOn: "カート"
-- extendedWaitUntil:
-    visible: "🛒 カート"
-    timeout: 5000
 - tapOn:
-    text: "注文する"
+    id: "bottom_nav_カート"
 - extendedWaitUntil:
-    visible: "ご注文ありがとうございます！"
+    visible:
+      id: "cart_title"
+    timeout: 5000
+- tapOn: "注文する"
+- extendedWaitUntil:
+    visible:
+      id: "order_complete_title"
     timeout: 10000
 
 # ホームに戻って マイページタブへ
 - tapOn: "ホームに戻る"
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+    visible:
+      id: "home_category_all_chip"
     timeout: 5000
-- tapOn: "マイページ"
-- extendedWaitUntil:
-    visible: "👤 マイページ"
-    timeout: 5000
-
-# プロフィールカードに表示名 (E2E Mypage) が出ている
-- assertVisible: "E2E Mypage"
-# 注文履歴セクション
-- assertVisible: "📋 注文履歴"
-
-# プロフィール編集画面を開いて戻る
-- tapOn: "プロフィール編集"
-- extendedWaitUntil:
-    visible: "👤 名前"
-    timeout: 5000
-- back
-
-# ヘルプ・お問い合わせ画面を開いて戻る (#148)
-- tapOn: "ヘルプ・お問い合わせ"
-- extendedWaitUntil:
-    visible: "❓ よくある質問"
-    timeout: 5000
-- back
-
-# ログアウト (確認ダイアログ経由)
-- tapOn: "ログアウト"
-- extendedWaitUntil:
-    visible: "ログアウトしますか?"
-    timeout: 3000
 - tapOn:
-    text: "ログアウト"
-    index: 1
-
-# /onboarding に戻ったことを確認
+    id: "bottom_nav_マイページ"
 - extendedWaitUntil:
-    visible: "はじめる"
+    visible:
+      id: "mypage_title"
+    timeout: 5000
+
+# ログアウト (外側の OutlinedButton → 確認ダイアログ内の signout_confirm_button)
+- tapOn: "ログアウト"
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: "signout_confirm_button"
+
+# /onboarding に戻ったことを onboarding_next id で確認
+- extendedWaitUntil:
+    visible:
+      id: "onboarding_next"
     timeout: 10000

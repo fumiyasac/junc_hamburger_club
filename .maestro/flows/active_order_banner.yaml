@@ -2,6 +2,8 @@
 #   - 登録直後はバナー非表示
 #   - 注文確定後にホームへ戻ると「オーダー中 <orderNumber>」バナーが出る
 #   - バナーをタップすると注文状況画面 (/order-status/:id) に遷移する
+#
+# 全ての tap / 検出は Semantics ID で行う。
 appId: com.junc.juncHamburgerClub
 name: active_order_banner
 ---
@@ -18,52 +20,50 @@ name: active_order_banner
 - tapOn: "登録する 🎉"
 
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+    visible:
+      id: "home_category_all_chip"
     timeout: 10000
 
-# 登録直後は進行中注文なし → バナー非表示
-- assertNotVisible: "オーダー中"
+# 登録直後はバナー非表示
+- assertNotVisible:
+    id: "active_order_banner"
 
-# 商品を 1 件追加して注文確定する
-- tapOn: "JUNCクラシックバーガー"
+# 注文を作る (burger_card_1 を開いてカートに入れ、カートタブで注文)
+- tapOn:
+    id: "burger_card_1"
 - extendedWaitUntil:
     visible:
-      text: "カートに入れる"
-      enabled: true
+      id: "detail_burger_name"
     timeout: 5000
-- tapOn:
-    text: "カートに入れる"
-- extendedWaitUntil:
-    visible: "追加する"
-    timeout: 5000
+- tapOn: "カートに入れる"
+- waitForAnimationToEnd:
+    timeout: 2000
 - back
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
-    timeout: 5000
-- tapOn: "カート"
-- extendedWaitUntil:
-    visible: "🛒 カート"
+    visible:
+      id: "home_category_all_chip"
     timeout: 5000
 - tapOn:
-    text: "注文する"
+    id: "bottom_nav_カート"
 - extendedWaitUntil:
-    visible: "ご注文ありがとうございます！"
+    visible:
+      id: "cart_title"
+    timeout: 5000
+- tapOn: "注文する"
+- extendedWaitUntil:
+    visible:
+      id: "order_complete_title"
     timeout: 10000
 
-# 「ホームに戻る」でホームへ
+# 「ホームに戻る」でホームへ → バナー出現 → タップで注文状況へ
 - tapOn: "ホームに戻る"
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+    visible:
+      id: "active_order_banner"
     timeout: 10000
-
-# バナーが出現する (orderNumber は実行毎に変わるので prefix だけ assert)
+- tapOn:
+    id: "active_order_banner"
 - extendedWaitUntil:
-    visible: "オーダー中"
+    visible:
+      id: "order_status_title"
     timeout: 5000
-
-# バナーをタップ → 注文状況画面に遷移
-- tapOn: "オーダー中"
-- extendedWaitUntil:
-    visible: "進行状況"
-    timeout: 5000
-- assertVisible: "注文状況"

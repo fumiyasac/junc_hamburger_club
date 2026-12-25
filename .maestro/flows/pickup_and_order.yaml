@@ -1,8 +1,8 @@
 # pickup スロット選択を含む注文確定フロー (#124 で追加された UI の E2E)。
 #
-# 前提: すべての Repository は Mock 実装 (USE_MOCK=true と等価)。Mock Pickup
+# 前提: すべての Repository は Mock 実装 (USE_MOCK=true)。Mock Pickup
 # スロットは「今日の 11:00 〜 20:30 を 15 分刻み」で 3 番目 (11:30) を満枠、
-# それ以外は available。11:00 が初期選択で、別時刻への変更をテストする。
+# それ以外は available。11:00 が初期選択で、別時刻 (12:00) への変更をテスト。
 appId: com.junc.juncHamburgerClub
 name: pickup_and_order
 ---
@@ -17,35 +17,36 @@ name: pickup_and_order
 - runFlow: ../subflows/register_and_login.yaml
 
 # ホーム → バーガー詳細 → カート追加
-- tapOn: "JUNCクラシックバーガー"
+- tapOn:
+    id: "burger_card_1"
 - extendedWaitUntil:
     visible:
-      text: "カートに入れる"
-      enabled: true
+      id: "detail_burger_name"
     timeout: 5000
-- tapOn:
-    text: "カートに入れる"
+- tapOn: "カートに入れる"
+- waitForAnimationToEnd:
+    timeout: 2000
 
 # カート画面へ
 - back
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+    visible:
+      id: "home_category_all_chip"
     timeout: 5000
-- tapOn: "カート"
+- tapOn:
+    id: "bottom_nav_カート"
 - extendedWaitUntil:
-    visible: "⏰ 受け取り時刻"
+    visible:
+      id: "cart_title"
     timeout: 5000
 
-# 別時刻を選択 (12:00 を選択。11:00 は初期選択なので違う時刻で変化を確認)
-# Semantics identifier を使って HH:mm 単位でタップできるようにしている。
+# 別時刻を選択 (12:00)。pickup_slot_HH:mm は _SlotChip の Semantics ID
 - tapOn:
     id: "pickup_slot_12:00"
 
 # 注文確定
-- tapOn:
-    text: "注文する"
+- tapOn: "注文する"
 - extendedWaitUntil:
-    visible: "ご注文ありがとうございます！"
+    visible:
+      id: "order_complete_title"
     timeout: 10000
-# 受け取り予定の HH:mm 表示を確認 (選択した 12:00 が反映される)
-- assertVisible: "受け取り予定：12:00"

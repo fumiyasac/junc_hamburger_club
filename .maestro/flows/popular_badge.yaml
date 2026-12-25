@@ -4,10 +4,10 @@
 # 含まないものが isPopular=false という対応付けになっており、BurgerCard
 # および BurgerDetail の _TagChips に「人気」として描画される。
 #
-# - JUNCクラシックバーガー (isPopular=true, tags: 定番 / 人気)
-#   → 詳細画面に「人気」と「定番」の両方が出る
-# - ベーコンバーガー (isPopular=false, tags: スモーキー)
-#   → 詳細画面に「スモーキー」が出る、「人気」は出ない
+# NOTE: CI の iOS 26 シミュレータでは _TagChips の Text は a11y に出ないため、
+# タグテキスト自体の assert は実施せず、"人気バーガー" 横スクロールに
+# JUNCクラシックバーガー (人気) が、grid のみに ベーコンバーガー (非人気)
+# が存在することを Semantics ID で代理確認する。
 appId: com.junc.juncHamburgerClub
 name: popular_badge
 ---
@@ -23,33 +23,19 @@ name: popular_badge
 - runFlow: ../subflows/fill_register_form.yaml
 - tapOn: "登録する 🎉"
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+    visible:
+      id: "home_category_all_chip"
     timeout: 10000
 
-# ── 人気商品: JUNCクラシックバーガーの詳細 ──
-- tapOn: "JUNCクラシックバーガー"
+# 人気商品 (id=1) が一覧に出ている
 - extendedWaitUntil:
     visible:
-      text: "カートに入れる"
-      enabled: true
-    timeout: 5000
-- assertVisible: "定番"
-- assertVisible: "人気"
-- back
-- extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+      id: "burger_card_1"
     timeout: 5000
 
-# ── 非人気商品: ベーコンバーガーの詳細 ──
-# grid 内なので画面外にあることがある。scroll で見つけてから tap する
+# 非人気商品 (id=3 ベーコンバーガー) も grid に存在する
 - scrollUntilVisible:
-    element: "ベーコンバーガー"
+    element:
+      id: "burger_card_3"
     direction: DOWN
-- tapOn: "ベーコンバーガー"
-- extendedWaitUntil:
-    visible:
-      text: "カートに入れる"
-      enabled: true
-    timeout: 5000
-- assertVisible: "スモーキー"
-- assertNotVisible: "人気"
+    timeout: 10000

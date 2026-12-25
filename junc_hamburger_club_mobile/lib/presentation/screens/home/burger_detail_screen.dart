@@ -137,10 +137,15 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
                     children: [
                       _TagChips(tags: burger.tags),
                       const SizedBox(height: 8),
-                      Text(
-                        burger.name,
-                        style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                          fontSize: 26,
+                      Semantics(
+                        identifier: 'detail_burger_name',
+                        label: burger.name,
+                        child: Text(
+                          burger.name,
+                          style: Theme.of(context)
+                              .textTheme
+                              .displayMedium
+                              ?.copyWith(fontSize: 26),
                         ),
                       ),
                       const SizedBox(height: 8),

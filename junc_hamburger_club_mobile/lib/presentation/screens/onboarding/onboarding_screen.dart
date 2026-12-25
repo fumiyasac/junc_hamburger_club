@@ -101,21 +101,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   SizedBox(
                     width: double.infinity,
                     height: 56,
-                    child: ElevatedButton(
-                      onPressed: _nextPage,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                    child: Semantics(
+                      // 最終ページ以外は "次へ"、最終ページだけ "はじめる"。
+                      // E2E はこの id のみで ページ番号判定不要に tap できる。
+                      identifier:
+                          _currentPage == _pages.length - 1
+                              ? 'onboarding_start'
+                              : 'onboarding_next',
+                      button: true,
+                      child: ElevatedButton(
+                        onPressed: _nextPage,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        _currentPage == _pages.length - 1
-                            ? 'はじめる 🍔'
-                            : '次へ',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                        child: Text(
+                          _currentPage == _pages.length - 1
+                              ? 'はじめる 🍔'
+                              : '次へ',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),

@@ -144,8 +144,20 @@ maestro test .maestro/flows
 
 ### フローから要素を特定する方針
 
-- **できる限り visible text で特定する** (日本語ラベル・絵文字入りボタン名など)
-- テキスト欄 (`TextFormField`) のみ `Semantics(identifier: '...')` を付与して `id:` 指定でタップする。現状の識別子:
-  - `register_name_field` / `register_email_field` / `register_password_field` / `register_confirm_password_field`
+- **重要 (CI の iOS 26 シミュレータ)**: Flutter の生 `Text` ウィジェットは `SemanticsBinding.ensureSemantics()` を呼んでも XCUITest の a11y ツリーに公開されない。visible / tap の判定対象は **ボタンテキスト (ElevatedButton 系)** か **`Semantics(identifier: ...)` 付きの要素** に限定する。plain Text を assert するとローカルでは通っても CI では落ちる
+- 現状の Semantics identifier 一覧:
+  - オンボーディング: `onboarding_next` / `onboarding_start`
+  - 登録 / ログインフォーム: `register_name_field` / `register_email_field` / `register_password_field` / `register_confirm_password_field` / `register_submit_button` / `login_submit_button`
+  - ホーム: `home_search_bar` / `home_category_all_chip` / `home_category_<id>_chip` / `home_popular_section` / `active_order_banner`
+  - BurgerCard (縦横共通): `burger_card_<burgerId>` (label=burger.name)
+  - バーガー詳細: `detail_burger_name` / `detail_qty_inc` / `detail_qty_dec`
+  - カート: `cart_title` / `cart_empty_message` / `cart_item_<burgerId>_qty_inc` / `cart_item_<burgerId>_qty_dec` / `cart_clear_confirm_button`
+  - ピックアップ時刻 chip: `pickup_slot_HH:mm`
+  - 注文完了: `order_complete_title`
+  - 注文状況: `order_status_title`
+  - マイページ: `mypage_title` / `signout_confirm_button` / `order_history_card_<id>`
+  - 検索: `search_input` / `search_history_<q>` / `search_suggestion_<tag>`
+  - 下部ナビ: `bottom_nav_ホーム` / `bottom_nav_検索` / `bottom_nav_カート` / `bottom_nav_マイページ`
+  - テーマ: `theme_mode_<label>`
 - 固定 `sleep` を書かず、`extendedWaitUntil: visible: ...` で状態を待つ
 - テストデータは `evalScript: ${output.email = 'e2e-' + Date.now() + '@example.com'}` で実行毎にユニーク化する (モック Repository の重複登録エラー回避)

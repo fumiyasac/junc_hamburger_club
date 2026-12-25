@@ -27,12 +27,16 @@ class OrderCompleteScreen extends ConsumerWidget {
               const Spacer(),
               _SuccessAnimation(),
               const SizedBox(height: 32),
-              Text(
-                'ご注文ありがとうございます！',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
+              Semantics(
+                identifier: 'order_complete_title',
+                label: 'ご注文ありがとうございます',
+                child: Text(
+                  'ご注文ありがとうございます！',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(

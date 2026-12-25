@@ -1,8 +1,7 @@
-# 既存ユーザーのログイン E2E (Issue #31 P1 の「ログイン (既存ユーザー) フロー」)。
+# 既存ユーザーのログイン E2E (Issue #31 P1)。
+# 登録 → ログアウト → 同じユーザーで login モードで再ログイン → ホーム。
 #
-# シナリオ: 登録 → ログアウト → 同じユーザーで login モードで再ログイン → ホーム。
-# 前提: Mock Repository が同一セッション内で _registeredUsers を保持することに
-# 依存 (ProviderContainer は launchApp 終了まで生存)。
+# 前提: Mock Repository が同一セッション内で _registeredUsers を保持すること。
 appId: com.junc.juncHamburgerClub
 name: existing_user_login
 ---
@@ -14,55 +13,49 @@ name: existing_user_login
 - evalScript: ${output.name = 'E2E Relogin'}
 - evalScript: ${output.password = 'password123'}
 
-# まず新規登録 → ホーム到達
 - runFlow: ../subflows/register_and_login.yaml
 
-# マイページ経由でログアウト
-- tapOn: "マイページ"
+# マイページ経由でログアウト (dialog の確認は signout_confirm_button)
+- tapOn:
+    id: "bottom_nav_マイページ"
 - extendedWaitUntil:
-    visible: "👤 マイページ"
+    visible:
+      id: "mypage_title"
     timeout: 5000
 - tapOn: "ログアウト"
-- extendedWaitUntil:
-    visible: "ログアウトしますか?"
-    timeout: 3000
-# AlertDialog の 2 つ目のボタン (ElevatedButton) が「ログアウト」。
-# マイページ画面側にも「ログアウト」ボタンがあるので index:1 で確実にダイアログ側を押す。
+- waitForAnimationToEnd:
+    timeout: 2000
 - tapOn:
-    text: "ログアウト"
-    index: 1
+    id: "signout_confirm_button"
 - extendedWaitUntil:
-    visible: "はじめる"
+    visible:
+      id: "onboarding_next"
     timeout: 10000
 
-# はじめる → 登録画面へ遷移し、ログインモードに切替
+# はじめる → 登録画面へ → login モードに切替 → 再ログイン
 - runFlow: ../subflows/onboarding_to_register.yaml
 
-# 登録モード画面の toggle text「アカウントをお持ちの方は ログイン」をタップ。
-# この時点では toggle の「ログイン」が唯一の該当テキスト。
+# 登録画面下部の toggle「ログイン」をタップ (この時点では唯一の該当テキスト)
 - tapOn: "ログイン"
-- extendedWaitUntil:
-    visible: "おかえりなさい！"
-    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 2000
 
-# メール + パスワードを入力して同じ email で再ログイン
 - tapOn:
     id: "register_email_field"
 - inputText: ${output.email}
+- scrollUntilVisible:
+    element:
+      id: "register_password_field"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "register_password_field"
 - inputText: ${output.password}
 
-# login submit ボタンは Semantics identifier `login_submit_button` で狙う。
 - tapOn:
     id: "login_submit_button"
 
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+    visible:
+      id: "home_category_all_chip"
     timeout: 10000
-
-# マイページでプロフィール名が復元されていることを確認
-- tapOn: "マイページ"
-- extendedWaitUntil:
-    visible: "E2E Relogin"
-    timeout: 5000

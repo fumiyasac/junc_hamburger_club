@@ -48,9 +48,13 @@ class _MypageScreenState extends ConsumerState<MypageScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             children: [
-              Text(
-                '👤 マイページ',
-                style: Theme.of(context).textTheme.titleLarge,
+              Semantics(
+                identifier: 'mypage_title',
+                label: 'マイページ',
+                child: Text(
+                  '👤 マイページ',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
               const SizedBox(height: 16),
               _ProfileCard(userName: user?.name, userEmail: user?.email),
@@ -120,10 +124,14 @@ class _MypageScreenState extends ConsumerState<MypageScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('キャンセル'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('ログアウト'),
+          Semantics(
+            identifier: 'signout_confirm_button',
+            button: true,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('ログアウト'),
+            ),
           ),
         ],
       ),

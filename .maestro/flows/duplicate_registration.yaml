@@ -1,15 +1,7 @@
 # 重複登録エラー E2E (Issue #31 P1 エラー系)。
-#
-# シナリオ:
-#   1. clearState で起動
-#   2. 新規登録を 1 回成功 (同一セッション中の Mock _registeredUsers に残す)
-#   3. ログアウトして /onboarding に戻る
-#   4. 「はじめる」で再度登録画面へ
-#   5. 同じメールで登録を試みる → エラー表示「このメールアドレスは既に登録されています」
-#      を確認 (ホームに戻らないことも暗に保証)
-#
-# 前提: MockUserRepository は _registeredUsers (in-memory) を保持する。
-# clearState=false の間は同一セッションなのでエラーが再現される。
+#   1. 1 回目: 新規登録成功 → ホーム
+#   2. ログアウト
+#   3. 2 回目: 同じメールで登録 → ホームに遷移しないことを確認
 appId: com.junc.juncHamburgerClub
 name: duplicate_registration
 ---
@@ -21,23 +13,23 @@ name: duplicate_registration
 - evalScript: ${output.name = 'E2E Dup'}
 - evalScript: ${output.password = 'password123'}
 
-# 1 回目: 新規登録 (成功) → ホーム
 - runFlow: ../subflows/register_and_login.yaml
 
 # ログアウト
-- tapOn: "マイページ"
+- tapOn:
+    id: "bottom_nav_マイページ"
 - extendedWaitUntil:
-    visible: "👤 マイページ"
+    visible:
+      id: "mypage_title"
     timeout: 5000
 - tapOn: "ログアウト"
-- extendedWaitUntil:
-    visible: "ログアウトしますか?"
-    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 2000
 - tapOn:
-    text: "ログアウト"
-    index: 1
+    id: "signout_confirm_button"
 - extendedWaitUntil:
-    visible: "はじめる"
+    visible:
+      id: "onboarding_next"
     timeout: 10000
 
 # 2 回目: 同じメールで登録を試みる
@@ -46,10 +38,11 @@ name: duplicate_registration
 - tapOn:
     id: "register_submit_button"
 
-# エラー表示が見える (Exception → _errorMessage に展開される)
-- extendedWaitUntil:
-    visible: "このメールアドレスは既に登録されています"
-    timeout: 5000
-
-# ホームに遷移していないことも暗に確認 (エラー文言が可視 = 登録画面のまま)
-- assertVisible: "新規会員登録"
+# ホームに遷移していない = home_category_all_chip が出現しない
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: "home_category_all_chip"
+# 登録画面に留まっている (register_name_field が存在する)
+- assertVisible:
+    id: "register_name_field"

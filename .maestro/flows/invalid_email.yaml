@@ -15,7 +15,10 @@ name: invalid_email
 - runFlow: ../subflows/fill_register_form.yaml
 - tapOn: "登録する 🎉"
 
+# FormField の errorText は Semantics 経由で a11y に公開されるので
+# text ベースでも検出可能。ホーム未到達の確認は home_category_all_chip id で。
 - extendedWaitUntil:
     visible: "正しいメールアドレスを入力してください"
     timeout: 5000
-- assertNotVisible: "🔥 人気バーガー"
+- assertNotVisible:
+    id: "home_category_all_chip"

@@ -182,41 +182,53 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.primary.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
+    return Semantics(
+      identifier: 'bottom_nav_$label',
+      label: label,
+      button: true,
+      selected: isSelected,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppColors.primary.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(
+                icon,
+                color: isSelected
+                    ? AppColors.primary
+                    : Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.45),
+                size: 26,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: isSelected
-                  ? AppColors.primary
-                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
-              size: 26,
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: isSelected
+                    ? AppColors.primary
+                    : Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.45),
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                fontSize: 11,
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: isSelected
-                  ? AppColors.primary
-                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-              fontSize: 11,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -235,56 +247,68 @@ class _CartNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.primary.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: badges.Badge(
-              showBadge: itemCount > 0,
-              badgeContent: Text(
-                itemCount > 9 ? '9+' : '$itemCount',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
+    return Semantics(
+      identifier: 'bottom_nav_カート',
+      label: 'カート',
+      button: true,
+      selected: isSelected,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppColors.primary.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: badges.Badge(
+                showBadge: itemCount > 0,
+                badgeContent: Text(
+                  itemCount > 9 ? '9+' : '$itemCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                badgeStyle: const badges.BadgeStyle(
+                  badgeColor: AppColors.primary,
+                  padding: EdgeInsets.all(4),
+                ),
+                child: Icon(
+                  Icons.shopping_cart_rounded,
+                  color: isSelected
+                      ? AppColors.primary
+                      : Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.45),
+                  size: 26,
                 ),
               ),
-              badgeStyle: const badges.BadgeStyle(
-                badgeColor: AppColors.primary,
-                padding: EdgeInsets.all(4),
-              ),
-              child: Icon(
-                Icons.shopping_cart_rounded,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'カート',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: isSelected
-                  ? AppColors.primary
-                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
-                size: 26,
+                    ? AppColors.primary
+                    : Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.45),
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                fontSize: 11,
               ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'カート',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: isSelected
-                  ? AppColors.primary
-                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-              fontSize: 11,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

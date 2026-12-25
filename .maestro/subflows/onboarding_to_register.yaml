@@ -1,29 +1,37 @@
 # オンボーディング 3 ページをめくって登録画面まで到達するサブフロー。
 # 新規起動直後 (= 未ログイン) に限り呼び出す。
+#
+# CI の iOS 26 シミュレータでは Flutter の生 Text ウィジェットの中身が
+# XCUITest に公開されないため、ページ見出しや button の中身テキストに頼らず
+# 全て `Semantics(identifier:)` で駆動する:
+#   onboarding_next  — ページ 1〜2 の「次へ」ボタン
+#   onboarding_start — ページ 3 の「はじめる 🍔」ボタン
+#   register_name_field — 登録画面到達の確認用
 appId: com.junc.juncHamburgerClub
 ---
-# macOS 26 ランナーの iOS 26 シミュレータでは Flutter の Text ウィジェット
-# の内容が a11y に公開されないケースがあり、見出し文字列待ちが機能しない。
-# ここではボタンテキスト (「次へ」「はじめる 🍔」) だけに依存して駆動する。
 - extendedWaitUntil:
-    visible: "次へ"
-    timeout: 10000
+    visible:
+      id: "onboarding_next"
+    timeout: 15000
 # page 1 → 2
-- tapOn: "次へ"
+- tapOn:
+    id: "onboarding_next"
 - waitForAnimationToEnd:
     timeout: 3000
 # page 2 → 3
-- tapOn: "次へ"
+- tapOn:
+    id: "onboarding_next"
 - waitForAnimationToEnd:
     timeout: 3000
-# page 3 のみボタンが「はじめる 🍔」に変化するのでそれで page 3 を確認
+# page 3: ボタン id が onboarding_start に変化するまで待って tap
 - extendedWaitUntil:
-    visible: "はじめる 🍔"
-    timeout: 5000
-- tapOn: "はじめる 🍔"
-# 「新規会員登録」は Text ウィジェットで a11y に出ないことがあるため、
-# 必ずある TextFormField の Semantics ID で登録画面到達を確認する。
+    visible:
+      id: "onboarding_start"
+    timeout: 10000
+- tapOn:
+    id: "onboarding_start"
+# 登録画面の到達は TextFormField の Semantics ID で確認する
 - extendedWaitUntil:
     visible:
       id: "register_name_field"
-    timeout: 5000
+    timeout: 10000
