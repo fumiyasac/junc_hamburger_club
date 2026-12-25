@@ -146,7 +146,7 @@ maestro test .maestro/flows
 
 - **重要 (CI の iOS 26 シミュレータ)**: Flutter の生 `Text` ウィジェットは `SemanticsBinding.ensureSemantics()` を呼んでも XCUITest の a11y ツリーに公開されない。visible / tap の判定対象は **ボタンテキスト (ElevatedButton 系)** か **`Semantics(identifier: ...)` 付きの要素** に限定する。plain Text を assert するとローカルでは通っても CI では落ちる
 - 現状の Semantics identifier 一覧:
-  - オンボーディング: `onboarding_next` / `onboarding_start`
+  - オンボーディング: `onboarding_page_1_next` / `onboarding_page_2_next` / `onboarding_start` (ページごとに unique id にして PageView animation 完了を subflow で明示的に待てるようにしている)
   - 登録 / ログインフォーム: `register_name_field` / `register_email_field` / `register_password_field` / `register_confirm_password_field` / `register_submit_button` / `login_submit_button`
   - ホーム: `home_search_bar` / `home_category_all_chip` / `home_category_<id>_chip` / `home_popular_section` / `active_order_banner`
   - BurgerCard (縦横共通): `burger_card_<burgerId>` (label=burger.name)

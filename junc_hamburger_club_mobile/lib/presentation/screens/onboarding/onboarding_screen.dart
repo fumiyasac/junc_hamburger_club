@@ -102,12 +102,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     width: double.infinity,
                     height: 56,
                     child: Semantics(
-                      // 最終ページ以外は "次へ"、最終ページだけ "はじめる"。
-                      // E2E はこの id のみで ページ番号判定不要に tap できる。
-                      identifier:
-                          _currentPage == _pages.length - 1
-                              ? 'onboarding_start'
-                              : 'onboarding_next',
+                      // **ページごとに必ず違う identifier を返す**。E2E では
+                      // `onboarding_page_N_next` が可視になるまで待ってから
+                      // tap することで、PageView の内部 animation (Maestro の
+                      // waitForAnimationToEnd では検出できない) の完了を確実
+                      // に待てるようにしている。
+                      identifier: _currentPage == _pages.length - 1
+                          ? 'onboarding_start'
+                          : 'onboarding_page_${_currentPage + 1}_next',
                       button: true,
                       child: ElevatedButton(
                         onPressed: _nextPage,

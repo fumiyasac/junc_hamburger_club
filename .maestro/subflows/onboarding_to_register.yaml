@@ -1,35 +1,43 @@
 # オンボーディング 3 ページをめくって登録画面まで到達するサブフロー。
 # 新規起動直後 (= 未ログイン) に限り呼び出す。
 #
-# CI の iOS 26 シミュレータでは Flutter の生 Text ウィジェットの中身が
-# XCUITest に公開されないため、ページ見出しや button の中身テキストに頼らず
-# 全て `Semantics(identifier:)` で駆動する:
-#   onboarding_next  — ページ 1〜2 の「次へ」ボタン
-#   onboarding_start — ページ 3 の「はじめる 🍔」ボタン
-#   register_name_field — 登録画面到達の確認用
+# CI の iOS 26 シミュレータでは `waitForAnimationToEnd` が Flutter 内部
+# の PageController animation を検知できず、連続 tap で page 遷移が失敗
+# する既知の問題がある。
+# 対策: 各ページのボタンに「ページ番号付きの unique identifier」を付けており
+# (onboarding_screen.dart 側で実装)、tap 前に「次のページの id が出現する
+# まで」extendedWaitUntil で明示的に待つ。
+#
+# 使う identifier:
+#   onboarding_page_1_next — ページ 1 (初期)
+#   onboarding_page_2_next — ページ 2
+#   onboarding_start       — ページ 3 (最終)
+#   register_name_field    — 登録画面到達の確認用
 appId: com.junc.juncHamburgerClub
 ---
 - extendedWaitUntil:
     visible:
-      id: "onboarding_next"
+      id: "onboarding_page_1_next"
     timeout: 15000
-# page 1 → 2
 - tapOn:
-    id: "onboarding_next"
-- waitForAnimationToEnd:
-    timeout: 3000
-# page 2 → 3
+    id: "onboarding_page_1_next"
+
+# page 2 のボタンが出るまで待つ (= PageView animation 完了)
+- extendedWaitUntil:
+    visible:
+      id: "onboarding_page_2_next"
+    timeout: 10000
 - tapOn:
-    id: "onboarding_next"
-- waitForAnimationToEnd:
-    timeout: 3000
-# page 3: ボタン id が onboarding_start に変化するまで待って tap
+    id: "onboarding_page_2_next"
+
+# page 3 のボタンが出るまで待つ
 - extendedWaitUntil:
     visible:
       id: "onboarding_start"
     timeout: 10000
 - tapOn:
     id: "onboarding_start"
+
 # 登録画面の到達は TextFormField の Semantics ID で確認する
 - extendedWaitUntil:
     visible:
