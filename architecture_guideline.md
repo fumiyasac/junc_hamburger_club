@@ -576,7 +576,6 @@ junc_hamburger_club/
 ├── architecture_guideline.md          ← このファイル
 ├── procedure_manual.md                ← 環境構築手順書
 ├── verification_manual.md             ← 検証手順書
-├── guidance.md                        ← 開発ガイドライン
 ├── screenshots/                       ← アプリのスクリーンショット
 │
 ├── junc_hamburger_club_mobile/        ← Flutterアプリ

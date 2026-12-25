@@ -127,7 +127,6 @@ junc_hamburger_club/
 ├── architecture_guideline.md
 ├── procedure_manual.md
 ├── verification_manual.md
-├── guidance.md
 ├── junc_hamburger_club_mobile/     ← Flutterアプリ
 ├── junc_hamburger_club_backend/    ← バックエンド
 └── junc_hamburger_club_webfront/   ← Webフロントエンド

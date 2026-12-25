@@ -116,5 +116,4 @@ PR の完了条件や実装直後の回帰確認では `scripts/smoke.sh` を回
 
 以下は既存ドキュメントの記述とリポジトリ現状の差分。作業時は **実コード側を正** とし、推測で埋めないこと。
 
-1. **`guidance.md`**: `architecture_guideline.md` §9 のファイルマップに記載があるが、現在リポジトリに存在しない
-2. **Flutter のデータソース**: `pubspec.yaml` に Dio があり README §3 でも Dio 使用を謳うが、`mobile/lib/data/repositories/*.dart` の現行実装は `mock_data.dart` を返す構成で、user-api への実 HTTP 通信は未配線 (モック駆動)。実 API 配線は `flutter-api-integration` Skill に設計がまとめてあり、順次差し替え予定 (抽象 + Api 実装 + Mock 実装の 3 層化)
+1. **Flutter のデータソース**: `pubspec.yaml` に Dio があり README §3 でも Dio 使用を謳うが、`mobile/lib/data/repositories/*.dart` の現行実装は `mock_data.dart` を返す構成で、user-api への実 HTTP 通信は未配線 (モック駆動)。実 API 配線は `flutter-api-integration` Skill に設計がまとめてあり、順次差し替え予定 (抽象 + Api 実装 + Mock 実装の 3 層化)
