@@ -667,26 +667,40 @@ class _DetailShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // ダークモードでは grey[300]/[100] + white placeholder だと暗い背景上で
+    // 浮いて見えるため ColorScheme 寄りの色に差し替える。
+    final base = isDark ? Colors.grey[800]! : Colors.grey[300]!;
+    final highlight = isDark ? Colors.grey[700]! : Colors.grey[100]!;
+    final placeholder = isDark ? Colors.grey[850]! : Colors.white;
     return Scaffold(
       body: Shimmer.fromColors(
-        baseColor: Colors.grey[300]!,
-        highlightColor: Colors.grey[100]!,
+        baseColor: base,
+        highlightColor: highlight,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(height: 280, color: Colors.white),
+            Container(height: 280, color: placeholder),
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(height: 28, width: double.infinity, color: Colors.white),
+                  Container(
+                    height: 28,
+                    width: double.infinity,
+                    color: placeholder,
+                  ),
                   const SizedBox(height: 8),
-                  Container(height: 20, width: 200, color: Colors.white),
+                  Container(height: 20, width: 200, color: placeholder),
                   const SizedBox(height: 16),
-                  Container(height: 16, width: double.infinity, color: Colors.white),
+                  Container(
+                    height: 16,
+                    width: double.infinity,
+                    color: placeholder,
+                  ),
                   const SizedBox(height: 6),
-                  Container(height: 16, width: 260, color: Colors.white),
+                  Container(height: 16, width: 260, color: placeholder),
                 ],
               ),
             ),

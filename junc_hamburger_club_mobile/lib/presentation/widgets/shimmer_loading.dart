@@ -1,6 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 
+/// Shimmer のベース色とハイライト色を Brightness に応じて切り替える。
+/// ダークモードで Colors.grey[300]/[100] のまま使うと、暗い背景上で
+/// プレースホルダが白く浮いて見える。
+({Color base, Color highlight, Color placeholder}) _shimmerColors(
+  BuildContext context,
+) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  if (isDark) {
+    return (
+      base: Colors.grey[800]!,
+      highlight: Colors.grey[700]!,
+      placeholder: Colors.grey[850]!,
+    );
+  }
+  return (
+    base: Colors.grey[300]!,
+    highlight: Colors.grey[100]!,
+    placeholder: Colors.white,
+  );
+}
+
 class ShimmerBox extends StatelessWidget {
   final double width;
   final double height;
@@ -15,14 +36,15 @@ class ShimmerBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = _shimmerColors(context);
     return Shimmer.fromColors(
-      baseColor: Colors.grey[300]!,
-      highlightColor: Colors.grey[100]!,
+      baseColor: c.base,
+      highlightColor: c.highlight,
       child: Container(
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: c.placeholder,
           borderRadius: BorderRadius.circular(borderRadius),
         ),
       ),
@@ -35,9 +57,10 @@ class BurgerCardShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = _shimmerColors(context);
     return Shimmer.fromColors(
-      baseColor: Colors.grey[300]!,
-      highlightColor: Colors.grey[100]!,
+      baseColor: c.base,
+      highlightColor: c.highlight,
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
@@ -52,7 +75,7 @@ class BurgerCardShimmer extends StatelessWidget {
               ),
               child: Container(
                 height: 130,
-                color: Colors.white,
+                color: c.placeholder,
               ),
             ),
             Padding(
@@ -64,7 +87,7 @@ class BurgerCardShimmer extends StatelessWidget {
                     height: 12,
                     width: 60,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: c.placeholder,
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
@@ -73,7 +96,7 @@ class BurgerCardShimmer extends StatelessWidget {
                     height: 14,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: c.placeholder,
                       borderRadius: BorderRadius.circular(7),
                     ),
                   ),
@@ -82,7 +105,7 @@ class BurgerCardShimmer extends StatelessWidget {
                     height: 14,
                     width: 100,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: c.placeholder,
                       borderRadius: BorderRadius.circular(7),
                     ),
                   ),
@@ -94,15 +117,15 @@ class BurgerCardShimmer extends StatelessWidget {
                         height: 18,
                         width: 60,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: c.placeholder,
                           borderRadius: BorderRadius.circular(9),
                         ),
                       ),
                       Container(
                         width: 32,
                         height: 32,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
+                        decoration: BoxDecoration(
+                          color: c.placeholder,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -123,9 +146,10 @@ class BurgerCardHorizontalShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = _shimmerColors(context);
     return Shimmer.fromColors(
-      baseColor: Colors.grey[300]!,
-      highlightColor: Colors.grey[100]!,
+      baseColor: c.base,
+      highlightColor: c.highlight,
       child: Container(
         width: 180,
         decoration: BoxDecoration(
@@ -139,7 +163,7 @@ class BurgerCardHorizontalShimmer extends StatelessWidget {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(20),
               ),
-              child: Container(height: 120, color: Colors.white),
+              child: Container(height: 120, color: c.placeholder),
             ),
             Padding(
               padding: const EdgeInsets.all(10),
@@ -148,10 +172,10 @@ class BurgerCardHorizontalShimmer extends StatelessWidget {
                 children: [
                   Container(
                     height: 14,
-                    color: Colors.white,
+                    color: c.placeholder,
                     margin: const EdgeInsets.only(bottom: 4),
                   ),
-                  Container(height: 14, width: 80, color: Colors.white),
+                  Container(height: 14, width: 80, color: c.placeholder),
                 ],
               ),
             ),
