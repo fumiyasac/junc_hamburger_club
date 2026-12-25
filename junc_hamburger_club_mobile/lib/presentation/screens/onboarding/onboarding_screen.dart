@@ -111,6 +111,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ? 'onboarding_start'
                           : 'onboarding_page_${_currentPage + 1}_next',
                       button: true,
+                      // iOS XCUITest が a11y activate 経由で tap する
+                      // ケースをカバーするため、Semantics 側にも `onTap`
+                      // を明示的に渡して _nextPage を直接呼べるように
+                      // (ElevatedButton 側の onPressed と併用)。
+                      onTap: _nextPage,
                       child: ElevatedButton(
                         onPressed: _nextPage,
                         style: ElevatedButton.styleFrom(
