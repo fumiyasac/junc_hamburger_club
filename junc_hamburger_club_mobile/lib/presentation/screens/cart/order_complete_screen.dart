@@ -27,12 +27,16 @@ class OrderCompleteScreen extends ConsumerWidget {
               const Spacer(),
               _SuccessAnimation(),
               const SizedBox(height: 32),
-              Text(
-                'ご注文ありがとうございます！',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
+              Semantics(
+                identifier: 'order_complete_title',
+                label: 'ご注文ありがとうございます',
+                child: Text(
+                  'ご注文ありがとうございます！',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
@@ -130,20 +134,30 @@ class OrderCompleteScreen extends ConsumerWidget {
                   SizedBox(
                     width: double.infinity,
                     height: 54,
-                    child: ElevatedButton.icon(
-                      onPressed: () => context.go('/order-status/$orderId'),
-                      icon: const Icon(Icons.track_changes_rounded),
-                      label: const Text('注文状況を確認する'),
+                    child: Semantics(
+                      identifier: 'order_complete_track_button',
+                      button: true,
+                      onTap: () => context.go('/order-status/$orderId'),
+                      child: ElevatedButton.icon(
+                        onPressed: () => context.go('/order-status/$orderId'),
+                        icon: const Icon(Icons.track_changes_rounded),
+                        label: const Text('注文状況を確認する'),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     height: 54,
-                    child: OutlinedButton.icon(
-                      onPressed: () => context.go('/home'),
-                      icon: const Icon(Icons.home_rounded),
-                      label: const Text('ホームに戻る'),
+                    child: Semantics(
+                      identifier: 'order_complete_home_button',
+                      button: true,
+                      onTap: () => context.go('/home'),
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.go('/home'),
+                        icon: const Icon(Icons.home_rounded),
+                        label: const Text('ホームに戻る'),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),

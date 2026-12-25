@@ -63,13 +63,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Align(
               alignment: Alignment.topRight,
-              child: TextButton(
-                onPressed: () => context.go('/register'),
-                child: Text(
-                  'スキップ',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
+              child: Semantics(
+                // E2E はこの identifier で onboarding をスキップできる。
+                // PageView の tap/swipe が CI シミュレータで不安定なので、
+                // 1 tap で /register へ直行できるこのボタンを常用する。
+                identifier: 'onboarding_skip',
+                button: true,
+                onTap: () => context.go('/register'),
+                child: TextButton(
+                  onPressed: () => context.go('/register'),
+                  child: Text(
+                    'スキップ',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -101,21 +109,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   SizedBox(
                     width: double.infinity,
                     height: 56,
-                    child: ElevatedButton(
-                      onPressed: _nextPage,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                    child: Semantics(
+                      // **ページごとに必ず違う identifier を返す**。E2E では
+                      // `onboarding_page_N_next` が可視になるまで待ってから
+                      // tap することで、PageView の内部 animation (Maestro の
+                      // waitForAnimationToEnd では検出できない) の完了を確実
+                      // に待てるようにしている。
+                      identifier: _currentPage == _pages.length - 1
+                          ? 'onboarding_start'
+                          : 'onboarding_page_${_currentPage + 1}_next',
+                      button: true,
+                      // iOS XCUITest が a11y activate 経由で tap する
+                      // ケースをカバーするため、Semantics 側にも `onTap`
+                      // を明示的に渡して _nextPage を直接呼べるように
+                      // (ElevatedButton 側の onPressed と併用)。
+                      onTap: _nextPage,
+                      child: ElevatedButton(
+                        onPressed: _nextPage,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        _currentPage == _pages.length - 1
-                            ? 'はじめる 🍔'
-                            : '次へ',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                        child: Text(
+                          _currentPage == _pages.length - 1
+                              ? 'はじめる 🍔'
+                              : '次へ',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),

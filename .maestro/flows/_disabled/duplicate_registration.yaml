@@ -1,0 +1,48 @@
+# 重複登録エラー E2E (Issue #31 P1 エラー系)。
+#   1. 1 回目: 新規登録成功 → ホーム
+#   2. ログアウト
+#   3. 2 回目: 同じメールで登録 → ホームに遷移しないことを確認
+appId: com.junc.juncHamburgerClub
+name: duplicate_registration
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-dup-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E Dup'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/register_and_login.yaml
+
+# ログアウト
+- tapOn:
+    id: "bottom_nav_マイページ"
+- extendedWaitUntil:
+    visible:
+      id: "mypage_title"
+    timeout: 5000
+- tapOn: "ログアウト"
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: "signout_confirm_button"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding_skip"
+    timeout: 10000
+
+# 2 回目: 同じメールで登録を試みる
+- runFlow: ../subflows/onboarding_to_register.yaml
+- runFlow: ../subflows/fill_register_form.yaml
+- tapOn:
+    id: "register_submit_button"
+
+# ホームに遷移していない = home_category_all_chip が出現しない
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: "home_category_all_chip"
+# 登録画面に留まっている (submit ボタンは画面下部にあるため scroll 後も可視)
+- assertVisible:
+    id: "register_submit_button"

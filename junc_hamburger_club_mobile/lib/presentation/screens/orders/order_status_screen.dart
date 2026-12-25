@@ -71,7 +71,11 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
         ),
-        title: const Text('注文状況'),
+        title: Semantics(
+          identifier: 'order_status_title',
+          label: '注文状況',
+          child: const Text('注文状況'),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),

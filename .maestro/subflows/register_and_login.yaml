@@ -7,5 +7,6 @@ appId: com.junc.juncHamburgerClub
 - runFlow: ./fill_register_form.yaml
 - tapOn: "登録する 🎉"
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+    visible:
+      id: "home_category_all_chip"
     timeout: 10000

@@ -1,0 +1,101 @@
+name: maestro
+
+# Maestro E2E を iOS シミュレータ上で実行する。macos-latest 限定なので
+# 他の workflow より実行コストが高い。モバイル / Maestro まわりの変更時のみ
+# トリガーし、それ以外の PR では走らない。
+on:
+  pull_request:
+    paths:
+      - 'junc_hamburger_club_mobile/**'
+      - '.maestro/**'
+      - '.github/workflows/maestro.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'junc_hamburger_club_mobile/**'
+      - '.maestro/**'
+      - '.github/workflows/maestro.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: maestro-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  maestro:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        working-directory: junc_hamburger_club_mobile
+        run: flutter pub get
+
+      - name: List available iOS simulators
+        run: xcrun simctl list devices available | grep -E "iPhone" | head -10
+
+      # macos-latest ランナー上で利用可能な最初の iPhone (iPhone X / X Pro /
+      # Air / XX e 含む) を UDID で boot する。device 名はランナー更新で
+      # 変わるため、ハードコードせず jq で自動選択する。
+      # ハードウェアキーボード接続を事前に無効化しておくと、ソフトウェア
+      # キーボードが表示されるようになり Maestro の `hideKeyboard` が
+      # 正常動作する (CI シミュレータの既知の落とし穴)。
+      - name: Boot iOS simulator
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[].value[] | select(.name | startswith("iPhone "))] | .[0].udid')
+          if [[ -z "$UDID" || "$UDID" == "null" ]]; then
+            echo "No iPhone simulator available" >&2
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Booting UDID: $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+
+      # USE_MOCK=true で Mock Repository を使う。CI には backend が無く、
+      # デフォルトの `USE_MOCK=false` だと登録 API 呼び出しで
+      # 「INTERNAL_ERROR: 通信エラーが発生しました」が出て全フロー落ちる。
+      - name: Build Flutter app for iOS simulator
+        working-directory: junc_hamburger_club_mobile
+        run: flutter build ios --simulator --debug --dart-define=USE_MOCK=true
+
+      - name: Install app to simulator
+        working-directory: junc_hamburger_club_mobile
+        run: xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
+
+      - name: Install Maestro CLI
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Maestro flows
+        # 最近の Maestro CLI は top-level dir のサブディレクトリに flows を
+        # 置いても拾ってくれないため、flows ディレクトリを直接指定する。
+        # config.yaml (executionOrder) は親ディレクトリ `.maestro/` から参照
+        # されるが、各 flow は launchApp clearState: true で独立しているので
+        # alphabetical fallback でも動作上の支障はない。
+        run: maestro test .maestro/flows
+
+      # 失敗時にフローの screenshot / recording が残っていれば artifact として
+      # 残す。Maestro は ~/.maestro/tests/ に実行記録を書き出す。
+      - name: Upload Maestro artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-artifacts
+          path: ~/.maestro/tests/**
+          retention-days: 7
+          if-no-files-found: ignore

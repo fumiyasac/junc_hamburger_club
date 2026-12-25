@@ -30,9 +30,13 @@ class CartScreen extends ConsumerWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '🛒 カート',
-                          style: Theme.of(context).textTheme.titleLarge,
+                        Semantics(
+                          identifier: 'cart_title',
+                          label: 'カート',
+                          child: Text(
+                            '🛒 カート',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                         ),
                         TextButton.icon(
                           onPressed: () => _confirmClear(context, ref),
@@ -85,10 +89,15 @@ class CartScreen extends ConsumerWidget {
             onPressed: () => Navigator.pop(context, false),
             child: const Text('キャンセル'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('削除する'),
+          Semantics(
+            identifier: 'cart_clear_confirm_button',
+            button: true,
+            child: ElevatedButton(
+              style:
+                  ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('削除する'),
+            ),
           ),
         ],
       ),
@@ -301,22 +310,32 @@ class _OrderSummary extends ConsumerWidget {
           SizedBox(
             width: double.infinity,
             height: 54,
-            child: ElevatedButton.icon(
-              onPressed: cartState.isLoading
+            child: Semantics(
+              identifier: 'cart_place_order_button',
+              button: true,
+              enabled: !cartState.isLoading,
+              onTap: cartState.isLoading
                   ? null
                   : () => _placeOrder(context, ref),
-              icon: cartState.isLoading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.restaurant_menu_rounded),
-              label: Text(
-                cartState.isLoading ? '処理中...' : '注文する (¥${cartState.total.toInt()})',
+              child: ElevatedButton.icon(
+                onPressed: cartState.isLoading
+                    ? null
+                    : () => _placeOrder(context, ref),
+                icon: cartState.isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.restaurant_menu_rounded),
+                label: Text(
+                  cartState.isLoading
+                      ? '処理中...'
+                      : '注文する (¥${cartState.total.toInt()})',
+                ),
               ),
             ),
           ),
@@ -596,9 +615,13 @@ class _EmptyCart extends StatelessWidget {
         children: [
           const Text('🛒', style: TextStyle(fontSize: 64)),
           const SizedBox(height: 16),
-          Text(
-            'カートは空です',
-            style: Theme.of(context).textTheme.titleMedium,
+          Semantics(
+            identifier: 'cart_empty_message',
+            label: 'カートは空です',
+            child: Text(
+              'カートは空です',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           const SizedBox(height: 8),
           Text(

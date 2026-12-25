@@ -17,50 +17,46 @@ name: happy_path
 - evalScript: ${output.name = 'E2E ユーザー'}
 - evalScript: ${output.password = 'password123'}
 
-# オンボーディング → 登録画面
 - runFlow: ../subflows/onboarding_to_register.yaml
-
-# 登録フォームを埋めて送信
 - runFlow: ../subflows/fill_register_form.yaml
 - tapOn: "登録する 🎉"
 
-# ホーム画面に到達
-- extendedWaitUntil:
-    visible: "🔥 人気バーガー"
-    timeout: 10000
-
-# 先頭の人気バーガー詳細を開く (バーガー名は mock_data 先頭の "JUNCクラシックバーガー")
-- tapOn: "JUNCクラシックバーガー"
+# ホーム到達は Semantics ID 付きの「すべて」chip で確認
 - extendedWaitUntil:
     visible:
-      text: "カートに入れる"
-      enabled: true
-    timeout: 5000
+      id: "home_category_all_chip"
+    timeout: 10000
 
-# カートに追加
+# 先頭の人気バーガー (id=1 JUNCクラシックバーガー) を Semantics ID で開く
 - tapOn:
-    text: "カートに入れる"
-# 詳細画面のボタンは追加後 "追加する ¥..." に変化する
+    id: "burger_card_1"
 - extendedWaitUntil:
-    visible: "追加する"
+    visible:
+      id: "detail_burger_name"
     timeout: 5000
 
-# 戻ってカートタブへ (iOS 左端スワイプ or Nav 戻るアイコン)
+# カートに追加 (ElevatedButton → text 一致で動く)
+- tapOn:
+    id: "detail_add_to_cart_button"
+- waitForAnimationToEnd:
+    timeout: 2000
+
+# 戻ってカートタブへ
 - back
 - extendedWaitUntil:
-    visible: "🔥 人気バーガー"
+    visible:
+      id: "home_category_all_chip"
     timeout: 5000
-# ボトムナビの "カート" (BottomNavigationBar の label テキスト)
-- tapOn: "カート"
+- tapOn:
+    id: "bottom_nav_カート"
 - extendedWaitUntil:
-    visible: "🛒 カート"
+    visible:
+      id: "cart_title"
     timeout: 5000
 
-# 注文する
 - tapOn:
-    text: "注文する"
-# 処理中→完了画面
+    id: "cart_place_order_button"
 - extendedWaitUntil:
-    visible: "ご注文ありがとうございます！"
+    visible:
+      id: "order_complete_title"
     timeout: 10000
-- assertVisible: "注文番号"

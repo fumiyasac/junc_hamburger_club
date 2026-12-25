@@ -73,6 +73,7 @@ class HomeScreen extends ConsumerWidget {
                 SliverToBoxAdapter(
                   child: _SectionHeader(
                     title: '🔥 人気バーガー',
+                    identifier: 'home_popular_section',
                     onSeeAll: () => context.go('/search'),
                   ),
                 ),
@@ -368,18 +369,22 @@ class _ActiveOrderBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: GestureDetector(
-        onTap: () => context.push('/order-status/$orderId'),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.primary, AppColors.primaryDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+      child: Semantics(
+        identifier: 'active_order_banner',
+        label: 'オーダー中 $orderNumber',
+        button: true,
+        child: GestureDetector(
+          onTap: () => context.push('/order-status/$orderId'),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.primary, AppColors.primaryDark],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
             ),
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: Row(
             children: [
               Text(statusEmoji, style: const TextStyle(fontSize: 28)),
@@ -411,7 +416,8 @@ class _ActiveOrderBanner extends StatelessWidget {
                 color: Colors.white.withValues(alpha: 0.85),
                 size: 16,
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -422,17 +428,32 @@ class _ActiveOrderBanner extends StatelessWidget {
 class _SectionHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onSeeAll;
+  final String? identifier;
 
-  const _SectionHeader({required this.title, this.onSeeAll});
+  const _SectionHeader({
+    required this.title,
+    this.onSeeAll,
+    this.identifier,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final titleText = Text(
+      title,
+      style: Theme.of(context).textTheme.titleMedium,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          identifier == null
+              ? titleText
+              : Semantics(
+                  identifier: identifier,
+                  label: title,
+                  child: titleText,
+                ),
           if (onSeeAll != null)
             TextButton(
               onPressed: onSeeAll,

@@ -1,0 +1,63 @@
+# 既存ユーザーのログイン E2E (Issue #31 P1)。
+# 登録 → ログアウト → 同じユーザーで login モードで再ログイン → ホーム。
+#
+# 前提: Mock Repository が同一セッション内で _registeredUsers を保持すること。
+appId: com.junc.juncHamburgerClub
+name: existing_user_login
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+
+- evalScript: ${output.email = 'e2e-relogin-' + Date.now() + '@example.com'}
+- evalScript: ${output.name = 'E2E Relogin'}
+- evalScript: ${output.password = 'password123'}
+
+- runFlow: ../subflows/register_and_login.yaml
+
+# マイページ経由でログアウト (dialog の確認は signout_confirm_button)
+- tapOn:
+    id: "bottom_nav_マイページ"
+- extendedWaitUntil:
+    visible:
+      id: "mypage_title"
+    timeout: 5000
+- tapOn: "ログアウト"
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: "signout_confirm_button"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding_skip"
+    timeout: 10000
+
+# はじめる → 登録画面へ → login モードに切替 → 再ログイン
+- runFlow: ../subflows/onboarding_to_register.yaml
+
+# 登録画面下部の toggle「ログイン」をタップ (この時点では唯一の該当テキスト)
+- tapOn:
+    id: "register_toggle_mode_button"
+- waitForAnimationToEnd:
+    timeout: 2000
+
+- tapOn:
+    id: "register_email_field"
+- inputText: ${output.email}
+- scrollUntilVisible:
+    element:
+      id: "register_password_field"
+    direction: DOWN
+    timeout: 10000
+    visibilityPercentage: 10
+- tapOn:
+    id: "register_password_field"
+- inputText: ${output.password}
+
+- tapOn:
+    id: "login_submit_button"
+
+- extendedWaitUntil:
+    visible:
+      id: "home_category_all_chip"
+    timeout: 10000

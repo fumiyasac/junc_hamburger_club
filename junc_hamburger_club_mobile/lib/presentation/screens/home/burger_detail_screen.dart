@@ -137,10 +137,15 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
                     children: [
                       _TagChips(tags: burger.tags),
                       const SizedBox(height: 8),
-                      Text(
-                        burger.name,
-                        style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                          fontSize: 26,
+                      Semantics(
+                        identifier: 'detail_burger_name',
+                        label: burger.name,
+                        child: Text(
+                          burger.name,
+                          style: Theme.of(context)
+                              .textTheme
+                              .displayMedium
+                              ?.copyWith(fontSize: 26),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -601,24 +606,30 @@ class _BottomBar extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: ElevatedButton(
-                onPressed: isEnabled ? onAddToCart : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      inCart ? AppColors.accent : AppColors.primary,
-                  disabledBackgroundColor: cs.outlineVariant,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                child: Text(
-                  isEnabled
-                      ? (inCart
-                          ? '追加する ¥$_totalPrice'
-                          : 'カートに入れる ¥$_totalPrice')
-                      : '必須オプションを選択',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
+              child: Semantics(
+                identifier: 'detail_add_to_cart_button',
+                button: true,
+                enabled: isEnabled,
+                onTap: isEnabled ? onAddToCart : null,
+                child: ElevatedButton(
+                  onPressed: isEnabled ? onAddToCart : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        inCart ? AppColors.accent : AppColors.primary,
+                    disabledBackgroundColor: cs.outlineVariant,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: Text(
+                    isEnabled
+                        ? (inCart
+                            ? '追加する ¥$_totalPrice'
+                            : 'カートに入れる ¥$_totalPrice')
+                        : '必須オプションを選択',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
                   ),
                 ),
               ),

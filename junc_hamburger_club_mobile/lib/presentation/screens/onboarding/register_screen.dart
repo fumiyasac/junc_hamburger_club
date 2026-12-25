@@ -255,25 +255,30 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 const SizedBox(height: 16),
                 Center(
-                  child: TextButton(
-                    onPressed: _toggleMode,
-                    child: RichText(
-                      text: TextSpan(
-                        style: Theme.of(context).textTheme.bodyMedium,
-                        children: [
-                          TextSpan(
-                            text: isRegister
-                                ? 'すでにアカウントをお持ちの方は '
-                                : 'アカウントをお持ちでない方は ',
-                          ),
-                          TextSpan(
-                            text: isRegister ? 'ログイン' : '新規登録',
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
+                  child: Semantics(
+                    identifier: 'register_toggle_mode_button',
+                    button: true,
+                    onTap: _toggleMode,
+                    child: TextButton(
+                      onPressed: _toggleMode,
+                      child: RichText(
+                        text: TextSpan(
+                          style: Theme.of(context).textTheme.bodyMedium,
+                          children: [
+                            TextSpan(
+                              text: isRegister
+                                  ? 'すでにアカウントをお持ちの方は '
+                                  : 'アカウントをお持ちでない方は ',
                             ),
-                          ),
-                        ],
+                            TextSpan(
+                              text: isRegister ? 'ログイン' : '新規登録',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
