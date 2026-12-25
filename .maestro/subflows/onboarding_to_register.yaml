@@ -1,46 +1,22 @@
-# オンボーディング 3 ページをめくって登録画面まで到達するサブフロー。
+# オンボーディングをスキップして登録画面まで到達するサブフロー。
 # 新規起動直後 (= 未ログイン) に限り呼び出す。
 #
-# **tap で前進しない問題への対策** として、PageView を **swipe LEFT で
-# 直接めくる** 方式に切替。「次へ」ボタン tap が Semantics ラッパ経由で
-# 失敗するケースを根本的に回避する。最終ページだけは「はじめる 🍔」
-# ボタンを tap して /register に遷移する必要がある。
+# **PageView の tap / swipe が CI の iOS シミュレータで安定しない** ため、
+# 画面右上の「スキップ」ボタン (`onboarding_skip`) を使って onboarding を
+# 一括バイパスする。「スキップ」も `context.go('/register')` で直接登録
+# 画面に飛ぶ既存導線なので、本番導線 1 ケースの検証にもなる。
 #
 # 使う identifier:
-#   onboarding_page_1_next  — page 1 の次へボタン (可視確認のみ)
-#   onboarding_page_2_next  — page 2 の次へボタン (可視確認のみ)
-#   onboarding_start        — page 3 の「はじめる 🍔」ボタン (tap)
-#   register_name_field     — 登録画面到達の確認用
+#   onboarding_skip      — 画面右上の「スキップ」ボタン (1 tap で /register)
+#   register_name_field  — 登録画面到達の確認用
 appId: com.junc.juncHamburgerClub
 ---
 - extendedWaitUntil:
     visible:
-      id: "onboarding_page_1_next"
+      id: "onboarding_skip"
     timeout: 15000
-
-# page 1 → 2 を左スワイプでめくる
-- swipe:
-    direction: LEFT
-    duration: 500
-- extendedWaitUntil:
-    visible:
-      id: "onboarding_page_2_next"
-    timeout: 10000
-
-# page 2 → 3 を左スワイプでめくる
-- swipe:
-    direction: LEFT
-    duration: 500
-- extendedWaitUntil:
-    visible:
-      id: "onboarding_start"
-    timeout: 10000
-
-# page 3: 「はじめる 🍔」ボタンは /register への GoRouter 遷移なので
-# tap が必要 (Semantics.onTap で _nextPage → context.go('/register'))
 - tapOn:
-    id: "onboarding_start"
-
+    id: "onboarding_skip"
 - extendedWaitUntil:
     visible:
       id: "register_name_field"

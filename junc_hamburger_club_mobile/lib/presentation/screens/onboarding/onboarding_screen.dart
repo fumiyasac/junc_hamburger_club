@@ -63,13 +63,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Align(
               alignment: Alignment.topRight,
-              child: TextButton(
-                onPressed: () => context.go('/register'),
-                child: Text(
-                  'スキップ',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
+              child: Semantics(
+                // E2E はこの identifier で onboarding をスキップできる。
+                // PageView の tap/swipe が CI シミュレータで不安定なので、
+                // 1 tap で /register へ直行できるこのボタンを常用する。
+                identifier: 'onboarding_skip',
+                button: true,
+                onTap: () => context.go('/register'),
+                child: TextButton(
+                  onPressed: () => context.go('/register'),
+                  child: Text(
+                    'スキップ',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
