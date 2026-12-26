@@ -395,6 +395,49 @@ export async function getOrderById(req: AuthRequest, res: Response): Promise<voi
   res.json({ success: true, data: formatOrder(orderRows[0] as OrderRow, itemRows as OrderItemRow[], optionsByItemId) });
 }
 
+/**
+ * GET /orders/current
+ *
+ * ユーザーの「進行中 (= 終端ステータス未到達)」の注文を 1 件返す。
+ * 複数ある場合は最も新しい (created_at DESC) を返す。
+ * 進行中注文が無ければ 404 ORDER_NOT_FOUND (モバイルアプリの HomeScreen は
+ * 404 を null として扱うため、エラーではなく「進行中無し」として表示する)。
+ *
+ * 用途: モバイルアプリのホーム画面に表示される「進行中注文バナー」を
+ * アプリ起動時 / ホーム復帰時に取得するため。詳細 API (`GET /orders/:id`)
+ * と同じ fat shape (items + options snapshot) を返す。
+ */
+export async function getCurrentOrder(req: AuthRequest, res: Response): Promise<void> {
+  const userId = req.user!.userId;
+
+  // 終端ステータス (completed / cancelled) 以外で最新の 1 件
+  const [orderRows] = await pool.query<RowDataPacket[]>(
+    `SELECT * FROM orders
+     WHERE user_id = ?
+       AND status NOT IN ('completed', 'cancelled')
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [userId],
+  );
+
+  if (orderRows.length === 0) {
+    throw Errors.orderNotFound('current');
+  }
+
+  const order = orderRows[0] as OrderRow;
+  const [itemRows] = await pool.query<RowDataPacket[]>(
+    `SELECT oi.*, b.name AS burger_name, b.image_url AS burger_image_url
+     FROM order_items oi JOIN burgers b ON oi.burger_id = b.id WHERE oi.order_id = ?`,
+    [order.id],
+  );
+  const optionsByItemId = await loadOrderItemOptions([order.id]);
+
+  res.json({
+    success: true,
+    data: formatOrder(order, itemRows as OrderItemRow[], optionsByItemId),
+  });
+}
+
 export async function cancelOrder(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.user!.userId;
   const { orderId } = req.params;

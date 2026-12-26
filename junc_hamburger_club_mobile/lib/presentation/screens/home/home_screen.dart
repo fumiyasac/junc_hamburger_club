@@ -20,11 +20,43 @@ import '../../widgets/shimmer_loading.dart';
 /// reviewCount / isPopular / isAvailable` のみ。全て上記エンドポイントの
 /// fixture (`test/fixtures/api/burgers_list.json`) に存在するため、
 /// USE_MOCK=false でも破綻しない。MockData にしか無い値は参照しない。
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // ホーム起動時に「進行中注文」をサーバから取得 (バナー表示用)。
+    // API 側は 404 で null、ない場合は currentOrder が clear される。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(orderViewModelProvider.notifier).loadCurrentOrder();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // フォアグラウンド復帰時にも再取得。他タブで注文完了/キャンセルされた
+    // 直後にホームに戻った場合もバナーが正しく更新されるように。
+    if (state == AppLifecycleState.resumed) {
+      ref.read(orderViewModelProvider.notifier).loadCurrentOrder();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final homeState = ref.watch(homeViewModelProvider);
     final user = ref.watch(authViewModelProvider.select((s) => s.user));
     final currentOrder = ref.watch(
@@ -54,8 +86,13 @@ class HomeScreen extends ConsumerWidget {
           ),
           data: (state) => RefreshIndicator(
             color: AppColors.primary,
-            onRefresh: () =>
+            onRefresh: () async {
+              // pull-to-refresh でバーガー一覧と同時に現在注文も再取得
+              await Future.wait([
                 ref.read(homeViewModelProvider.notifier).refresh(),
+                ref.read(orderViewModelProvider.notifier).loadCurrentOrder(),
+              ]);
+            },
             child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(child: _Header(userName: user?.name)),
