@@ -82,6 +82,14 @@ class PickupSlotFullException extends ApiException {
       : super('PICKUP_SLOT_FULL', message, {'slotAt': slotAt});
 }
 
+/// user-api の PUT /orders/:id/cancel が返す 409 ORDER_NOT_CANCELLABLE 専用例外。
+/// 受付中 (received) 以外のステータスでキャンセルを試みた場合に投げられる。
+class OrderNotCancellableException extends ApiException {
+  const OrderNotCancellableException(
+      [String message = 'この注文はキャンセルできない状態です'])
+      : super('ORDER_NOT_CANCELLABLE', message, null);
+}
+
 class OptionOutOfStockAtOrderException extends ApiException {
   final String itemId;
   final String optionId;
