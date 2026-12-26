@@ -99,7 +99,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              // ホームのブランドヘッダー → 最初のセクションまでの gap (20) に
+              // 揃える: 入力下 16 + セクションヘッダー上 0 = 近い余白感に
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: Semantics(
                 identifier: 'search_input',
                 child: TextField(
@@ -211,7 +213,7 @@ class _Body extends StatelessWidget {
               onClear: onClearHistory,
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
         SliverToBoxAdapter(
           child: _SuggestionSection(
@@ -219,7 +221,7 @@ class _Body extends StatelessWidget {
             onTap: onSuggestionTap,
           ),
         ),
-        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
         SliverToBoxAdapter(
           child: _CategoryChipRow(
             categories: state.categories,
@@ -272,6 +274,8 @@ class _Body extends StatelessWidget {
   }
 }
 
+/// セクション見出し。ホームの `home_screen.dart._SectionHeader` と同じ
+/// paddings / titleMedium に揃える。
 class _SectionHeader extends StatelessWidget {
   final String title;
   final Widget? trailing;
@@ -281,15 +285,11 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
+      padding: EdgeInsets.fromLTRB(20, 0, trailing != null ? 8 : 20, 12),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ),
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
           if (trailing != null) trailing!,
         ],
       ),
@@ -375,6 +375,8 @@ class _SuggestionSection extends StatelessWidget {
   }
 }
 
+/// サジェストタグ用の pill。ホームの NewsCard._CategoryPill と同じ
+/// 配色 (primaryLight 透過 0.25 + primaryDark 文字 + w800) に揃える。
 class _SuggestionChip extends StatelessWidget {
   final String label;
   final ValueChanged<String> onTap;
@@ -392,7 +394,7 @@ class _SuggestionChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight.withValues(alpha: 0.18),
+            color: AppColors.primaryLight.withValues(alpha: 0.25),
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
@@ -401,7 +403,7 @@ class _SuggestionChip extends StatelessWidget {
               color: cs.brightness == Brightness.dark
                   ? AppColors.primaryLight
                   : AppColors.primaryDark,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               fontSize: 13,
             ),
           ),
