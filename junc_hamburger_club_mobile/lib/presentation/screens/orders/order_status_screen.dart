@@ -103,6 +103,16 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
                       _CompletedActions()
                     else if (displayOrder.status != OrderStatus.cancelled)
                       _WaitingMessage(),
+                    // `received` ステータスのみキャンセル可能 (user-api が
+                    // 他ステータスは ORDER_NOT_CANCELLABLE を返すのに合わせる)。
+                    if (displayOrder.status == OrderStatus.received) ...[
+                      const SizedBox(height: 16),
+                      _CancelOrderButton(
+                        orderId: displayOrder.id,
+                        onCancelled: (cancelled) =>
+                            setState(() => _order = cancelled),
+                      ),
+                    ],
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -623,6 +633,127 @@ class _WaitingMessage extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 「注文をキャンセル」ボタン (受付中ステータスのみ表示される前提)。
+/// タップ → 確認ダイアログ → キャンセル実行 → 成功 snackbar + onCancelled
+/// コールバックで親へキャンセル後 Order を渡して画面を更新。
+class _CancelOrderButton extends ConsumerStatefulWidget {
+  final String orderId;
+  final void Function(Order cancelled) onCancelled;
+
+  const _CancelOrderButton({
+    required this.orderId,
+    required this.onCancelled,
+  });
+
+  @override
+  ConsumerState<_CancelOrderButton> createState() =>
+      _CancelOrderButtonState();
+}
+
+class _CancelOrderButtonState extends ConsumerState<_CancelOrderButton> {
+  bool _submitting = false;
+
+  Future<void> _confirmAndCancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: const Text('注文をキャンセル'),
+        content: const Text(
+          'この注文をキャンセルしますか?\n受付中の間だけキャンセルできます。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('戻る'),
+          ),
+          Semantics(
+            identifier: 'order_cancel_confirm_button',
+            button: true,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('キャンセルする'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _submitting = true);
+    final cancelled = await ref
+        .read(orderViewModelProvider.notifier)
+        .cancelOrder(widget.orderId);
+    if (!mounted) return;
+    setState(() => _submitting = false);
+
+    if (cancelled != null) {
+      widget.onCancelled(cancelled);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('注文をキャンセルしました'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    } else {
+      final err = ref.read(orderViewModelProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(err ?? 'キャンセルに失敗しました'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: Semantics(
+        identifier: 'order_cancel_button',
+        button: true,
+        enabled: !_submitting,
+        child: OutlinedButton.icon(
+          onPressed: _submitting ? null : _confirmAndCancel,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.error,
+            side: const BorderSide(color: AppColors.error),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          icon: _submitting
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.cancel_outlined),
+          label: const Text(
+            '注文をキャンセル',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
       ),
     );
   }

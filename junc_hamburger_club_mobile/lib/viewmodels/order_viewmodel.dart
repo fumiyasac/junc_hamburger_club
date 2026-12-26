@@ -105,4 +105,32 @@ class OrderViewModel extends Notifier<OrderState> {
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
+
+  /// 注文をキャンセルする。成功したら cancelled になった Order を返し、
+  /// currentOrder / orderHistory の該当 Order を差し替える。
+  /// 失敗 (キャンセル不可ステータス 等) は null を返し、state.error に文言を入れる。
+  Future<Order?> cancelOrder(String orderId) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final cancelled =
+          await ref.read(orderRepositoryProvider).cancelOrder(orderId);
+      // 履歴の該当行を差し替え
+      final updatedHistory = state.orderHistory
+          .map((o) => o.id == orderId ? cancelled : o)
+          .toList();
+      // currentOrder が同じ注文ならクリア (「進行中」ではなくなった)
+      final shouldClearCurrent = state.currentOrder?.id == orderId;
+      state = state.copyWith(
+        orderHistory: updatedHistory,
+        isLoading: false,
+        clearCurrentOrder: shouldClearCurrent,
+      );
+      // ステータス変化を banner / haptic にも通知
+      ref.read(orderStatusNotifierProvider.notifier).notify(cancelled);
+      return cancelled;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return null;
+    }
+  }
 }

@@ -14,4 +14,10 @@ abstract class OrderRepository {
   Future<Order?> getOrderById(String id);
   Future<Order?> getCurrentOrder();
   Future<List<Order>> getOrderHistory();
+
+  /// 注文をキャンセルする。user-api `PUT /orders/:id/cancel` に対応。
+  /// サーバー側は `received` ステータスのみ受け付け、他ステータスは
+  /// `ORDER_NOT_CANCELLABLE` を返す (ApiException にマップされる)。
+  /// 成功時はキャンセル後の Order (status=cancelled) を返す。
+  Future<Order> cancelOrder(String id);
 }

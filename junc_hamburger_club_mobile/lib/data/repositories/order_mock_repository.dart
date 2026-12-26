@@ -79,7 +79,28 @@ class MockOrderRepository implements OrderRepository {
     return _orders.map(_withSimulatedStatus).toList().reversed.toList();
   }
 
+  @override
+  Future<Order> cancelOrder(String id) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    final idx = _orders.indexWhere((o) => o.id == id);
+    if (idx == -1) {
+      throw Exception('注文が見つかりません');
+    }
+    // user-api と挙動を合わせて `received` 以外はキャンセル不可とする
+    final current = _withSimulatedStatus(_orders[idx]);
+    if (current.status != OrderStatus.received) {
+      throw Exception('この注文はキャンセルできない状態です');
+    }
+    final cancelled = _orders[idx].copyWith(status: OrderStatus.cancelled);
+    _orders[idx] = cancelled;
+    return cancelled;
+  }
+
   Order _withSimulatedStatus(Order order) {
+    // 一度 cancelled になった注文は時系列シミュレーションから除外する
+    if (order.status == OrderStatus.cancelled) {
+      return order;
+    }
     final elapsed = DateTime.now().difference(order.createdAt);
     OrderStatus status;
 

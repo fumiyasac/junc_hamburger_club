@@ -95,4 +95,16 @@ class ApiOrderRepository implements OrderRepository {
       throw mapDioException(e);
     }
   }
+
+  @override
+  Future<Order> cancelOrder(String id) async {
+    try {
+      final res = await _client.put<Map<String, dynamic>>(
+        '${ApiConstants.orders}/$id/cancel',
+      );
+      return Order.fromJson(res.data!['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
 }

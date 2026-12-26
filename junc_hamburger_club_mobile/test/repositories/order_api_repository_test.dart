@@ -132,4 +132,46 @@ void main() {
     final order = await repo.getCurrentOrder();
     expect(order, isNull);
   });
+
+  test('cancelOrder: 200 → 返却 Order が cancelled ステータス', () async {
+    adapter.onPut(
+      '/orders/o123/cancel',
+      (server) => server.reply(200, {
+        'success': true,
+        'data': {
+          'id': 'o123',
+          'orderNumber': 'JUNC-20261219-0001',
+          'status': 'cancelled',
+          'items': <dynamic>[],
+          'totalAmount': 1000,
+          'taxAmount': 90,
+          'createdAt': '2026-12-19T12:00:00+09:00',
+        },
+      }),
+    );
+
+    final order = await repo.cancelOrder('o123');
+
+    expect(order.id, 'o123');
+    expect(order.status.name, 'cancelled');
+  });
+
+  test('cancelOrder: 409 ORDER_NOT_CANCELLABLE → OrderNotCancellableException',
+      () async {
+    adapter.onPut(
+      '/orders/o456/cancel',
+      (server) => server.reply(409, {
+        'success': false,
+        'error': {
+          'code': 'ORDER_NOT_CANCELLABLE',
+          'message': 'この注文はキャンセルできない状態です',
+        },
+      }),
+    );
+
+    expect(
+      repo.cancelOrder('o456'),
+      throwsA(isA<OrderNotCancellableException>()),
+    );
+  });
 }

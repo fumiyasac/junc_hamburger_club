@@ -11,6 +11,8 @@ import 'package:junc_hamburger_club/viewmodels/order_viewmodel.dart';
 class _FakeOrderRepo implements OrderRepository {
   String? lastPickupAt;
   Order? currentOrderReturn;
+  String? lastCancelledId;
+  Exception? cancelError;
 
   @override
   Future<Order> createOrder(
@@ -39,6 +41,21 @@ class _FakeOrderRepo implements OrderRepository {
 
   @override
   Future<List<Order>> getOrderHistory() async => const [];
+
+  @override
+  Future<Order> cancelOrder(String id) async {
+    lastCancelledId = id;
+    if (cancelError != null) throw cancelError!;
+    return Order(
+      id: id,
+      orderNumber: 'JUNC-20261219-0001',
+      status: OrderStatus.cancelled,
+      items: const [],
+      totalAmount: 1000,
+      taxAmount: 90,
+      createdAt: DateTime(2026, 12, 19, 12),
+    );
+  }
 }
 
 ProviderContainer _buildContainer(_FakeOrderRepo repo) {
@@ -83,6 +100,53 @@ void main() {
     // 2 回目: 進行中注文が無くなった (null)
     repo.currentOrderReturn = null;
     await container.read(orderViewModelProvider.notifier).loadCurrentOrder();
+    expect(container.read(orderViewModelProvider).currentOrder, isNull);
+  });
+
+  test('cancelOrder: 成功時 Repository に id が渡り、cancelled Order が返る',
+      () async {
+    final repo = _FakeOrderRepo();
+    final container = _buildContainer(repo);
+
+    final cancelled = await container
+        .read(orderViewModelProvider.notifier)
+        .cancelOrder('o1');
+
+    expect(repo.lastCancelledId, 'o1');
+    expect(cancelled?.status, OrderStatus.cancelled);
+    expect(container.read(orderViewModelProvider).error, isNull);
+  });
+
+  test('cancelOrder: 失敗時 null を返し state.error にメッセージが入る',
+      () async {
+    final repo = _FakeOrderRepo()
+      ..cancelError = Exception('この注文はキャンセルできない状態です');
+    final container = _buildContainer(repo);
+
+    final result = await container
+        .read(orderViewModelProvider.notifier)
+        .cancelOrder('o1');
+
+    expect(result, isNull);
+    expect(
+      container.read(orderViewModelProvider).error,
+      contains('キャンセルできない状態'),
+    );
+  });
+
+  test('cancelOrder: currentOrder が同じ id なら clear される', () async {
+    final repo = _FakeOrderRepo();
+    final container = _buildContainer(repo);
+
+    // 先に createOrder で currentOrder をセット
+    await container
+        .read(orderViewModelProvider.notifier)
+        .createOrder(const []);
+    expect(container.read(orderViewModelProvider).currentOrder?.id, 'o1');
+
+    await container
+        .read(orderViewModelProvider.notifier)
+        .cancelOrder('o1');
     expect(container.read(orderViewModelProvider).currentOrder, isNull);
   });
 }
