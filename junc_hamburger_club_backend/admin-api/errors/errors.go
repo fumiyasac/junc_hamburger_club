@@ -98,3 +98,12 @@ func OrderInvalidStatusTransition(c *gin.Context, current, requested string, all
 		http.StatusConflict,
 		map[string]any{"current": current, "requested": requested, "allowed": allowed})
 }
+func CategoryNotFound(c *gin.Context, id string) {
+	RespondCode(c, "CATEGORY_NOT_FOUND", "指定のカテゴリが見つかりません",
+		http.StatusNotFound, map[string]any{"categoryId": id})
+}
+func CategoryReferencedByBurgers(c *gin.Context) {
+	RespondCode(c, "CATEGORY_REFERENCED_BY_BURGERS",
+		"このカテゴリを使っているバーガーがあるため削除できません。先にバーガー側のカテゴリを変更してください",
+		http.StatusConflict, nil)
+}

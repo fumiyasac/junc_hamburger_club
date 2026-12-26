@@ -6,6 +6,19 @@ export interface Category {
   displayOrder: number
 }
 
+// 管理画面向け (admin-api `/categories`)。公開用 `Category` に isActive を追加。
+export interface AdminCategory extends Category {
+  isActive: boolean
+}
+
+export interface AdminCategoryInput {
+  name: string
+  emoji: string
+  description: string | null
+  displayOrder: number
+  isActive: boolean
+}
+
 export interface Option {
   id: string
   name: string

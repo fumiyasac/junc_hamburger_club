@@ -29,6 +29,7 @@ func Setup(db *sql.DB, cfg *config.Config) *gin.Engine {
 	pickupH := &handlers.PickupHandler{DB: db}
 	optionsH := &handlers.OptionsHandler{DB: db}
 	appConfigH := &handlers.AppConfigHandler{DB: db}
+	categoryH := &handlers.CategoryHandler{DB: db}
 
 	api := r.Group("/api/v1/admin")
 
@@ -72,6 +73,13 @@ func Setup(db *sql.DB, cfg *config.Config) *gin.Engine {
 		// アプリ設定
 		protected.GET("/app-config", appConfigH.Get)
 		protected.PUT("/app-config", appConfigH.Update)
+
+		// カテゴリ管理 (burger_categories の CRUD)
+		protected.GET("/categories", categoryH.ListCategories)
+		protected.POST("/categories", categoryH.CreateCategory)
+		protected.PUT("/categories/:id", categoryH.UpdateCategory)
+		protected.PUT("/categories/:id/toggle", categoryH.ToggleActive)
+		protected.DELETE("/categories/:id", categoryH.DeleteCategory)
 	}
 
 	return r

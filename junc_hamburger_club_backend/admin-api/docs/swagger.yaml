@@ -34,6 +34,27 @@ components:
       bearerFormat: JWT
 
   schemas:
+    AdminCategory:
+      type: object
+      required: [id, name, emoji, displayOrder, isActive]
+      properties:
+        id: { type: string, example: "1" }
+        name: { type: string, example: "クラシック" }
+        emoji: { type: string, example: "🍔" }
+        description: { type: string, nullable: true, example: "定番のバーガー" }
+        displayOrder: { type: integer, example: 10 }
+        isActive: { type: boolean, example: true }
+
+    AdminCategoryInput:
+      type: object
+      required: [name, emoji, displayOrder]
+      properties:
+        name: { type: string, maxLength: 100 }
+        emoji: { type: string, maxLength: 10 }
+        description: { type: string, nullable: true }
+        displayOrder: { type: integer, default: 0 }
+        isActive: { type: boolean, default: true }
+
     AdminLoginRequest:
       type: object
       required: [email, password]
@@ -1302,6 +1323,108 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '400':
           description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ── Categories (バーガーカテゴリ CRUD) ──────────────────────────────────
+  /categories:
+    get:
+      tags: [Categories]
+      summary: バーガーカテゴリ一覧
+      description: display_order 昇順 / id 昇順で全件返す。is_active=false も含む。
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: カテゴリ一覧
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminCategory' }
+    post:
+      tags: [Categories]
+      summary: バーガーカテゴリ作成
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCategoryInput' }
+      responses:
+        '201':
+          description: 作成成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties: { id: { type: string } }
+
+  /categories/{id}:
+    put:
+      tags: [Categories]
+      summary: バーガーカテゴリ更新
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCategoryInput' }
+      responses:
+        '200': { description: 更新成功 }
+        '404':
+          description: CATEGORY_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [Categories]
+      summary: バーガーカテゴリ削除
+      description: |
+        burgers から参照されていると 409 `CATEGORY_REFERENCED_BY_BURGERS` を返す。
+        非表示にしたい場合は PUT `/categories/{id}/toggle` を使う。
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 削除成功 }
+        '404':
+          description: CATEGORY_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: CATEGORY_REFERENCED_BY_BURGERS
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /categories/{id}/toggle:
+    put:
+      tags: [Categories]
+      summary: バーガーカテゴリの表示/非表示を反転
+      security:
+        - BearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: トグル成功 }
+        '404':
+          description: CATEGORY_NOT_FOUND
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
