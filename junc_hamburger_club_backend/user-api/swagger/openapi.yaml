@@ -1097,6 +1097,41 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /orders/current:
+    get:
+      tags: [Orders]
+      summary: 進行中注文の取得
+      description: |
+        ログイン中ユーザーの「進行中 (`completed` / `cancelled` 以外)」の注文のうち、
+        最新 (created_at DESC) の 1 件を返す。モバイルアプリのホーム画面に表示される
+        「オーダー中」バナーで使われる。進行中注文が無い場合は **404 ORDER_NOT_FOUND** を返す
+        (エラーではなく「進行中無し」と解釈される設計)。レスポンスは `GET /orders/{orderId}` と
+        同じ fat shape (items + options snapshot)。
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: 進行中注文の詳細
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Order'
+        '404':
+          description: 進行中注文なし (`ORDER_NOT_FOUND`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   /orders/{orderId}:
     get:
       tags: [Orders]
