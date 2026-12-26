@@ -8,6 +8,8 @@ import { formatDate, formatPickupTime, formatPrice, ORDER_STATUS_COLOR, ORDER_ST
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import { usePolling } from '@/hooks/usePolling'
 import { useSetNewOrderCount } from '@/components/admin/NewOrdersContext'
+import { downloadCsv, toCsv } from '@/lib/csv'
+import { buildCsvFilename, ordersToCsvRows } from '@/lib/order_csv'
 
 const STATUSES = ['', 'received', 'preparing', 'ready', 'completed', 'cancelled']
 const STATUS_LABELS: Record<string, string> = {
@@ -161,6 +163,22 @@ export default function AdminOrdersPage() {
               className="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-50"
             >
               🔄 更新
+            </button>
+            <button
+              data-testid="export-csv"
+              onClick={() => {
+                // 現在表示中 (= filter 適用後) の orders のみを CSV 化。
+                // 全期間が欲しい場合は filter を外して再取得してから export する。
+                if (orders.length === 0) return
+                downloadCsv(buildCsvFilename(), toCsv(ordersToCsvRows(orders)))
+              }}
+              disabled={orders.length === 0}
+              className="text-xs px-2 py-1 rounded bg-primary text-white font-bold hover:bg-primary/90 disabled:opacity-50"
+              title={orders.length === 0
+                ? '表示中の注文がありません'
+                : `現在の ${orders.length} 件を CSV エクスポート`}
+            >
+              📥 CSV
             </button>
           </div>
         </div>
