@@ -465,6 +465,61 @@ paths:
                   data:
                     $ref: '#/components/schemas/DashboardStats'
 
+  /dashboard/sales-timeseries:
+    get:
+      tags: [Dashboard]
+      summary: 日次売上タイムシリーズ (過去 N 日)
+      description: |
+        過去 N 日分 (既定 7、最小 1、最大 30 にクランプ) の 日次売上・注文件数を返す。
+        該当日に注文が無い日は `{orderCount: 0, revenue: 0}` の点で埋まるため、
+        クライアント側で date の連続性を考慮せずそのままグラフ描画できる。
+        JST 日付で集計 (`DATE(created_at)` + `time_zone='+09:00'`)。
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          description: 過去何日分を返すか (1〜30)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 30
+            default: 7
+      responses:
+        '200':
+          description: 日次売上データ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      days:
+                        type: integer
+                        example: 7
+                      points:
+                        type: array
+                        items:
+                          type: object
+                          required: [date, orderCount, revenue]
+                          properties:
+                            date:
+                              type: string
+                              description: YYYY-MM-DD (JST)
+                              example: '2026-12-25'
+                            orderCount:
+                              type: integer
+                              example: 12
+                            revenue:
+                              type: number
+                              format: double
+                              example: 18400
+
   # ── Burgers ──────────────────────────────────────────────────────────
   /burgers:
     get:

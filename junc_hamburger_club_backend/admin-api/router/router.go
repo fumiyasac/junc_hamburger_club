@@ -38,6 +38,7 @@ func Setup(db *sql.DB, cfg *config.Config) *gin.Engine {
 	protected.Use(middleware.AdminAuth(cfg.AdminJWTSecret))
 	{
 		protected.GET("/dashboard", dashH.GetStats)
+		protected.GET("/dashboard/sales-timeseries", dashH.GetSalesTimeseries)
 
 		protected.GET("/burgers", burgerH.ListBurgers)
 		protected.GET("/burgers/:id", burgerH.GetBurger)

@@ -233,6 +233,18 @@ export interface DashboardStats {
   popularBurgers: { name: string; count: number }[]
 }
 
+/** 1 日分の売上・注文件数。`date` は JST の `YYYY-MM-DD`。 */
+export interface SalesTimeseriesPoint {
+  date: string
+  orderCount: number
+  revenue: number
+}
+
+export interface SalesTimeseriesResponse {
+  days: number
+  points: SalesTimeseriesPoint[]
+}
+
 // アプリ設定 (app_config)。詳細は docs/app_config_rules.md
 export interface AppConfig {
   maintenance: {
