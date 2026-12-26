@@ -58,6 +58,36 @@ void main() {
           reason: 'バーガー詳細の optionGroups が消えた — #56 の契約違反');
     });
 
+    test('optionGroups の各要素と options に必須キーが揃っている', () {
+      final data = loadFixtureData('burger_detail.json');
+      final groups =
+          (data['optionGroups'] as List).cast<Map<String, dynamic>>();
+      if (groups.isEmpty) return; // 空でも契約テストは skip せず pass
+      // group レベル必須キー
+      const groupKeys = [
+        'id',
+        'name',
+        'isRequired',
+        'minSelect',
+        'maxSelect',
+        'options',
+      ];
+      for (final k in groupKeys) {
+        expect(groups.first.containsKey(k), isTrue,
+            reason: 'optionGroups[0] に $k が無い (backend 側 rename 疑い)');
+      }
+      final options =
+          (groups.first['options'] as List).cast<Map<String, dynamic>>();
+      if (options.isEmpty) return;
+      // option レベル必須キー (UI が priceDelta / isAvailable を直接参照)
+      const optionKeys = ['id', 'name', 'priceDelta', 'isAvailable'];
+      for (final k in optionKeys) {
+        expect(options.first.containsKey(k), isTrue,
+            reason:
+                'optionGroups[0].options[0] に $k が無い (UI の金額反映 / 売切表示に影響)');
+      }
+    });
+
     test('一覧 /orders の items[0] に optionCount がある (slim shape)', () {
       final data = loadFixtureData('orders_list.json');
       final orders = (data['orders'] as List).cast<Map<String, dynamic>>();

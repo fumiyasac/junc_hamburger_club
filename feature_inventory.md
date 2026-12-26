@@ -39,7 +39,7 @@
 |  | オーダー中バナー | ✅ | ✅ | ⚠️ | API `GET /orders/current` 未配線 |
 |  | 人気タグ表示 | ✅ | ✅ | ✅ | isPopular フラグ |
 | 詳細 | バーガー詳細 | ✅ | ✅ | ✅ | |
-|  | オプション選択 UI | ✅ | ✅ | ⚠️ | API `GET /burgers/:id` の optionGroups が contract 待ち |
+|  | オプション選択 UI | ✅ | ✅ | ✅ | optionGroups 配線 + UI 金額反映 contract 保証済 (PR #199) |
 |  | 数量 +/- / カート追加 | ✅ | ✅ | ✅ | |
 | 検索 | debounce 検索 | ✅ | ✅ | ✅ | 400ms debounce |
 |  | 検索履歴 (SharedPreferences) | ✅ | ✅ | ✅ | |
@@ -213,15 +213,15 @@ _該当なし_ — 現状でも全コンポーネント demo 可能。
 
 ショーケース体感インパクト × 工数で優先度付け:
 
-| 順 | タスク | 対象 | 工数感 | 備考 |
+| 順 | タスク | 対象 | 工数感 | ステータス |
 |---|---|---|---|---|
-| 1 | Mobile: 注文キャンセル UI 追加 | mobile のみ | S | API 既存、UI 追加のみ |
-| 2 | Mobile: `GET /orders/current` 配線 | user-api + mobile | M | endpoint 追加 + Api repo + VM 配線 |
-| 3 | Mobile: 詳細 optionGroups 配線確認 + UI 金額反映 | user-api + mobile | M | fixture + Api repo 確認、detail UI 磨き |
-| 4 | Webfront 管理: ダッシュボード時系列グラフ | webfront のみ | M | Recharts 導入 + 既存データ加工 |
-| 5 | Webfront 管理: 注文 CSV エクスポート | webfront のみ | S | クライアント生成で可 |
-| 6 | Webfront 管理: バーガーカテゴリ CRUD | admin-api + webfront | M | admin-api endpoint 追加 + UI ページ 1 本 |
-| 7 | user-api / admin-api: OpenAPI 補足 | docs のみ | S | 時間ある時に |
+| 1 | Mobile: 注文キャンセル UI 追加 | mobile のみ | S | ✅ PR #197 merged |
+| 2 | Mobile: `GET /orders/current` 配線 | user-api + mobile | M | ✅ PR #198 merged |
+| 3 | Mobile: 詳細 optionGroups 配線確認 + UI 金額反映 | user-api + mobile | M | ✅ 実装は既完、テスト強化で確証 (本 PR) |
+| 4 | Webfront 管理: ダッシュボード時系列グラフ | webfront のみ | M | 次 |
+| 5 | Webfront 管理: 注文 CSV エクスポート | webfront のみ | S | |
+| 6 | Webfront 管理: バーガーカテゴリ CRUD | admin-api + webfront | M | |
+| 7 | user-api / admin-api: OpenAPI 補足 | docs のみ | S | |
 
 S = 半日以内、M = 1 日程度、L = 2〜3 日
 
