@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { adminAppConfigApi, adminDashboardApi, adminPickupApi } from '@/lib/api'
-import { AppConfig, DashboardStats, AdminPickupSlotList } from '@/lib/types'
+import { AppConfig, DashboardStats, AdminPickupSlotList, SalesTimeseriesResponse } from '@/lib/types'
 import { formatPrice, formatPickupTime, toJstDateKey } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
+import SalesTimeseriesChart from '@/components/admin/SalesTimeseriesChart'
 import { usePolling } from '@/hooks/usePolling'
 
 // 未ログインは proxy.ts が /admin/login へ弾くため、
@@ -23,6 +24,12 @@ export default function DashboardPage() {
   const { data: pickupSlots } = usePolling<AdminPickupSlotList>(
     ['/admin-pickup-slots', todayKey],
     () => adminPickupApi.slots(todayKey),
+  )
+  // 過去 7 日の売上チャート。pickup slot と同じ 10 秒ポーリング
+  // (SWR のキャッシュで実際の fetch は節度ある頻度になる)
+  const { data: salesTimeseries } = usePolling<SalesTimeseriesResponse>(
+    '/admin-dashboard-sales-timeseries-7d',
+    () => adminDashboardApi.salesTimeseries(7),
   )
 
   // appConfig は AdminMaintenanceBanner で既に 30 秒ポーリングされているため、
@@ -93,6 +100,19 @@ export default function DashboardPage() {
                   )}
                 </div>
               </div>
+            </div>
+
+            {/* 直近 7 日の売上推移 */}
+            <div className="card p-6 mt-6">
+              <h2 className="font-bold text-lg mb-4">直近 7 日の売上</h2>
+              {salesTimeseries ? (
+                <SalesTimeseriesChart
+                  points={salesTimeseries.points}
+                  todayDate={todayKey}
+                />
+              ) : (
+                <p className="text-gray-400 text-sm">読み込み中...</p>
+              )}
             </div>
 
             {/* 本日の受け取り予定タイムライン */}

@@ -128,6 +128,20 @@ type DashboardStats struct {
 	} `json:"popularBurgers"`
 }
 
+// SalesTimeseriesPoint は 1 日分の売上・注文件数。
+// date は JST の YYYY-MM-DD 文字列。該当日に注文が無ければ両方 0。
+type SalesTimeseriesPoint struct {
+	Date        string  `json:"date"`
+	OrderCount  int     `json:"orderCount"`
+	Revenue     float64 `json:"revenue"`
+}
+
+// SalesTimeseriesResponse は /dashboard/sales-timeseries のレスポンス。
+type SalesTimeseriesResponse struct {
+	Days   int                    `json:"days"`
+	Points []SalesTimeseriesPoint `json:"points"`
+}
+
 type AdminLoginRequest struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required"`

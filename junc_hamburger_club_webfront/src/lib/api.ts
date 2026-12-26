@@ -239,6 +239,14 @@ export const adminUserApi = {
 
 export const adminDashboardApi = {
   stats: () => adminRequest<import('./types').DashboardStats>('/dashboard'),
+  /**
+   * 過去 N 日分 (既定 7、最小 1、最大 30) の日次売上/注文件数を取得する。
+   * 該当日に注文が無い日は {orderCount:0, revenue:0} の点で埋まる。
+   */
+  salesTimeseries: (days = 7) =>
+    adminRequest<import('./types').SalesTimeseriesResponse>(
+      `/dashboard/sales-timeseries?days=${days}`,
+    ),
 }
 
 export const adminOptionsApi = {
