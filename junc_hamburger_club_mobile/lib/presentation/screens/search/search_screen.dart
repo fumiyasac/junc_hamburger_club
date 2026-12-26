@@ -4,17 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/burger.dart';
+import '../../../data/models/category.dart';
 import '../../../viewmodels/cart_viewmodel.dart';
 import '../../../viewmodels/search_viewmodel.dart';
 import '../../widgets/burger_card.dart';
 import '../../widgets/shimmer_loading.dart';
 
-/// 検索画面。GET /burgers?q=... を叩いて (ApiBurgerRepository 経由) 結果表示する。
+/// 検索 + 閲覧画面。
 ///
-/// - 400ms debounce で API 連打を抑制
-/// - サジェスト chip をタップすると TextField にそのキーワードを入れて即検索
-/// - エラー状態 (ApiException 含む) は再試行可能な UI で表示
-/// - Maestro E2E 用の Semantics identifier を主要要素に付与
+/// - 入力があるとき: `GET /burgers?q=...` の結果を 2 列 grid 表示
+/// - 入力が無いとき: カテゴリ chip で絞り込みつつ `GET /burgers` (または
+///   `GET /burgers?categoryId=:id`) で全商品を 2 列 grid 表示 (= Web の
+///   `/menu` ページ相当)。履歴 + タグサジェストも併せて提示
+/// - 配色・セクション見出し・カードはホームと統一
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -29,16 +31,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   static const _suggestionTags = ['人気', 'ヘルシー', '辛い', 'プレミアム', 'ヴィーガン'];
   static const _debounceDuration = Duration(milliseconds: 400);
-
-  @override
-  void initState() {
-    super.initState();
-    // 検索画面に来た時点でキーボードを開く (タブ切替直後はキーボードは閉じたまま
-    // にしたいケースもあるので requestFocus を遅延実行)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusNode.requestFocus();
-    });
-  }
 
   @override
   void dispose() {
@@ -56,7 +48,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     });
   }
 
-  /// サジェスト chip タップ: TextField にキーワードを入れて即検索 (debounce なし)
   void _applySuggestion(String tag) {
     _searchController.text = tag;
     _searchController.selection = TextSelection.fromPosition(
@@ -71,26 +62,44 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _searchController.clear();
     _debounce?.cancel();
     ref.read(searchViewModelProvider.notifier).clearSearch();
-    _focusNode.requestFocus();
+  }
+
+  void _showAddedSnackbar(BuildContext context, String name) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$name をカートに追加しました 🛒'),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final searchState = ref.watch(searchViewModelProvider);
+    final state = ref.watch(searchViewModelProvider);
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
+            // ─── ヘッダー + 検索バー (ホームと同じ paddings) ───
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Text(
-                '🔍 バーガーを探す',
-                style: Theme.of(context).textTheme.titleLarge,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: RichText(
+                text: TextSpan(
+                  style: Theme.of(context).textTheme.titleLarge,
+                  children: const [
+                    TextSpan(text: '🔍 '),
+                    TextSpan(text: 'メニューを探す'),
+                  ],
+                ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Semantics(
                 identifier: 'search_input',
                 child: TextField(
@@ -101,19 +110,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     hintText: 'バーガー名・タグで検索...',
                     prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.45),
+                      color: cs.onSurface.withValues(alpha: 0.45),
                     ),
-                    suffixIcon: searchState.hasQuery
+                    suffixIcon: state.hasQuery
                         ? IconButton(
                             icon: Icon(
                               Icons.clear_rounded,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.45),
+                              color: cs.onSurface.withValues(alpha: 0.6),
                             ),
                             onPressed: _clear,
                           )
@@ -124,34 +127,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             ),
             Expanded(
-              child: _SearchBody(
-                searchState: searchState,
+              child: _Body(
+                state: state,
                 suggestionTags: _suggestionTags,
                 onSuggestionTap: _applySuggestion,
                 onRetry: () => ref
                     .read(searchViewModelProvider.notifier)
-                    .search(searchState.query),
+                    .search(state.query),
                 onRemoveHistory: (q) => ref
                     .read(searchViewModelProvider.notifier)
                     .removeFromHistory(q),
                 onClearHistory: () => ref
                     .read(searchViewModelProvider.notifier)
                     .clearHistory(),
+                onSelectCategory: (id) => ref
+                    .read(searchViewModelProvider.notifier)
+                    .selectCategory(id),
                 onBurgerTap: (id) => context.push('/burger/$id'),
                 onAddToCart: (burger) {
                   ref
                       .read(cartViewModelProvider.notifier)
                       .addToCart(burger, 1);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${burger.name} をカートに追加しました 🛒'),
-                      backgroundColor: AppColors.primary,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  );
+                  _showAddedSnackbar(context, burger.name);
                 },
               ),
             ),
@@ -162,203 +159,440 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
-class _SearchBody extends StatelessWidget {
-  final SearchState searchState;
+class _Body extends StatelessWidget {
+  final SearchState state;
   final List<String> suggestionTags;
   final ValueChanged<String> onSuggestionTap;
   final VoidCallback onRetry;
   final ValueChanged<String> onRemoveHistory;
   final VoidCallback onClearHistory;
+  final ValueChanged<String?> onSelectCategory;
   final ValueChanged<String> onBurgerTap;
   final ValueChanged<Burger> onAddToCart;
 
-  const _SearchBody({
-    required this.searchState,
+  const _Body({
+    required this.state,
     required this.suggestionTags,
     required this.onSuggestionTap,
     required this.onRetry,
     required this.onRemoveHistory,
     required this.onClearHistory,
+    required this.onSelectCategory,
     required this.onBurgerTap,
     required this.onAddToCart,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (!searchState.hasQuery) {
-      return _EmptyPrompt(
-        tags: suggestionTags,
-        onTagTap: onSuggestionTap,
-        history: searchState.history,
-        onHistoryTap: onSuggestionTap,
-        onRemoveHistory: onRemoveHistory,
-        onClearHistory: onClearHistory,
+    // ─── 検索モード (query あり) ───
+    if (state.hasQuery) {
+      if (state.isLoading) return const _ResultsShimmer();
+      if (state.error != null) {
+        return _ErrorView(message: state.error!, onRetry: onRetry);
+      }
+      if (!state.hasResults) return _NoResults(query: state.query);
+      return _ResultsGrid(
+        headerText: '"${state.query}" の検索結果 ${state.results.length}件',
+        burgers: state.results,
+        onBurgerTap: onBurgerTap,
+        onAddToCart: onAddToCart,
       );
     }
 
-    if (searchState.isLoading) {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: GridView.count(
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.75,
-          children: List.generate(4, (_) => const BurgerCardShimmer()),
-        ),
-      );
-    }
-
-    if (searchState.error != null) {
-      return _ErrorView(message: searchState.error!, onRetry: onRetry);
-    }
-
-    if (!searchState.hasResults) {
-      return _NoResults(query: searchState.query);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              '${searchState.results.length}件見つかりました',
-              style: Theme.of(context).textTheme.bodyMedium,
+    // ─── 閲覧モード (query なし) ───
+    return CustomScrollView(
+      slivers: [
+        if (state.history.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: _HistorySection(
+              history: state.history,
+              onTap: onSuggestionTap,
+              onRemove: onRemoveHistory,
+              onClear: onClearHistory,
             ),
           ),
-          Expanded(
-            child: GridView.builder(
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+        ],
+        SliverToBoxAdapter(
+          child: _SuggestionSection(
+            tags: suggestionTags,
+            onTap: onSuggestionTap,
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        SliverToBoxAdapter(
+          child: _CategoryChipRow(
+            categories: state.categories,
+            selectedId: state.selectedCategoryId,
+            onSelect: onSelectCategory,
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        if (state.isBrowseLoading)
+          const SliverToBoxAdapter(child: _ResultsShimmer())
+        else if (state.browseBurgers.isEmpty)
+          const SliverToBoxAdapter(child: _EmptyCategoryView())
+        else ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Text(
+                '全 ${state.browseBurgers.length} 品',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverGrid(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 childAspectRatio: 0.75,
               ),
-              itemCount: searchState.results.length,
-              itemBuilder: (context, i) {
-                final burger = searchState.results[i];
-                return BurgerCard(
-                  burger: burger,
-                  onTap: () => onBurgerTap(burger.id),
-                  onAddToCart: () => onAddToCart(burger),
-                );
-              },
+              delegate: SliverChildBuilderDelegate(
+                (context, i) {
+                  final burger = state.browseBurgers[i];
+                  return BurgerCard(
+                    burger: burger,
+                    onTap: () => onBurgerTap(burger.id),
+                  );
+                },
+                childCount: state.browseBurgers.length,
+              ),
             ),
           ),
+        ],
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final Widget? trailing;
+
+  const _SectionHeader({required this.title, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          if (trailing != null) trailing!,
         ],
       ),
     );
   }
 }
 
-class _EmptyPrompt extends StatelessWidget {
-  final List<String> tags;
-  final ValueChanged<String> onTagTap;
+class _HistorySection extends StatelessWidget {
   final List<String> history;
-  final ValueChanged<String> onHistoryTap;
-  final ValueChanged<String> onRemoveHistory;
-  final VoidCallback onClearHistory;
+  final ValueChanged<String> onTap;
+  final ValueChanged<String> onRemove;
+  final VoidCallback onClear;
 
-  const _EmptyPrompt({
-    required this.tags,
-    required this.onTagTap,
+  const _HistorySection({
     required this.history,
-    required this.onHistoryTap,
-    required this.onRemoveHistory,
-    required this.onClearHistory,
+    required this.onTap,
+    required this.onRemove,
+    required this.onClear,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: Column(
-        children: [
-          if (history.isEmpty) ...[
-            const Text('🍔', style: TextStyle(fontSize: 64)),
-            const SizedBox(height: 16),
-            Text(
-              'キーワードを入力して\nお好みのバーガーを探してみよう！',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: cs.onSurfaceVariant,
-                    height: 1.6,
-                  ),
-            ),
-            const SizedBox(height: 24),
-          ] else ...[
-            // 履歴があるときは先頭に出す
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '🕘 最近の検索',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: onClearHistory,
-                    icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                    label: const Text('すべて消す'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: history
-                  .map(
-                    (q) => Semantics(
-                      identifier: 'search_history_$q',
-                      button: true,
-                      child: InputChip(
-                        label: Text(q),
-                        backgroundColor: cs.surfaceContainerHighest,
-                        onPressed: () => onHistoryTap(q),
-                        // × アイコンでこの履歴だけ削除
-                        onDeleted: () => onRemoveHistory(q),
-                        deleteIconColor: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 24),
-          ],
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '🏷 タグから探す',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
+    return Column(
+      children: [
+        _SectionHeader(
+          title: '🕘 最近の検索',
+          trailing: TextButton.icon(
+            onPressed: onClear,
+            icon: const Icon(Icons.delete_outline_rounded, size: 16),
+            label: const Text('すべて消す'),
           ),
-          const SizedBox(height: 8),
-          Wrap(
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: tags
+            children: history
                 .map(
-                  (tag) => Semantics(
-                    identifier: 'search_suggestion_$tag',
+                  (q) => Semantics(
+                    identifier: 'search_history_$q',
                     button: true,
-                    child: ActionChip(
-                      label: Text(tag),
-                      backgroundColor: cs.surfaceContainerHighest,
-                      onPressed: () => onTagTap(tag),
+                    child: InputChip(
+                      label: Text(q),
+                      backgroundColor: cs.surface,
+                      side: BorderSide(color: cs.outlineVariant),
+                      onPressed: () => onTap(q),
+                      onDeleted: () => onRemove(q),
+                      deleteIconColor: cs.onSurfaceVariant,
                     ),
                   ),
                 )
                 .toList(),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SuggestionSection extends StatelessWidget {
+  final List<String> tags;
+  final ValueChanged<String> onTap;
+
+  const _SuggestionSection({required this.tags, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const _SectionHeader(title: '🏷 タグから探す'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: tags.map((t) => _SuggestionChip(label: t, onTap: onTap)).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SuggestionChip extends StatelessWidget {
+  final String label;
+  final ValueChanged<String> onTap;
+
+  const _SuggestionChip({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      identifier: 'search_suggestion_$label',
+      button: true,
+      child: GestureDetector(
+        onTap: () => onTap(label),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: cs.brightness == Brightness.dark
+                  ? AppColors.primaryLight
+                  : AppColors.primaryDark,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryChipRow extends StatelessWidget {
+  final List<BurgerCategory> categories;
+  final String? selectedId;
+  final ValueChanged<String?> onSelect;
+
+  const _CategoryChipRow({
+    required this.categories,
+    required this.selectedId,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (categories.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader(title: '📋 カテゴリから選ぶ'),
+        SizedBox(
+          height: 44,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            scrollDirection: Axis.horizontal,
+            itemCount: categories.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return _CategoryPill(
+                  label: 'すべて',
+                  emoji: '🍔',
+                  isSelected: selectedId == null,
+                  onTap: () => onSelect(null),
+                );
+              }
+              final cat = categories[i - 1];
+              return _CategoryPill(
+                label: cat.name,
+                emoji: cat.emoji,
+                isSelected: cat.id == selectedId,
+                onTap: () => onSelect(cat.id),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryPill extends StatelessWidget {
+  final String label;
+  final String emoji;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _CategoryPill({
+    required this.label,
+    required this.emoji,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      identifier: 'search_category_${label}_chip',
+      button: true,
+      selected: isSelected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primary : cs.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : cs.outlineVariant,
+              width: 1.5,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.28),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 14)),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? cs.onPrimary : cs.onSurface,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultsGrid extends StatelessWidget {
+  final String headerText;
+  final List<Burger> burgers;
+  final ValueChanged<String> onBurgerTap;
+  final ValueChanged<Burger> onAddToCart;
+
+  const _ResultsGrid({
+    required this.headerText,
+    required this.burgers,
+    required this.onBurgerTap,
+    required this.onAddToCart,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: Text(
+              headerText,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.75,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, i) {
+                final burger = burgers[i];
+                return BurgerCard(
+                  burger: burger,
+                  onTap: () => onBurgerTap(burger.id),
+                );
+              },
+              childCount: burgers.length,
+            ),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
+    );
+  }
+}
+
+class _ResultsShimmer extends StatelessWidget {
+  const _ResultsShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 2,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        childAspectRatio: 0.75,
+        children: List.generate(4, (_) => const BurgerCardShimmer()),
       ),
     );
   }
@@ -385,6 +619,29 @@ class _NoResults extends StatelessWidget {
           Text(
             '別のキーワードで試してみてください',
             style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyCategoryView extends StatelessWidget {
+  const _EmptyCategoryView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      child: Column(
+        children: [
+          const Text('🍽', style: TextStyle(fontSize: 40)),
+          const SizedBox(height: 8),
+          Text(
+            'このカテゴリの商品はまだありません',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
           ),
         ],
       ),
