@@ -156,22 +156,24 @@ void main() {
     expect(order.status.name, 'cancelled');
   });
 
-  test('cancelOrder: 409 ORDER_NOT_CANCELLABLE → OrderNotCancellableException',
+  test(
+      'cancelOrder: 409 ORDER_CANCEL_NOT_ALLOWED → OrderCancelNotAllowedException',
       () async {
     adapter.onPut(
       '/orders/o456/cancel',
       (server) => server.reply(409, {
         'success': false,
         'error': {
-          'code': 'ORDER_NOT_CANCELLABLE',
-          'message': 'この注文はキャンセルできない状態です',
+          'code': 'ORDER_CANCEL_NOT_ALLOWED',
+          'message': '現在のステータスではキャンセルできません',
+          'details': {'currentStatus': 'preparing'},
         },
       }),
     );
 
     expect(
       repo.cancelOrder('o456'),
-      throwsA(isA<OrderNotCancellableException>()),
+      throwsA(isA<OrderCancelNotAllowedException>()),
     );
   });
 }

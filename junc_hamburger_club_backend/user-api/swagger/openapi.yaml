@@ -945,6 +945,15 @@ paths:
     put:
       tags: [Cart]
       summary: カートアイテム数量更新
+      description: |
+        **数量の変更のみ可能**。オプション (`options`) の変更はこのエンドポイントでは
+        受け付けない (理由: オプション組み合わせは option_hash で一意化されており、
+        変更するなら別 item として再追加する設計)。
+
+        オプションを変えたい場合は: 既存 item を `DELETE /cart/{itemId}` で消して、
+        新しい options 付きで `POST /cart` に投げ直す。
+
+        `quantity: 0` を指定した場合も削除扱いにせず 200 を返す (idempotent)。
       security:
         - BearerAuth: []
       parameters:
@@ -964,12 +973,21 @@ paths:
                 quantity:
                   type: integer
                   minimum: 0
+                  description: 新しい数量。0 のときは item を残したまま 0 件になる
       responses:
         '200':
           description: 更新成功
+        '404':
+          description: 指定 itemId が自ユーザーのカートに存在しない
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
     delete:
       tags: [Cart]
       summary: カートからアイテム削除
+      description: |
+        1 行 (option_hash が異なる別 item は別行扱い) を削除する。
+        全削除したい場合は `DELETE /cart` を使う。
       security:
         - BearerAuth: []
       parameters:
@@ -981,6 +999,11 @@ paths:
       responses:
         '200':
           description: 削除成功
+        '404':
+          description: 指定 itemId が自ユーザーのカートに存在しない
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   # ── Orders ───────────────────────────────────────────────────────────
   /orders:
@@ -1165,7 +1188,13 @@ paths:
       summary: 注文キャンセル
       description: |
         注文状態が `received` のときのみキャンセル可能。
-        それ以外 (`preparing` / `ready` / `completed` / `cancelled`) では 400 を返す。
+        それ以外 (`preparing` / `ready` / `completed` / `cancelled`) では
+        **409 `ORDER_CANCEL_NOT_ALLOWED`** を返し、`details.currentStatus`
+        に現在のステータス文字列が入る。
+
+        成功時はキャンセル後の Order (status=`cancelled`) を返却するほか、
+        pickup_slot_counters から枠予約を減算する (トランザクション内)。
+        モバイルアプリの注文状況画面「注文をキャンセル」ボタンから呼ばれる。
       security:
         - BearerAuth: []
       parameters:
@@ -1176,19 +1205,27 @@ paths:
             type: string
       responses:
         '200':
-          description: キャンセル成功
-        '400':
-          description: キャンセル不可状態 (current status が received 以外)
+          description: キャンセル成功 (cancelled になった Order を返却)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { $ref: '#/components/schemas/Order' }
         '404':
-          description: 注文が見つからない
+          description: 注文が見つからない (`ORDER_NOT_FOUND`)
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: |
+            `ORDER_CANCEL_NOT_ALLOWED` — 現在のステータスではキャンセル不可。
+            `details.currentStatus` に `preparing` / `ready` / `completed` /
+            `cancelled` のいずれかが入る。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   # ── Users ─────────────────────────────────────────────────────────────
   /users/me:
@@ -1396,8 +1433,24 @@ paths:
       tags: [Pickup]
       summary: 受け取り枠一覧取得
       description: |
-        指定日の受け取り枠一覧を返す。枠ごとに「選択可否」「残り受付可能数」「不可理由」を含む。
-        認証不要。
+        指定日の受け取り枠一覧を返す。認証不要 (モバイルアプリの未ログイン時プレビュー用)。
+
+        各 slot には以下が含まれる:
+          - `startAt` / `endAt` — ISO8601 JST
+          - `capacity` / `remaining` — 枠容量と残り
+          - `available` — true なら予約可能
+          - `reason` — available=false のときだけ、理由コード (下記)
+
+        `reason` の種類:
+          - `lead_time` — リードタイム内 (直近すぎる)
+          - `out_of_hours` — 営業時間外
+          - `full` — 枠が埋まっている (remaining=0)
+          - `past` — 過去時刻
+          - `past_lookahead` — 予約可能範囲 (今日+N 日先など) を超過
+
+        `closed: true` のとき (定休日等) は `slots: []` + `closedReason`
+        ("日曜定休" 等) を返す。クライアント側は closed と not-closed-but-empty
+        を区別して表示する想定。
       parameters:
         - name: date
           in: query

@@ -77,7 +77,10 @@ ApiException mapDioException(DioException e) {
         ((details?['allowed'] as List?) ?? const []).cast<String>(),
         message,
       ),
-    'ORDER_NOT_CANCELLABLE' => OrderNotCancellableException(message),
+    'ORDER_CANCEL_NOT_ALLOWED' => OrderCancelNotAllowedException(
+        currentStatus: details?['currentStatus'] as String?,
+        message: message,
+      ),
     _ => UnknownApiException(code, message, details),
   };
 }

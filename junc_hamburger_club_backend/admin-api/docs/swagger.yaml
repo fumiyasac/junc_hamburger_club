@@ -556,6 +556,9 @@ paths:
             default: 1
         - name: limit
           in: query
+          description: |
+            1 ページあたりの件数。推奨上限 100 (2026-12 現在、server 側に
+            ハードバリデーションは未実装 — CLAUDE.md の "既知の制約" 参照)。
           schema:
             type: integer
             default: 20
@@ -726,6 +729,9 @@ paths:
             default: 1
         - name: limit
           in: query
+          description: |
+            1 ページあたりの件数。推奨上限 100 (2026-12 現在、server 側に
+            ハードバリデーションは未実装 — CLAUDE.md の "既知の制約" 参照)。
           schema:
             type: integer
             default: 20
@@ -816,6 +822,9 @@ paths:
             default: 1
         - name: limit
           in: query
+          description: |
+            1 ページあたりの件数。推奨上限 100 (2026-12 現在、server 側に
+            ハードバリデーションは未実装 — CLAUDE.md の "既知の制約" 参照)。
           schema:
             type: integer
             default: 20
