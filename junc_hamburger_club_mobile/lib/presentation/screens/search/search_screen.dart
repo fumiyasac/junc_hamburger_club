@@ -29,7 +29,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _focusNode = FocusNode();
   Timer? _debounce;
 
-  static const _suggestionTags = ['人気', 'ヘルシー', '辛い', 'プレミアム', 'ヴィーガン'];
   static const _debounceDuration = Duration(milliseconds: 400);
 
   @override
@@ -131,7 +130,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             Expanded(
               child: _Body(
                 state: state,
-                suggestionTags: _suggestionTags,
                 onSuggestionTap: _applySuggestion,
                 onRetry: () => ref
                     .read(searchViewModelProvider.notifier)
@@ -163,7 +161,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
 class _Body extends StatelessWidget {
   final SearchState state;
-  final List<String> suggestionTags;
   final ValueChanged<String> onSuggestionTap;
   final VoidCallback onRetry;
   final ValueChanged<String> onRemoveHistory;
@@ -174,7 +171,6 @@ class _Body extends StatelessWidget {
 
   const _Body({
     required this.state,
-    required this.suggestionTags,
     required this.onSuggestionTap,
     required this.onRetry,
     required this.onRemoveHistory,
@@ -215,13 +211,15 @@ class _Body extends StatelessWidget {
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
-        SliverToBoxAdapter(
-          child: _SuggestionSection(
-            tags: suggestionTags,
-            onTap: onSuggestionTap,
+        if (state.topTags.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: _SuggestionSection(
+              tags: state.topTags,
+              onTap: onSuggestionTap,
+            ),
           ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        ],
         SliverToBoxAdapter(
           child: _CategoryChipRow(
             categories: state.categories,
