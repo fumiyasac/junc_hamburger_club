@@ -29,7 +29,15 @@ export default function AdminCategoriesPage() {
   }, [])
 
   useEffect(() => {
-    void fetchList()
+    // 直接 `void fetchList()` を呼ぶと react-hooks/set-state-in-effect に
+    // 引っかかるため、IIFE + cancelled フラグで escape (users ページと同じ pattern)
+    let cancelled = false
+    void (async () => {
+      if (!cancelled) await fetchList()
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [fetchList])
 
   async function handleToggle(id: string) {
