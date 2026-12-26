@@ -71,6 +71,40 @@ void main() {
       expect(burger!.name, isNotEmpty);
     });
 
+    test(
+      'GET /burgers/:id: optionGroups が Burger.optionGroups にマップされる',
+      () async {
+        // ショーケース機能棚卸し #3: API 経由でも optionGroups が
+        // 正しく Burger model に到達し、UI 側の金額反映ロジック
+        // (_optionsDelta / _totalPrice) が機能することを保証する。
+        final (dio, adapter) = buildTestDio();
+        adapter.onGet(
+          '/burgers/1',
+          (server) => server.reply(200, loadFixture('burger_detail.json')),
+        );
+        final repo = ApiBurgerRepository(ApiClient.forTest(dio));
+
+        final burger = await repo.getBurgerById('1');
+
+        expect(burger, isNotNull);
+        expect(burger!.optionGroups, isNotEmpty,
+            reason: 'fixture に optionGroups があるのに空で返っている');
+        // 1 つ目のグループは「パティ」(必須 / 単一選択) のはず
+        final group = burger.optionGroups.first;
+        expect(group.name, isNotEmpty);
+        expect(group.isRequired, isTrue);
+        expect(group.isSingleSelect, isTrue);
+        expect(group.options, isNotEmpty);
+        // いずれかに priceDelta > 0 のオプションがある (UI 金額反映の前提)
+        final hasPaidOption = burger.optionGroups
+            .expand((g) => g.options)
+            .any((o) => o.priceDelta > 0);
+        expect(hasPaidOption, isTrue,
+            reason:
+                '有料オプションが 1 つも無いと `_optionsDelta` の回帰に気づけない');
+      },
+    );
+
     test('GET /burgers/:id: 404 RESOURCE_NOT_FOUND → null を返す', () async {
       final (dio, adapter) = buildTestDio();
       adapter.onGet(
