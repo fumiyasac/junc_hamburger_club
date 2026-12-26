@@ -310,7 +310,6 @@ class _HistorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Column(
       children: [
         _SectionHeader(
@@ -328,23 +327,90 @@ class _HistorySection extends StatelessWidget {
             runSpacing: 8,
             children: history
                 .map(
-                  (q) => Semantics(
-                    identifier: 'search_history_$q',
-                    button: true,
-                    child: InputChip(
-                      label: Text(q),
-                      backgroundColor: cs.surface,
-                      side: BorderSide(color: cs.outlineVariant),
-                      onPressed: () => onTap(q),
-                      onDeleted: () => onRemove(q),
-                      deleteIconColor: cs.onSurfaceVariant,
-                    ),
+                  (q) => _HistoryChip(
+                    label: q,
+                    onTap: () => onTap(q),
+                    onRemove: () => onRemove(q),
                   ),
                 )
                 .toList(),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 最近の検索 pill。InputChip の `backgroundColor: surface` だと
+/// scaffold 背景 (`#FFF8F8`) と区別が付かず「真っ白な chip」に見えるため、
+/// `surfaceContainerHighest` + outlineVariant border の明示的な pill として
+/// 自前で組む。右端に × で該当履歴を 1 件削除。
+class _HistoryChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  const _HistoryChip({
+    required this.label,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      identifier: 'search_history_$label',
+      button: true,
+      child: Material(
+        color: cs.surfaceContainerHighest,
+        shape: StadiumBorder(side: BorderSide(color: cs.outlineVariant)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 7, 6, 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.history_rounded,
+                  size: 14,
+                  color: cs.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: cs.onSurface,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                // × を Tooltip 付きの小さい IconButton で (タップ範囲 24x24)
+                Semantics(
+                  identifier: 'search_history_${label}_remove',
+                  button: true,
+                  label: '履歴から削除',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onRemove,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 14,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
