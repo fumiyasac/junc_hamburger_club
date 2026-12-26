@@ -89,21 +89,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     onSeeAll: () => context.go('/search'),
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 230,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: state.popularBurgers.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (context, i) {
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.75,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, i) {
                         final burger = state.popularBurgers[i];
-                        return BurgerCardHorizontal(
+                        return BurgerCard(
                           burger: burger,
                           onTap: () => context.push('/burger/${burger.id}'),
                         );
                       },
+                      childCount: state.popularBurgers.length,
                     ),
                   ),
                 ),
@@ -318,14 +322,14 @@ class _HomeShimmer extends StatelessWidget {
           const SizedBox(height: 24),
           const ShimmerBox(width: 140, height: 20),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 230,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: 4,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (_, __) => const BurgerCardHorizontalShimmer(),
-            ),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.75,
+            children: List.generate(4, (_) => const BurgerCardShimmer()),
           ),
           const SizedBox(height: 24),
           const ShimmerBox(width: 120, height: 20),
