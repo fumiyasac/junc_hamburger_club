@@ -237,6 +237,25 @@ export const adminUserApi = {
   toggle: (id: string) => adminRequest<unknown>(`/users/${id}/toggle`, { method: 'PUT' }),
 }
 
+export const adminCategoriesApi = {
+  list: () =>
+    adminRequest<import('./types').AdminCategory[]>('/categories'),
+  create: (data: import('./types').AdminCategoryInput) =>
+    adminRequest<{ id: string }>('/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: string, data: import('./types').AdminCategoryInput) =>
+    adminRequest<unknown>(`/categories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  toggle: (id: string) =>
+    adminRequest<unknown>(`/categories/${id}/toggle`, { method: 'PUT' }),
+  remove: (id: string) =>
+    adminRequest<unknown>(`/categories/${id}`, { method: 'DELETE' }),
+}
+
 export const adminDashboardApi = {
   stats: () => adminRequest<import('./types').DashboardStats>('/dashboard'),
   /**

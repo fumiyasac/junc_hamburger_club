@@ -80,6 +80,7 @@ export const ADMIN_PATH_PREFIXES = [
   'pickup-settings',
   'pickup-slots',
   'app-config',
+  'categories',
 ] as const
 
 export function isAllowedAdminPath(segments: string[]): boolean {
