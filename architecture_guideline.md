@@ -113,8 +113,8 @@ Repository は **抽象クラス + Api 実装 + Mock 実装の 3 層構造**。`
 
 | ビルド構成 | 使う Repository | 備考 |
 |---|---|---|
-| デフォルト (`USE_MOCK=false`) | Api 実装 | バックエンド稼働必須 |
-| `--dart-define=USE_MOCK=true` | Mock 実装 | バックエンド不要、CI の Maestro E2E はこれを使う |
+| デフォルト (`USE_MOCK=true`) | Mock 実装 | バックエンド不要、`flutter run` だけで demo 可能 (ショーケース方針) |
+| `--dart-define=USE_MOCK=false` | Api 実装 | バックエンド稼働必須 (`./scripts/dev-up.sh`) + `--dart-define=API_HOST=localhost` (iOS) / `10.0.2.2` (Android) |
 
 ```mermaid
 sequenceDiagram
@@ -128,12 +128,12 @@ sequenceDiagram
     Screen->>Provider: ref.watch(homeViewModelProvider)
     Provider->>VM: build() を呼び出す
     VM->>Repo: getPopularBurgers() + getCategories()
-    alt USE_MOCK=false (default)
-        Repo->>Api: Dio GET /burgers?popular=true, /categories
-        Api-->>Repo: List<Burger> / List<BurgerCategory>
-    else USE_MOCK=true
+    alt USE_MOCK=true (default)
         Repo->>Mock: in-memory lookup
         Mock-->>Repo: List<Burger> / List<BurgerCategory>
+    else USE_MOCK=false (実 API)
+        Repo->>Api: Dio GET /burgers?popular=true, /categories
+        Api-->>Repo: List<Burger> / List<BurgerCategory>
     end
     Repo-->>VM: 各リスト
     VM-->>Provider: HomeState(popularBurgers: [...], categories: [...])

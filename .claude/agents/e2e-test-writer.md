@@ -43,8 +43,8 @@ Maestro フローは**どちらを前提に書くかを明示**する:
 
 | モード | USE_MOCK | 起動コマンド | 利用場面 |
 |---|---|---|---|
-| **Mock** | `true` | `flutter run --dart-define=USE_MOCK=true` | 既存の `.maestro/flows/*.yaml` (当面これが主、バックエンド不要) |
-| **Api** | `false` (default) | `flutter run --dart-define=USE_MOCK=false --dart-define=API_HOST=...` | 実配線後の E2E、`./scripts/dev-up.sh` 前提 |
+| **Mock** | `true` (default) | `flutter run` のみ (dart-define 不要) | 既存の `.maestro/flows/*.yaml` (当面これが主、バックエンド不要) |
+| **Api** | `false` | `flutter run --dart-define=USE_MOCK=false --dart-define=API_HOST=...` | 実配線後の E2E、`./scripts/dev-up.sh` 前提 |
 
 **既存フローは全て Mock モード前提**。新規で Api モード用を書く場合は以下の追加ルールに従う:
 

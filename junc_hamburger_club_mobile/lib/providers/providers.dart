@@ -40,11 +40,18 @@ final themeModeServiceProvider =
 
 // ─── Repositories ──────────────────────────────────────────────────────────────
 
-/// USE_MOCK dart-define で Api / Mock を切替。デフォルトは実 API。
-/// - 実 API: `flutter run --dart-define=API_HOST=localhost` (iOS) /
+/// USE_MOCK dart-define で Api / Mock を切替。
+///
+/// **デフォルトは Mock** (ショーケース方針: 「起動したら動く」)。
+/// 以前は実 API がデフォルトだったが、バックエンドを起動せずに
+/// `flutter run` すると「読み込みに失敗しました」でスタートするため、
+/// demo/開発時の体験を優先して Mock をデフォルトに倒した。
+///
+/// - Mock (デフォルト): バックエンド不要、`mock_data.dart` を返す
+/// - 実 API 検証: `--dart-define=USE_MOCK=false --dart-define=API_HOST=localhost` (iOS) /
 ///   `--dart-define=API_HOST=10.0.2.2` (Android)
-/// - Mock: `--dart-define=USE_MOCK=true` (バックエンド不要、CI / Maestro 想定)
-const _useMock = bool.fromEnvironment('USE_MOCK', defaultValue: false);
+///   + 事前に `./scripts/dev-up.sh` でバックエンド起動が必要
+const _useMock = bool.fromEnvironment('USE_MOCK', defaultValue: true);
 
 final burgerRepositoryProvider = Provider<BurgerRepository>((ref) {
   if (_useMock) return MockBurgerRepository();

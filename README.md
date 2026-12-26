@@ -493,7 +493,7 @@ flutter run -d "iPhone 17 Pro Max" --dart-define=USE_MOCK=true
 flutter run --release
 ```
 
-> **USE_MOCK dart-define**: 全 Repository (burger / category / user / cart / order / pickup_slot) を `Mock*Repository` 実装に切り替える。デフォルトは `false` で実 API に接続。詳細は [verification_manual.md §1-1](verification_manual.md#1-1-flutter-アプリの起動モード-use_mock-切替) を参照。
+> **USE_MOCK dart-define**: 全 Repository (burger / category / user / cart / order / pickup_slot) を `Mock*Repository` 実装に切り替える。**デフォルトは `true` (Mock)** で、`flutter run` だけでバックエンド無しで動作する。実 API 検証時は `--dart-define=USE_MOCK=false --dart-define=API_HOST=localhost` (事前に `./scripts/dev-up.sh`)。詳細は [verification_manual.md §1-1](verification_manual.md#1-1-flutter-アプリの起動モード-use_mock-切替) を参照。
 
 ### 8-5. ログの確認
 
