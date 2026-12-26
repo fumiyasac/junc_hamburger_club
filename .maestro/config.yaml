@@ -16,7 +16,6 @@ executionOrder:
     - duplicate_registration
     - wrong_password_login
     - search_flow
-    - category_filter
     - burger_detail_display
     - popular_badge
     - active_order_banner

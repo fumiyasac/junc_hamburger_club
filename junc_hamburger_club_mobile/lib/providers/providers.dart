@@ -6,6 +6,9 @@ import '../core/services/theme_mode_service.dart';
 import '../data/repositories/burger_api_repository.dart';
 import '../data/repositories/burger_mock_repository.dart';
 import '../data/repositories/burger_repository.dart';
+import '../data/repositories/news_api_repository.dart';
+import '../data/repositories/news_mock_repository.dart';
+import '../data/repositories/news_repository.dart';
 import '../data/repositories/cart_api_repository.dart';
 import '../data/repositories/cart_mock_repository.dart';
 import '../data/repositories/cart_repository.dart';
@@ -56,6 +59,11 @@ const _useMock = bool.fromEnvironment('USE_MOCK', defaultValue: true);
 final burgerRepositoryProvider = Provider<BurgerRepository>((ref) {
   if (_useMock) return MockBurgerRepository();
   return ApiBurgerRepository(ref.read(apiClientProvider));
+});
+
+final newsRepositoryProvider = Provider<NewsRepository>((ref) {
+  if (_useMock) return MockNewsRepository();
+  return ApiNewsRepository(ref.read(apiClientProvider));
 });
 
 final cartRepositoryProvider = Provider<CartRepository>((ref) {

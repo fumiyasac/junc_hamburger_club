@@ -1,6 +1,40 @@
 import '../models/burger.dart';
 import '../models/burger_option.dart';
 import '../models/category.dart';
+import '../models/news.dart';
+
+/// ホームのお知らせセクション用モックデータ。
+/// publishedAt 降順で一覧 3 件を切り出すのを想定し、意図的に日付をばらけさせている。
+final List<News> mockNews = [
+  News(
+    id: '1',
+    title: '年末年始の営業時間のお知らせ',
+    category: NewsCategory.store,
+    excerpt: '12/30-1/3 は 11:00-20:00 の短縮営業となります。1/4 より通常営業に戻ります。',
+    publishedAt: DateTime.parse('2026-12-20T10:00:00Z'),
+  ),
+  News(
+    id: '2',
+    title: '新作: 和牛プレミアムバーガー販売開始',
+    category: NewsCategory.menu,
+    excerpt: 'A5 ランク和牛 100% パティに、JUNC 秘伝ソースを合わせた季節限定商品が登場。',
+    publishedAt: DateTime.parse('2026-12-15T09:00:00Z'),
+  ),
+  News(
+    id: '3',
+    title: '冬季キャンペーン: 2 個目半額',
+    category: NewsCategory.campaign,
+    excerpt: 'お持ち帰り限定で 2 個目のバーガーが半額に。終了日は 2027/1/31。',
+    publishedAt: DateTime.parse('2026-12-10T12:00:00Z'),
+  ),
+  News(
+    id: '4',
+    title: 'アプリをアップデートしました (v1.2)',
+    category: NewsCategory.app,
+    excerpt: 'ホーム画面をお知らせとメニュー中心にリニューアル。ピックアップ時刻の選び直しも可能に。',
+    publishedAt: DateTime.parse('2026-12-05T18:00:00Z'),
+  ),
+];
 
 class MockData {
   // クラシックカテゴリー (id=1): 定番 + ダブル / トッピング / バンズ変更
