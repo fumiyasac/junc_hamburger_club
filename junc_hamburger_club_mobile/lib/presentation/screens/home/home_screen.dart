@@ -2,24 +2,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../viewmodels/auth_viewmodel.dart';
-import '../../../viewmodels/cart_viewmodel.dart';
+import '../../../data/models/news.dart';
 import '../../../viewmodels/home_viewmodel.dart';
 import '../../../viewmodels/order_viewmodel.dart';
 import '../../widgets/burger_card.dart';
-import '../../widgets/category_chip.dart';
 import '../../widgets/shimmer_loading.dart';
 
-/// TOP ページ。表示する商品データは **user-api の以下のエンドポイントのみ** で揃える:
-///   - GET /burgers?popular=true → 人気バーガー (BurgerRepository.getPopularBurgers)
-///   - GET /categories            → カテゴリ (getCategories)
-///   - GET /burgers               → すべてのバーガー (getBurgers)
-///   - GET /burgers?categoryId=:id → カテゴリ別 (getBurgersByCategory)
+/// TOP ページ。表示する情報は **user-api の以下のエンドポイントのみ**:
+///   - GET /burgers?popular=true → 人気バーガー (= メニュー枠)
+///   - GET /news?limit=3          → 最新お知らせ
 ///
-/// 表示に使う Burger の field は `id / name / price / imageUrl / rating /
-/// reviewCount / isPopular / isAvailable` のみ。全て上記エンドポイントの
-/// fixture (`test/fixtures/api/burgers_list.json`) に存在するため、
-/// USE_MOCK=false でも破綻しない。MockData にしか無い値は参照しない。
+/// Web (`junc_hamburger_club_webfront` の `(public)/page.tsx`) のトップと揃え、
+/// モバイル独自だったカテゴリ chip / カテゴリ別グリッド / 挨拶ヘッダー /
+/// インライン検索バー / 進行中注文バナーは全て取り除いた。注文中状態は
+/// ボトムナビの「オーダー」タブ経由で確認する。
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -33,8 +29,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // ホーム起動時に「進行中注文」をサーバから取得 (バナー表示用)。
-    // API 側は 404 で null、ない場合は currentOrder が clear される。
+    // ホーム起動時にも進行中注文を更新しておく (他タブで参照するため、
+    // ホーム自身はバナー表示しないがキャッシュだけ暖める)。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(orderViewModelProvider.notifier).loadCurrentOrder();
     });
@@ -48,8 +44,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // フォアグラウンド復帰時にも再取得。他タブで注文完了/キャンセルされた
-    // 直後にホームに戻った場合もバナーが正しく更新されるように。
     if (state == AppLifecycleState.resumed) {
       ref.read(orderViewModelProvider.notifier).loadCurrentOrder();
     }
@@ -58,13 +52,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final homeState = ref.watch(homeViewModelProvider);
-    final user = ref.watch(authViewModelProvider.select((s) => s.user));
-    final currentOrder = ref.watch(
-      orderViewModelProvider.select((s) => s.currentOrder),
-    );
 
     return Scaffold(
-      // backgroundColor はテーマの scaffoldBackgroundColor を使う (light/dark)
       body: SafeArea(
         child: homeState.when(
           loading: () => const _HomeShimmer(),
@@ -74,7 +63,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               children: [
                 const Text('😅', style: TextStyle(fontSize: 48)),
                 const SizedBox(height: 16),
-                Text('読み込みに失敗しました', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  '読み込みに失敗しました',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 ElevatedButton(
                   onPressed: () =>
@@ -86,122 +78,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
           data: (state) => RefreshIndicator(
             color: AppColors.primary,
-            onRefresh: () async {
-              // pull-to-refresh でバーガー一覧と同時に現在注文も再取得
-              await Future.wait([
+            onRefresh: () =>
                 ref.read(homeViewModelProvider.notifier).refresh(),
-                ref.read(orderViewModelProvider.notifier).loadCurrentOrder(),
-              ]);
-            },
             child: CustomScrollView(
               slivers: [
-                SliverToBoxAdapter(child: _Header(userName: user?.name)),
-                const SliverToBoxAdapter(child: _SearchBar()),
-                if (currentOrder != null) ...[
-                  SliverToBoxAdapter(
-                    child: _ActiveOrderBanner(
-                      orderId: currentOrder.id,
-                      orderNumber: currentOrder.orderNumber,
-                      statusLabel: currentOrder.status.label,
-                      statusEmoji: currentOrder.status.emoji,
-                    ),
-                  ),
-                ],
+                const SliverToBoxAdapter(child: _BrandHeader()),
                 SliverToBoxAdapter(
                   child: _SectionHeader(
-                    title: '🔥 人気バーガー',
+                    title: '🔥 メニュー',
                     onSeeAll: () => context.go('/search'),
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 230,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: state.popularBurgers.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (context, i) {
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.75,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, i) {
                         final burger = state.popularBurgers[i];
-                        return BurgerCardHorizontal(
+                        return BurgerCard(
                           burger: burger,
                           onTap: () => context.push('/burger/${burger.id}'),
-                          onAddToCart: () {
-                            ref
-                                .read(cartViewModelProvider.notifier)
-                                .addToCart(burger, 1);
-                            _showAddedSnackbar(context, burger.name);
-                          },
                         );
                       },
+                      childCount: state.popularBurgers.length,
                     ),
                   ),
                 ),
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 const SliverToBoxAdapter(
-                  child: _SectionHeader(title: '📋 カテゴリから探す'),
+                  child: _SectionHeader(title: '📰 お知らせ'),
                 ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 48,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      scrollDirection: Axis.horizontal,
-                      // 先頭に「すべて」の擬似チップを 1 つ加える
-                      itemCount: state.categories.length + 1,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (context, i) {
-                        if (i == 0) {
-                          return _AllChip(
-                            isSelected: state.selectedCategoryId == null,
-                            onTap: () => ref
-                                .read(homeViewModelProvider.notifier)
-                                .selectCategory(null),
-                          );
-                        }
-                        final cat = state.categories[i - 1];
-                        return CategoryChip(
-                          category: cat,
-                          isSelected: cat.id == state.selectedCategoryId,
-                          onTap: () => ref
-                              .read(homeViewModelProvider.notifier)
-                              .selectCategory(cat.id),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                if (state.isCategoryLoading)
-                  const SliverToBoxAdapter(child: _CategoryShimmer())
-                else if (state.categoryBurgers.isEmpty)
-                  const SliverToBoxAdapter(child: _EmptyCategoryView())
+                if (state.latestNews.isEmpty)
+                  const SliverToBoxAdapter(child: _EmptyNewsView())
                 else
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    sliver: SliverGrid(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.75,
-                      ),
+                    sliver: SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (context, i) {
-                          final burger = state.categoryBurgers[i];
-                          return BurgerCard(
-                            burger: burger,
-                            onTap: () => context.push('/burger/${burger.id}'),
-                            onAddToCart: () {
-                              ref
-                                  .read(cartViewModelProvider.notifier)
-                                  .addToCart(burger, 1);
-                              _showAddedSnackbar(context, burger.name);
-                            },
+                          final news = state.latestNews[i];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: NewsCard(news: news),
                           );
                         },
-                        childCount: state.categoryBurgers.length,
+                        childCount: state.latestNews.length,
                       ),
                     ),
                   ),
@@ -213,243 +141,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
     );
   }
-
-  void _showAddedSnackbar(BuildContext context, String name) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$name をカートに追加しました 🛒'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
 }
 
-class _Header extends StatelessWidget {
-  final String? userName;
-
-  const _Header({this.userName});
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader();
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'こんにちは、${userName ?? 'ゲスト'}さん 👋',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 2),
-              RichText(
-                text: TextSpan(
-                  style: Theme.of(context).textTheme.titleLarge,
-                  children: const [
-                    TextSpan(text: 'JUNC '),
-                    TextSpan(
-                      text: '🍔',
-                      style: TextStyle(fontSize: 22),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          CircleAvatar(
-            radius: 24,
-            backgroundColor:
-                Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: Text(
-              (userName?.isNotEmpty == true)
-                  ? userName![0].toUpperCase()
-                  : '?',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// タップで /search に遷移する検索バー。
-///
-/// HomeScreen 側ではインライン検索を持たず、検索操作は SearchScreen に委譲する
-/// (既存の search_viewmodel / 検索履歴ロジックを再利用するため)。
-class _SearchBar extends StatelessWidget {
-  const _SearchBar();
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: Semantics(
-        identifier: 'home_search_bar',
-        button: true,
-        label: 'バーガーを検索',
-        child: GestureDetector(
-          onTap: () => context.push('/search'),
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: cs.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: cs.outlineVariant),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.search_rounded,
-                  color: cs.onSurfaceVariant,
-                  size: 22,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'バーガーを検索',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// カテゴリーチップの先頭に出す「すべて」ピル。CategoryChip と見た目を揃える。
-class _AllChip extends StatelessWidget {
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _AllChip({required this.isSelected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      identifier: 'home_category_all_chip',
-      button: true,
-      selected: isSelected,
-      label: 'すべて',
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary : cs.surface,
-            borderRadius: BorderRadius.circular(100),
-            border: Border.all(
-              color: isSelected ? AppColors.primary : cs.outlineVariant,
-              width: 1.5,
-            ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('🍔', style: TextStyle(fontSize: isSelected ? 18 : 16)),
-              const SizedBox(width: 6),
-              Text(
-                'すべて',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: isSelected ? cs.onPrimary : cs.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ActiveOrderBanner extends StatelessWidget {
-  final String orderId;
-  final String orderNumber;
-  final String statusLabel;
-  final String statusEmoji;
-
-  const _ActiveOrderBanner({
-    required this.orderId,
-    required this.orderNumber,
-    required this.statusLabel,
-    required this.statusEmoji,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: GestureDetector(
-        onTap: () => context.push('/order-status/$orderId'),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.primary, AppColors.primaryDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              Text(statusEmoji, style: const TextStyle(fontSize: 28)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'オーダー中 $orderNumber',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ),
-                    Text(
-                      statusLabel,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: Colors.white.withValues(alpha: 0.85),
-                size: 16,
-              ),
-            ],
-          ),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: RichText(
+        text: TextSpan(
+          style: Theme.of(context).textTheme.titleLarge,
+          children: const [
+            TextSpan(text: 'JUNC '),
+            TextSpan(text: '🍔', style: TextStyle(fontSize: 22)),
+          ],
         ),
       ),
     );
@@ -481,22 +188,118 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _EmptyCategoryView extends StatelessWidget {
-  const _EmptyCategoryView();
+/// お知らせカード。1 件 = `/api/v1/news` 一覧レスポンスの要素と 1:1。
+/// 詳細画面は未実装なのでタップ無効 (後続 Issue で `/news/:id` を配線予定)。
+class NewsCard extends StatelessWidget {
+  final News news;
+
+  const NewsCard({super.key, required this.news});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      identifier: 'news_card_${news.id}',
+      label: news.title,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.cardShadow,
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _CategoryPill(category: news.category),
+                const SizedBox(width: 8),
+                Text(
+                  _formatDate(news.publishedAt),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              news.title,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              news.excerpt,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _formatDate(DateTime dt) {
+    final l = dt.toLocal();
+    return '${l.year}/${l.month.toString().padLeft(2, '0')}/${l.day.toString().padLeft(2, '0')}';
+  }
+}
+
+class _CategoryPill extends StatelessWidget {
+  final NewsCategory category;
+
+  const _CategoryPill({required this.category});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '${category.emoji} ${category.label}',
+        style: const TextStyle(
+          color: AppColors.primaryDark,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyNewsView extends StatelessWidget {
+  const _EmptyNewsView();
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Column(
         children: [
-          const Text('🍽', style: TextStyle(fontSize: 40)),
-          const SizedBox(height: 8),
+          const Text('📭', style: TextStyle(fontSize: 36)),
+          const SizedBox(height: 6),
           Text(
-            'このカテゴリの商品はまだありません',
+            '現在お知らせはありません',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -515,23 +318,9 @@ class _HomeShimmer extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ShimmerBox(width: 200, height: 24),
-          const SizedBox(height: 8),
-          const ShimmerBox(width: 140, height: 18),
+          const ShimmerBox(width: 120, height: 24),
           const SizedBox(height: 24),
-          const ShimmerBox(width: 160, height: 20),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 230,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: 4,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (_, __) => const BurgerCardHorizontalShimmer(),
-            ),
-          ),
-          const SizedBox(height: 24),
-          const ShimmerBox(width: 160, height: 20),
+          const ShimmerBox(width: 140, height: 20),
           const SizedBox(height: 12),
           GridView.count(
             shrinkWrap: true,
@@ -542,27 +331,17 @@ class _HomeShimmer extends StatelessWidget {
             childAspectRatio: 0.75,
             children: List.generate(4, (_) => const BurgerCardShimmer()),
           ),
+          const SizedBox(height: 24),
+          const ShimmerBox(width: 120, height: 20),
+          const SizedBox(height: 12),
+          ...List.generate(
+            3,
+            (_) => const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: ShimmerBox(width: double.infinity, height: 92),
+            ),
+          ),
         ],
-      ),
-    );
-  }
-}
-
-class _CategoryShimmer extends StatelessWidget {
-  const _CategoryShimmer();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: GridView.count(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.75,
-        children: List.generate(4, (_) => const BurgerCardShimmer()),
       ),
     );
   }

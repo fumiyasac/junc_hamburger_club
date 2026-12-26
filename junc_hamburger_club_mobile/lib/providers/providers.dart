@@ -6,6 +6,9 @@ import '../core/services/theme_mode_service.dart';
 import '../data/repositories/burger_api_repository.dart';
 import '../data/repositories/burger_mock_repository.dart';
 import '../data/repositories/burger_repository.dart';
+import '../data/repositories/news_api_repository.dart';
+import '../data/repositories/news_mock_repository.dart';
+import '../data/repositories/news_repository.dart';
 import '../data/repositories/cart_api_repository.dart';
 import '../data/repositories/cart_mock_repository.dart';
 import '../data/repositories/cart_repository.dart';
@@ -42,20 +45,29 @@ final themeModeServiceProvider =
 
 /// USE_MOCK dart-define で Api / Mock を切替。
 ///
-/// **デフォルトは Mock** (ショーケース方針: 「起動したら動く」)。
-/// 以前は実 API がデフォルトだったが、バックエンドを起動せずに
-/// `flutter run` すると「読み込みに失敗しました」でスタートするため、
-/// demo/開発時の体験を優先して Mock をデフォルトに倒した。
+/// **デフォルトは実 API** (`USE_MOCK=false`)。
+/// user-api (`./scripts/dev-up.sh`) 起動済みが前提:
+/// ```
+/// flutter run -d "iPhone 17 Pro Max" --dart-define=API_HOST=localhost
+/// flutter run -d emulator-5556         --dart-define=API_HOST=10.0.2.2
+/// ```
 ///
-/// - Mock (デフォルト): バックエンド不要、`mock_data.dart` を返す
-/// - 実 API 検証: `--dart-define=USE_MOCK=false --dart-define=API_HOST=localhost` (iOS) /
-///   `--dart-define=API_HOST=10.0.2.2` (Android)
-///   + 事前に `./scripts/dev-up.sh` でバックエンド起動が必要
-const _useMock = bool.fromEnvironment('USE_MOCK', defaultValue: true);
+/// Mock で動かしたい場合 (バックエンド不要):
+/// ```
+/// flutter run --dart-define=USE_MOCK=true
+/// ```
+/// Mock の内容は `data/sources/mock_data.dart` にあり、DB seed
+/// (`init-db/02_seed_data.sql`) と 1:1 に揃えてある。
+const _useMock = bool.fromEnvironment('USE_MOCK', defaultValue: false);
 
 final burgerRepositoryProvider = Provider<BurgerRepository>((ref) {
   if (_useMock) return MockBurgerRepository();
   return ApiBurgerRepository(ref.read(apiClientProvider));
+});
+
+final newsRepositoryProvider = Provider<NewsRepository>((ref) {
+  if (_useMock) return MockNewsRepository();
+  return ApiNewsRepository(ref.read(apiClientProvider));
 });
 
 final cartRepositoryProvider = Provider<CartRepository>((ref) {
