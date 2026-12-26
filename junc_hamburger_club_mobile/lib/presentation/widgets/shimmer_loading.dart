@@ -64,69 +64,52 @@ class BurgerCardShimmer extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
+                top: Radius.circular(16),
               ),
-              child: Container(
-                height: 130,
-                color: c.placeholder,
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Container(color: c.placeholder),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    height: 12,
-                    width: 60,
+                    height: 13,
+                    width: double.infinity,
                     decoration: BoxDecoration(
                       color: c.placeholder,
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Container(
-                    height: 14,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: c.placeholder,
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    height: 14,
-                    width: 100,
-                    decoration: BoxDecoration(
-                      color: c.placeholder,
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        height: 18,
-                        width: 60,
+                        height: 14,
+                        width: 50,
                         decoration: BoxDecoration(
                           color: c.placeholder,
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(7),
                         ),
                       ),
                       Container(
-                        width: 32,
-                        height: 32,
+                        height: 12,
+                        width: 60,
                         decoration: BoxDecoration(
                           color: c.placeholder,
-                          shape: BoxShape.circle,
+                          borderRadius: BorderRadius.circular(6),
                         ),
                       ),
                     ],
