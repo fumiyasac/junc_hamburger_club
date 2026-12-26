@@ -218,10 +218,10 @@ _該当なし_ — 現状でも全コンポーネント demo 可能。
 | 1 | Mobile: 注文キャンセル UI 追加 | mobile のみ | S | ✅ PR #197 merged |
 | 2 | Mobile: `GET /orders/current` 配線 | user-api + mobile | M | ✅ PR #198 merged |
 | 3 | Mobile: 詳細 optionGroups 配線確認 + UI 金額反映 | user-api + mobile | M | ✅ 実装は既完、テスト強化で確証 (本 PR) |
-| 4 | Webfront 管理: ダッシュボード時系列グラフ | webfront のみ | M | 次 |
-| 5 | Webfront 管理: 注文 CSV エクスポート | webfront のみ | S | |
-| 6 | Webfront 管理: バーガーカテゴリ CRUD | admin-api + webfront | M | |
-| 7 | user-api / admin-api: OpenAPI 補足 | docs のみ | S | |
+| 4 | Webfront 管理: ダッシュボード時系列グラフ | webfront のみ | M | ✅ PR #200 merged |
+| 5 | Webfront 管理: 注文 CSV エクスポート | webfront のみ | S | ✅ PR #201 merged |
+| 6 | Webfront 管理: バーガーカテゴリ CRUD | admin-api + webfront | M | ✅ PR #204 merged |
+| 7 | user-api / admin-api: OpenAPI 補足 | docs のみ | S | ✅ 本 PR |
 
 S = 半日以内、M = 1 日程度、L = 2〜3 日
 

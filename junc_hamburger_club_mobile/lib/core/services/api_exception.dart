@@ -82,12 +82,20 @@ class PickupSlotFullException extends ApiException {
       : super('PICKUP_SLOT_FULL', message, {'slotAt': slotAt});
 }
 
-/// user-api の PUT /orders/:id/cancel が返す 409 ORDER_NOT_CANCELLABLE 専用例外。
-/// 受付中 (received) 以外のステータスでキャンセルを試みた場合に投げられる。
-class OrderNotCancellableException extends ApiException {
-  const OrderNotCancellableException(
-      [String message = 'この注文はキャンセルできない状態です'])
-      : super('ORDER_NOT_CANCELLABLE', message, null);
+/// user-api の PUT /orders/:id/cancel が返す 409 ORDER_CANCEL_NOT_ALLOWED
+/// 専用例外。受付中 (received) 以外のステータスでキャンセルを試みた場合に
+/// 投げられる。`details.currentStatus` に現在のステータス文字列が入る
+/// (docs/error_codes.md 参照)。
+class OrderCancelNotAllowedException extends ApiException {
+  final String? currentStatus;
+  OrderCancelNotAllowedException({
+    this.currentStatus,
+    String message = '現在のステータスではキャンセルできません',
+  }) : super(
+          'ORDER_CANCEL_NOT_ALLOWED',
+          message,
+          currentStatus == null ? null : {'currentStatus': currentStatus},
+        );
 }
 
 class OptionOutOfStockAtOrderException extends ApiException {
