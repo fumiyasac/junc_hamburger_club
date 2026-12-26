@@ -2,10 +2,16 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 
+import '../../core/constants/api_constants.dart';
+
 /// バーガー画像を表示するラッパー。
-/// imageUrl が http(s) で始まる場合は CachedNetworkImage、それ以外は
-/// アセットパス (assets/images/burgers/*.jpg) として Image.asset を使う。
-/// null / 空文字時は絵文字プレースホルダを返す。
+///
+/// 解決順:
+///   1. `http(s)://...`     → そのまま CachedNetworkImage
+///   2. `/burgers/N.jpg`    → `ApiConstants.imageBaseUrl` を prefix した
+///                            webfront の静的配信 URL を CachedNetworkImage
+///   3. `assets/...`        → Image.asset (Flutter アセット)
+///   4. null / 空 / 失敗    → 絵文字プレースホルダ
 class BurgerImage extends StatelessWidget {
   final String? imageUrl;
   final BoxFit fit;
@@ -22,17 +28,22 @@ class BurgerImage extends StatelessWidget {
     this.placeholderFontSize = 32,
   });
 
-  bool get _isNetwork =>
-      imageUrl != null &&
-      (imageUrl!.startsWith('http://') || imageUrl!.startsWith('https://'));
+  String? _resolve(String raw) {
+    if (raw.isEmpty) return null;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    // API レスポンス形式: `/burgers/N.jpg` → webfront の静的配信 URL に展開
+    if (raw.startsWith('/')) return '${ApiConstants.imageBaseUrl}$raw';
+    return null; // assets/... はネットワーク解決しない
+  }
 
   @override
   Widget build(BuildContext context) {
     if (imageUrl == null || imageUrl!.isEmpty) return _placeholder(context);
 
-    if (_isNetwork) {
+    final networkUrl = _resolve(imageUrl!);
+    if (networkUrl != null) {
       return CachedNetworkImage(
-        imageUrl: imageUrl!,
+        imageUrl: networkUrl,
         fit: fit,
         width: width,
         height: height,
