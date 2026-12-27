@@ -22,7 +22,9 @@ class ApiConstants {
   static const String me = '/users/me';
 
   static const String burgers = '/burgers';
-  static const String categories = '/categories';
+  // user-api 側は burger.routes.ts 配下 (`/burgers/categories`) に実装されている。
+  // `/api/v1/categories` ではないので注意。
+  static const String categories = '/burgers/categories';
   static const String news = '/news';
   static const String store = '/store';
   static const String appConfig = '/app-config';

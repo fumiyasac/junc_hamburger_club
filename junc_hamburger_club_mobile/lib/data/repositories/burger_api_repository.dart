@@ -52,9 +52,11 @@ class ApiBurgerRepository implements BurgerRepository {
   @override
   Future<List<Burger>> getBurgersByCategory(String categoryId) async {
     try {
+      // user-api 側 (`burger.controller.ts getBurgers`) は query 名 `category`
+      // を見る。`categoryId` だと無視されて全件が返るので注意。
       final res = await _client.get<Map<String, dynamic>>(
         ApiConstants.burgers,
-        queryParameters: {'categoryId': categoryId},
+        queryParameters: {'category': categoryId},
       );
       final data = res.data!['data'] as Map<String, dynamic>;
       final burgers = data['burgers'] as List<dynamic>;
@@ -70,13 +72,16 @@ class ApiBurgerRepository implements BurgerRepository {
   Future<List<Burger>> searchBurgers(String query) async {
     if (query.isEmpty) return [];
     try {
+      // user-api は `/burgers/search?q=...` でのみ name/description/categoryName/
+      // tag の全てを跨いで検索する。`/burgers?search=...` は name/description の
+      // みで tag を見ない上、レスポンスも `{ burgers: [...] }` 形式。
+      // 本アプリのタグ chip 検索を成立させるため /search 側を使う。
       final res = await _client.get<Map<String, dynamic>>(
-        ApiConstants.burgers,
+        '${ApiConstants.burgers}/search',
         queryParameters: {'q': query},
       );
-      final data = res.data!['data'] as Map<String, dynamic>;
-      final burgers = data['burgers'] as List<dynamic>;
-      return burgers
+      final data = res.data!['data'] as List<dynamic>;
+      return data
           .map((e) => Burger.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {

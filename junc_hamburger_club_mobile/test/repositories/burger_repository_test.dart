@@ -131,11 +131,13 @@ void main() {
       expect(repo.getBurgers(), throwsA(isA<TokenInvalidException>()));
     });
 
-    test('GET /categories: 200 + fixture → List<BurgerCategory> をマップできる',
+    test(
+        'GET /burgers/categories: 200 + fixture → List<BurgerCategory> をマップできる',
         () async {
       final (dio, adapter) = buildTestDio();
+      // user-api 側は burger.routes.ts 配下に実装されている点に注意。
       adapter.onGet(
-        '/categories',
+        '/burgers/categories',
         (server) => server.reply(200, loadFixture('categories.json')),
       );
       final repo = ApiBurgerRepository(ApiClient.forTest(dio));
