@@ -238,7 +238,15 @@ class _OrderHistoryCard extends StatelessWidget {
               ),
             ],
           ),
+          // 旧実装は orderNumber と status badge を同じ Row に並べ、しかも
+          // 右側に 価格 + chevron を直接置いていたため、注文番号が
+          // 「JUNC-20261227-7915」のように長いと右方向に 35〜47px オーバー
+          // フローして badge / 価格が画面外に出ていた。
+          // 対策: 1 行目 = Expanded(orderNumber ellipsis) + badge、
+          //       2 行目 = itemSummary + 価格 (Spacer 区切り)、
+          //       3 行目 = 日時 + chevron にして横幅を安定させる。
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(order.status.emoji, style: const TextStyle(fontSize: 28)),
               const SizedBox(width: 12),
@@ -248,25 +256,51 @@ class _OrderHistoryCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          order.orderNumber,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                        Expanded(
+                          child: Text(
+                            order.orderNumber,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         _StatusBadge(status: order.status),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      itemSummary,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            itemSummary,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '¥${order.totalAmount.toInt()}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -280,14 +314,6 @@ class _OrderHistoryCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '¥${order.totalAmount.toInt()}',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
               ),
               Icon(
                 Icons.chevron_right_rounded,
