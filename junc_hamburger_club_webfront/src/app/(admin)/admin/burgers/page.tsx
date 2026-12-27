@@ -54,7 +54,16 @@ export default function AdminBurgersPage() {
       <main className="flex-1 p-8">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-black">バーガー管理</h1>
-          <span className="text-gray-500 text-sm">全 {burgers.length} 品</span>
+          <div className="flex items-center gap-3">
+            <span className="text-gray-500 text-sm">全 {burgers.length} 品</span>
+            <Link
+              href="/admin/burgers/new"
+              data-testid="create-burger"
+              className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary/90"
+            >
+              ＋ 新規バーガー
+            </Link>
+          </div>
         </div>
 
         {loading ? (
@@ -107,7 +116,14 @@ export default function AdminBurgersPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center justify-center gap-2">
+                      <div className="flex items-center justify-center gap-2 flex-wrap">
+                        <Link
+                          href={`/admin/burgers/${burger.id}/edit`}
+                          data-testid={`edit-burger-${burger.id}`}
+                          className="px-2 py-1 text-xs rounded-lg bg-gray-100 hover:bg-gray-200 font-medium"
+                        >
+                          編集
+                        </Link>
                         <Link
                           href={`/admin/burgers/${burger.id}/options`}
                           className="px-2 py-1 text-xs rounded-lg bg-primary-light text-primary-dark hover:bg-primary hover:text-white font-medium"
