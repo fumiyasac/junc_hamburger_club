@@ -129,8 +129,14 @@ CURRENT_STATUS=$(echo "$LAST_RES" | jq -r '.data.status // empty')
 assert_ok "current order" '[[ "$CURRENT_ID" == "$ORDER_ID" && "$CURRENT_STATUS" == "received" ]]' "id=$CURRENT_ID status=$CURRENT_STATUS"
 
 # ─── 10-c. user 側キャンセル (PUT /orders/:id/cancel) ─────────
-# 「received」の間だけユーザがキャンセル可。もう一度別注文を立ててから
-# キャンセルを叩き、/current が null に戻ることまで確認する。
+# 「received」の間だけユーザがキャンセル可。2 本目の注文を立ててから
+# キャンセルを叩く。1 本目の注文確定でサーバ側カートは空になっているので、
+# まず再度カートに同じ items を積み直してから order を作る必要あり。
+LAST_RES=$(curl -s -X POST "$USER_API/cart" -H "Authorization: Bearer $AT" -H "Content-Type: application/json" \
+  -d "{\"burgerId\":\"$BID\",\"quantity\":1,\"selectedOptionIds\":$JSON_OPT_IDS}")
+OK=$(echo "$LAST_RES" | jq -r '.success')
+assert_ok "re-add to cart" '[[ "$OK" == "true" ]]' "for cancel scenario"
+
 IDEM_KEY2="smoke-$(date +%s)-$$-order2"
 LAST_RES=$(curl -s -X POST "$USER_API/orders" -H "Authorization: Bearer $AT" \
   -H "Idempotency-Key: $IDEM_KEY2" -H "Content-Type: application/json" \
