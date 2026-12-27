@@ -144,7 +144,11 @@ class OrderCompleteScreen extends ConsumerWidget {
                     width: double.infinity,
                     height: 54,
                     child: ElevatedButton.icon(
-                      onPressed: () => context.go('/order-status/$orderId'),
+                      // push で遷移すると注文状況の AppBar 戻るボタンで
+                      // この注文完了画面に戻れる (他経路 mypage / main_shell も
+                      // push で統一されている)。.go だとスタックが置き換えに
+                      // なって戻る先が消えてしまうので使わないこと。
+                      onPressed: () => context.push('/order-status/$orderId'),
                       icon: const Icon(Icons.track_changes_rounded),
                       label: const Text('注文状況を確認する'),
                     ),

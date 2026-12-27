@@ -68,7 +68,10 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
+          // push 経由で来た場合は pop、deep link 等で直接来てスタックが
+          // 空の場合は /home にフォールバックする (無反応を防ぐ)。
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/home'),
         ),
         title: const Text('注文状況'),
         actions: [
