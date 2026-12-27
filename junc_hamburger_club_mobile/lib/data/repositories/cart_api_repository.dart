@@ -9,11 +9,15 @@ import 'cart_repository.dart';
 
 /// user-api 経由のカート Repository。
 ///
-/// - GET /cart → `{items, subtotal, tax, total}`
-/// - POST /cart/items → 新規追加 (同 shape を返す)
-/// - PUT /cart/items/:id → 数量変更 (同 shape を返す)
-/// - DELETE /cart/items/:id → 削除 (同 shape を返す)
-/// - DELETE /cart → 全クリア (empty cart を返す)
+/// エンドポイントは `cart.routes.ts` と 1:1:
+/// - GET    /cart         → `{items, subtotal, tax, total}`
+/// - POST   /cart         → 新規追加 (同 shape を返す)
+/// - PUT    /cart/:itemId → 数量変更 (同 shape を返す)
+/// - DELETE /cart/:itemId → 削除     (同 shape を返す)
+/// - DELETE /cart         → 全クリア (empty cart を返す)
+///
+/// **注意**: 一時期 `/cart/items` 配下にあると誤解した実装があり、write 系
+/// 3 本が常に 404 → カートが空のまま見える不具合になっていた。
 ///
 /// すべてサーバーが計算した subtotal/tax/total を含むエンベロープで返るため、
 /// クライアント側では再計算しない。
@@ -40,7 +44,7 @@ class ApiCartRepository implements CartRepository {
   }) async {
     try {
       final res = await _client.post<Map<String, dynamic>>(
-        '${ApiConstants.cart}/items',
+        ApiConstants.cart,
         data: {
           'burgerId': burger.id,
           'quantity': quantity,
@@ -58,7 +62,7 @@ class ApiCartRepository implements CartRepository {
   Future<Cart> updateQuantity(String cartItemId, int quantity) async {
     try {
       final res = await _client.put<Map<String, dynamic>>(
-        '${ApiConstants.cart}/items/$cartItemId',
+        '${ApiConstants.cart}/$cartItemId',
         data: {'quantity': quantity},
       );
       return Cart.fromJson(res.data!['data'] as Map<String, dynamic>);
@@ -71,7 +75,7 @@ class ApiCartRepository implements CartRepository {
   Future<Cart> removeFromCart(String cartItemId) async {
     try {
       final res = await _client.delete<Map<String, dynamic>>(
-        '${ApiConstants.cart}/items/$cartItemId',
+        '${ApiConstants.cart}/$cartItemId',
       );
       // DELETE もエンベロープを返す shape を想定。envelope 無しの 204 なら
       // 空 Cart を返す。
