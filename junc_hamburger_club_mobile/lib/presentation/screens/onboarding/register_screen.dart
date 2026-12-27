@@ -141,6 +141,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     label: 'お名前',
                     hint: '田中 太郎',
                     icon: Icons.person_rounded,
+                    autofillHints: const [AutofillHints.name],
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) return 'お名前を入力してください';
                       return null;
@@ -155,6 +156,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   hint: 'example@email.com',
                   icon: Icons.email_rounded,
                   keyboardType: TextInputType.emailAddress,
+                  // email は 大文字化・自動修正・候補を全部抑止する
+                  // (iOS が勝手に先頭を大文字化したり autocorrect で全く別の
+                  //  文字列に差し替える事故を防ぐため)。
+                  textCapitalization: TextCapitalization.none,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: const [
+                    AutofillHints.username,
+                    AutofillHints.email,
+                  ],
                   validator: (v) {
                     if (v == null || v.trim().isEmpty) return 'メールアドレスを入力してください';
                     if (!v.contains('@')) return '正しいメールアドレスを入力してください';
@@ -172,6 +183,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   obscureText: _obscurePassword,
                   onToggleObscure: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
+                  // 登録時は newPassword、ログイン時は password を明示することで
+                  // iOS の「強力なパスワードを自動生成」オーバーレイが勝手に
+                  // 発動してユーザー入力を差し替える事故を防ぐ。
+                  autofillHints: isRegister
+                      ? const [AutofillHints.newPassword]
+                      : const [AutofillHints.password],
+                  autocorrect: false,
+                  enableSuggestions: false,
                   validator: (v) {
                     if (v == null || v.isEmpty) return 'パスワードを入力してください';
                     if (isRegister && v.length < 8) return '8文字以上で入力してください';
@@ -190,6 +209,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     obscureText: _obscurePassword,
                     onToggleObscure: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
+                    autofillHints: const [AutofillHints.newPassword],
+                    autocorrect: false,
+                    enableSuggestions: false,
                     validator: (v) {
                       if (v != _passwordController.text) return 'パスワードが一致しません';
                       return null;
@@ -316,6 +338,18 @@ class _InputField extends StatelessWidget {
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
 
+  /// iOS / Android のパスワードマネージャに入力の種類を明示するヒント。
+  /// 明示しないと iOS が「強力なパスワードを自動生成」オーバーレイで
+  /// 無関係なランダム文字列を押し込み、ユーザーが意図したパスワードと異なる
+  /// 値で登録されてログインできなくなる事故が起きる。
+  final List<String>? autofillHints;
+
+  /// email 等で iOS の auto-capitalization / auto-correction を抑止する用。
+  /// パスワードフィールド (obscureText=true) は Flutter 側で自動抑止される。
+  final TextCapitalization textCapitalization;
+  final bool autocorrect;
+  final bool enableSuggestions;
+
   const _InputField({
     this.identifier,
     required this.controller,
@@ -327,6 +361,10 @@ class _InputField extends StatelessWidget {
     this.onToggleObscure,
     this.keyboardType,
     this.validator,
+    this.autofillHints,
+    this.textCapitalization = TextCapitalization.none,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
   });
 
   @override
@@ -338,6 +376,10 @@ class _InputField extends StatelessWidget {
       obscureText: isPassword && obscureText,
       keyboardType: keyboardType,
       validator: validator,
+      autofillHints: autofillHints,
+      textCapitalization: textCapitalization,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
       decoration: InputDecoration(
         hintText: hint,
         prefixIcon: Icon(icon, color: hintIconColor, size: 20),
