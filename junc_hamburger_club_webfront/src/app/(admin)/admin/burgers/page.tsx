@@ -11,13 +11,15 @@ import AdminSidebar from '@/components/admin/AdminSidebar'
 export default function AdminBurgersPage() {
   const [burgers, setBurgers] = useState<Burger[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const fetchBurgers = useCallback(async () => {
     try {
+      setError(null)
       const result = await adminBurgerApi.list()
       setBurgers(result.burgers)
     } catch (err) {
-      console.error(err)
+      setError(err instanceof Error ? err.message : 'バーガー一覧の取得に失敗しました')
     } finally {
       setLoading(false)
     }
@@ -34,7 +36,7 @@ export default function AdminBurgersPage() {
       await adminBurgerApi.toggleAvailability(id)
       await fetchBurgers()
     } catch (err) {
-      console.error(err)
+      setError(err instanceof Error ? err.message : '販売状態の切替に失敗しました')
     }
   }
 
@@ -44,7 +46,7 @@ export default function AdminBurgersPage() {
       await adminBurgerApi.delete(id)
       await fetchBurgers()
     } catch (err) {
-      console.error(err)
+      setError(err instanceof Error ? err.message : '削除に失敗しました')
     }
   }
 
@@ -56,6 +58,12 @@ export default function AdminBurgersPage() {
           <h1 className="text-2xl font-black">バーガー管理</h1>
           <span className="text-gray-500 text-sm">全 {burgers.length} 品</span>
         </div>
+
+        {error && (
+          <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-3" data-testid="burgers-error">
+            ⚠️ {error}
+          </div>
+        )}
 
         {loading ? (
           <div className="text-center py-20 text-gray-400">読み込み中...</div>
