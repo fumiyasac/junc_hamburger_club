@@ -48,8 +48,11 @@ class ApiCartRepository implements CartRepository {
         data: {
           'burgerId': burger.id,
           'quantity': quantity,
+          // server (cart.controller.ts addToCart) は `selectedOptionIds` を
+          // 読む点に注意。`optionIds` だと必須グループのバリデーションで
+          // 「選択ゼロ件」とみなされて 400 になる。
           if (optionIds != null && optionIds.isNotEmpty)
-            'optionIds': optionIds,
+            'selectedOptionIds': optionIds,
         },
       );
       return Cart.fromJson(res.data!['data'] as Map<String, dynamic>);
