@@ -253,9 +253,11 @@
 
 ---
 
-## 補足: 自動チェック (`scripts/smoke.sh`)
+## 補足: 自動チェック
 
-このドキュメントの各シナリオの土台となる API 疎通は `scripts/smoke.sh` で自動化している。主要カバー項目:
+### `scripts/smoke.sh` — 単体 API 疎通
+
+各エンドポイント個別の契約確認。CI 想定:
 
 | 項目 | 対応シナリオ |
 |---|---|
@@ -266,4 +268,25 @@
 | admin login / admin invalid transition / admin status update | S1, S3 |
 | admin orders CSV shape (field 保証) | S10 |
 
-Smoke が落ちた場合は本 scenario テストに進む前にまずバックエンド側を調査する。
+### `scripts/scenario_test.sh` — 跨ぎシナリオの API 層自動化
+
+本ドキュメントの跨ぎシナリオのうち、**データフロー (admin 側変更 → user 側で反映 / セッション跨ぎ 等)** を自動化。UI タップが必要な箇所は人手確認に残す:
+
+| シナリオ | 自動カバー | 手動確認が残る部分 |
+|---|---|---|
+| S1 | 注文作成 → admin 3 段遷移 → user status 追随 → current null | モバイル画面の emoji 反映 / MaterialBanner |
+| S3 | admin 不正遷移 409 → 正常キャンセル → user 側反映 | admin UI のボタン非活性 |
+| S4 | 別セッションで同一カート共有 / 一方 clear で両方空 | モバイル再起動後の表示 |
+| S5 | admin availability off → user /burgers から消える → 戻す | モバイルの「現在品切れ」overlay |
+| S6 | admin カテゴリ追加 → user /categories +1 → 削除で元 | モバイル検索画面の chip 反映 |
+| S7 | /news エンベロープの field 保証 | モバイル 📰 お知らせ 3 件の見た目 |
+| S11 | capacity 下げ → 対象 slot available=false | モバイル slot chip の「満」表示 |
+
+スクリプト実行:
+
+```bash
+./scripts/scenario_test.sh
+# → 全 27 ステップ ✅ (2026-12-28 時点)
+```
+
+Smoke → Scenario → 手動チェックリスト (`qa_checklist.md`) の 3 段で品質ゲート。
