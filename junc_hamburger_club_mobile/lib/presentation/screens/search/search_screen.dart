@@ -75,6 +75,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  void _showErrorSnackbar(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(searchViewModelProvider);
@@ -144,11 +156,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     .read(searchViewModelProvider.notifier)
                     .selectCategory(id),
                 onBurgerTap: (id) => context.push('/burger/$id'),
-                onAddToCart: (burger) {
-                  ref
+                onAddToCart: (burger) async {
+                  final ok = await ref
                       .read(cartViewModelProvider.notifier)
                       .addToCart(burger, 1);
-                  _showAddedSnackbar(context, burger.name);
+                  if (!context.mounted) return;
+                  if (ok) {
+                    _showAddedSnackbar(context, burger.name);
+                  } else {
+                    _showErrorSnackbar(
+                      context,
+                      ref.read(cartViewModelProvider).error ??
+                          'カートへの追加に失敗しました',
+                    );
+                  }
                 },
               ),
             ),

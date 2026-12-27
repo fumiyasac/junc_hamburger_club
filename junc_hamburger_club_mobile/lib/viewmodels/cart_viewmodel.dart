@@ -3,6 +3,7 @@ import '../data/models/burger.dart';
 import '../data/models/cart.dart';
 import '../data/models/cart_item.dart';
 import '../providers/providers.dart';
+import 'auth_viewmodel.dart';
 
 /// Cart 画面向け state。Cart エンベロープ (items + サーバー計算 totals) +
 /// UI ステート (isLoading / error) をまとめて持つ。
@@ -46,9 +47,44 @@ final cartViewModelProvider =
 
 class CartViewModel extends Notifier<CartState> {
   @override
-  CartState build() => const CartState();
+  CartState build() {
+    // ログイン済みなら起動時に 1 回 `GET /cart` を叩き、前セッションで
+    // サーバに残っている items を復元する。未ログインのときは何もしない
+    // (401 → Interceptor が signout を飛ばして login 画面に戻る無駄を避ける)。
+    final isLoggedIn = ref.read(authViewModelProvider).isLoggedIn;
+    if (isLoggedIn) {
+      Future.microtask(loadCart);
+    }
+    // ログイン状態の遷移 (false → true) を監視して loadCart を再実行。
+    // Notifier.build() は再呼ばれないので listen で補う。
+    ref.listen<bool>(
+      authViewModelProvider.select((s) => s.isLoggedIn),
+      (prev, next) {
+        if (next && prev != true) {
+          loadCart();
+        } else if (!next && prev == true) {
+          // サインアウト時はローカル state を空に戻す (サーバ側の cart は維持)
+          state = const CartState();
+        }
+      },
+    );
+    return const CartState();
+  }
 
-  Future<void> addToCart(
+  /// `GET /cart` を叩いて現在のカート内容で state を上書きする。
+  /// 失敗時は silently フォールバック (空 cart のまま、他の画面を壊さない)。
+  Future<void> loadCart() async {
+    try {
+      final cart = await ref.read(cartRepositoryProvider).getCart();
+      state = state.copyWith(cart: cart, clearError: true);
+    } catch (_) {
+      // 401 系は Interceptor が処理するので、ここでは state.error に積まない
+      // (カート画面を開く前に赤バナーが出る等、過剰な通知を避けるため)
+    }
+  }
+
+  /// 成功 true / 失敗 false を返す。呼び出し側の SnackBar 分岐用。
+  Future<bool> addToCart(
     Burger burger,
     int quantity, {
     List<String>? optionIds,
@@ -59,8 +95,10 @@ class CartViewModel extends Notifier<CartState> {
           .read(cartRepositoryProvider)
           .addToCart(burger, quantity, optionIds: optionIds);
       state = state.copyWith(cart: cart, isLoading: false);
+      return true;
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
     }
   }
 

@@ -41,6 +41,45 @@ void main() {
     expect(res.statusCode, 200);
   });
 
+  test('TOKEN_MISSING 401 → /auth/refresh → 元リクエスト再送 200', () async {
+    // アプリ再起動直後の挙動を再現: accessToken がメモリに無く、
+    // Authorization ヘッダが付かずに server が TOKEN_MISSING を返す。
+    // refreshToken が残っていれば自動復元できる (TOKEN_EXPIRED と同等の扱い)。
+    store = FakeAuthStore(access: null, refresh: 'persisted-refresh');
+    dio = Dio(BaseOptions(baseUrl: 'http://localhost'));
+    adapter = DioAdapter(dio: dio);
+    dio.interceptors.add(AuthInterceptor(dio, store));
+
+    adapter
+      ..onGet(
+        '/users/me',
+        (server) => server.reply(401, {
+          'success': false,
+          'error': {'code': 'TOKEN_MISSING', 'message': 'no auth header'},
+        }),
+      )
+      ..onPost(
+        '/auth/refresh',
+        (server) => server.reply(200, {
+          'success': true,
+          'data': {
+            'accessToken': 'new-access',
+            'refreshToken': 'new-refresh',
+          },
+        }),
+        data: {'refreshToken': 'persisted-refresh'},
+      )
+      ..onGet(
+        '/users/me',
+        (server) => server.reply(200, {'success': true, 'data': {'id': '1'}}),
+        headers: {'Authorization': 'Bearer new-access'},
+      );
+
+    final res = await dio.get<Map<String, dynamic>>('/users/me');
+    expect(res.statusCode, 200);
+    expect(store.readAccessToken(), 'new-access');
+  });
+
   test('TOKEN_EXPIRED 401 → /auth/refresh → 元リクエスト再送 200', () async {
     adapter
       ..onGet(

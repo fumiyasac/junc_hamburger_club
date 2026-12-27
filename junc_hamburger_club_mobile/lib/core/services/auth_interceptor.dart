@@ -1,6 +1,10 @@
 // docs/flutter_auth_guide.md の Interceptor 設計をコード化。
 //   - リクエスト前: Bearer accessToken 付与 (/auth/refresh 自身は除外)
-//   - TOKEN_EXPIRED 401 → /auth/refresh を 1 回だけ (mutex で多重防止) → 元 req 再送
+//   - TOKEN_EXPIRED / TOKEN_MISSING 401 → /auth/refresh を 1 回だけ
+//     (mutex で多重防止) → 元 req 再送
+//     * TOKEN_MISSING はアプリ再起動直後に accessToken (メモリのみ) が
+//       null で header が送られないケースで発生する。refreshToken が
+//       secure storage に残っていれば自動復元できるのでここで扱う。
 //   - TOKEN_INVALID / TOKEN_REUSE_DETECTED / USER_DEACTIVATED → ログイン画面強制
 
 import 'package:dio/dio.dart';
@@ -47,8 +51,8 @@ class AuthInterceptor extends Interceptor {
             : null)
         : null;
 
-    // Refresh 可能なのは TOKEN_EXPIRED のみ。それ以外の 401 は即サインアウト。
-    if (code != 'TOKEN_EXPIRED') {
+    // Refresh 可能なのは TOKEN_EXPIRED / TOKEN_MISSING。それ以外の 401 は即サインアウト。
+    if (code != 'TOKEN_EXPIRED' && code != 'TOKEN_MISSING') {
       if (code == 'TOKEN_INVALID' ||
           code == 'TOKEN_REUSE_DETECTED' ||
           code == 'USER_DEACTIVATED') {
