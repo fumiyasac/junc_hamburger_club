@@ -23,7 +23,11 @@ const CSV_HEADERS = [
  * `商品内訳` は `バーガー名 x 数量; バーガー名 x 数量; ...` の形で結合。
  */
 function orderToRow(order: AdminOrder): (string | number)[] {
-  const itemsText = order.items
+  // items は API shape 上は必須だが、admin /orders list (slim shape) 相当
+  // が将来 items 省略を返す可能性もあるため null 安全に扱う。
+  // (本画面は orders list 直で描画しているので現状は必ず present。)
+  const items = order.items ?? []
+  const itemsText = items
     .map((item) => `${item.burgerName} x ${item.quantity}`)
     .join('; ')
   return [
@@ -35,7 +39,7 @@ function orderToRow(order: AdminOrder): (string | number)[] {
     order.taxAmount,
     order.userName,
     order.userEmail,
-    order.items.reduce((sum, i) => sum + i.quantity, 0),
+    items.reduce((sum, i) => sum + i.quantity, 0),
     itemsText,
   ]
 }
