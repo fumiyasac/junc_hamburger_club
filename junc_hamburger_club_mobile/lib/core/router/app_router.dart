@@ -13,6 +13,7 @@ import '../../presentation/screens/cart/cart_screen.dart';
 import '../../presentation/screens/cart/order_complete_screen.dart';
 import '../../presentation/screens/mypage/mypage_screen.dart';
 import '../../presentation/screens/mypage/profile_edit_screen.dart';
+import '../../presentation/screens/support/licenses_screen.dart';
 import '../../presentation/screens/support/support_screen.dart';
 import '../../presentation/screens/orders/order_status_screen.dart';
 
@@ -101,6 +102,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/support',
         builder: (context, state) => const SupportScreen(),
+      ),
+      GoRoute(
+        path: '/licenses',
+        builder: (context, state) => const LicensesScreen(),
       ),
       GoRoute(
         path: '/order-complete/:orderId',
