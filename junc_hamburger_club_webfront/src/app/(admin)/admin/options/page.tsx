@@ -32,15 +32,17 @@ const emptyOption = (groupId: string): OptionForm => ({
 export default function AdminOptionsPage() {
   const [groups, setGroups] = useState<OptionGroup[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [groupForm, setGroupForm] = useState<GroupForm | null>(null)
   const [optionForm, setOptionForm] = useState<OptionForm | null>(null)
 
   const fetchGroups = useCallback(async () => {
     try {
+      setError(null)
       const result = await adminOptionsApi.listGroups()
       setGroups(result)
     } catch (err) {
-      console.error(err)
+      setError(err instanceof Error ? err.message : 'オプショングループの取得に失敗しました')
     } finally {
       setLoading(false)
     }
@@ -54,6 +56,10 @@ export default function AdminOptionsPage() {
 
   async function saveGroup() {
     if (!groupForm) return
+    if (groupForm.name.trim() === '') {
+      alert('グループ名を入力してください')
+      return
+    }
     if (groupForm.minSelect > groupForm.maxSelect) {
       alert('最小選択数は最大選択数以下にしてください')
       return
@@ -77,6 +83,10 @@ export default function AdminOptionsPage() {
 
   async function saveOption() {
     if (!optionForm) return
+    if (optionForm.name.trim() === '') {
+      alert('オプション名を入力してください')
+      return
+    }
     if (optionForm.priceDelta < 0) {
       alert('価格差分は 0 以上にしてください')
       return
@@ -103,7 +113,7 @@ export default function AdminOptionsPage() {
       await adminOptionsApi.toggleAvailability(id)
       await fetchGroups()
     } catch (err) {
-      console.error(err)
+      setError(err instanceof Error ? err.message : 'オプション在庫の切替に失敗しました')
     }
   }
 
@@ -120,6 +130,12 @@ export default function AdminOptionsPage() {
             + グループ追加
           </button>
         </div>
+
+        {error && (
+          <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-3" data-testid="options-error">
+            ⚠️ {error}
+          </div>
+        )}
 
         {loading ? (
           <div className="text-center py-20 text-gray-400">読み込み中...</div>

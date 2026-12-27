@@ -9,33 +9,27 @@ const WEEKDAY_LABELS = ['日', '月', '火', '水', '木', '金', '土']
 
 export default function AdminPickupSettingsPage() {
   const [settings, setSettings] = useState<PickupSettings | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
 
   const load = useCallback(async () => {
     try {
+      setLoadError(null)
       const s = await adminPickupApi.getSettings()
       setSettings(s)
     } catch (err) {
-      console.error(err)
+      // 初回 load が silent に失敗すると「読み込み中...」で永久停止するため
+      // 失敗を loadError に露出させて再試行ボタンを表示する。
+      setLoadError(err instanceof Error ? err.message : '受け取り設定の取得に失敗しました')
     }
   }, [])
 
   useEffect(() => {
-    // 初回フェッチ: useEffect 内で async IIFE を使うことで
-    //   `useEffect(() => { load() }, [load])` が react-hooks/set-state-in-effect に
-    //   誤検知される問題 (await 以降の setState なのでカスケードではない) を避ける。
     let cancelled = false
-    void (async () => {
-      try {
-        const s = await adminPickupApi.getSettings()
-        if (!cancelled) setSettings(s)
-      } catch (err) {
-        console.error(err)
-      }
-    })()
+    void (async () => { if (!cancelled) await load() })()
     return () => { cancelled = true }
-  }, [])
+  }, [load])
 
   async function save() {
     if (!settings) return
@@ -76,7 +70,19 @@ export default function AdminPickupSettingsPage() {
         <h1 className="text-2xl font-black mb-6">受け取り枠設定</h1>
 
         {!settings ? (
-          <div className="text-center py-20 text-gray-400">読み込み中...</div>
+          loadError ? (
+            <div className="text-center py-20">
+              <p className="text-red-600 mb-3" data-testid="pickup-settings-load-error">⚠️ {loadError}</p>
+              <button
+                onClick={() => load()}
+                className="btn-primary px-4 py-2 text-sm"
+              >
+                再試行
+              </button>
+            </div>
+          ) : (
+            <div className="text-center py-20 text-gray-400">読み込み中...</div>
+          )
         ) : (
           <div className="card p-6 max-w-2xl">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

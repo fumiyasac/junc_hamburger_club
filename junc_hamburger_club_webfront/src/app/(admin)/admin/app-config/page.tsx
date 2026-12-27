@@ -105,20 +105,24 @@ export default function AdminAppConfigPage() {
   const [serverIssues, setServerIssues] = useState<AppConfigIssue[]>([])
   const [message, setMessage] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  async function loadConfig(): Promise<void> {
+    try {
+      setLoadError(null)
+      const c = await adminAppConfigApi.get()
+      setOriginal(c)
+      setForm(toForm(c))
+    } catch (err) {
+      // 初回 load が silent に失敗すると「読み込み中...」で永久停止するため
+      // 失敗を loadError に露出させて再試行できるようにする。
+      setLoadError(err instanceof Error ? err.message : 'アプリ設定の取得に失敗しました')
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
-    void (async () => {
-      try {
-        const c = await adminAppConfigApi.get()
-        if (!cancelled) {
-          setOriginal(c)
-          setForm(toForm(c))
-        }
-      } catch (err) {
-        console.error(err)
-      }
-    })()
+    void (async () => { if (!cancelled) await loadConfig() })()
     return () => { cancelled = true }
   }, [])
 
@@ -198,7 +202,19 @@ export default function AdminAppConfigPage() {
       <div className="flex min-h-screen">
         <AdminSidebar />
         <main className="flex-1 min-w-0 p-8">
-          <div className="text-center py-20 text-gray-400">読み込み中...</div>
+          {loadError ? (
+            <div className="text-center py-20">
+              <p className="text-red-600 mb-3" data-testid="app-config-load-error">⚠️ {loadError}</p>
+              <button
+                onClick={() => loadConfig()}
+                className="btn-primary px-4 py-2 text-sm"
+              >
+                再試行
+              </button>
+            </div>
+          ) : (
+            <div className="text-center py-20 text-gray-400">読み込み中...</div>
+          )}
         </main>
       </div>
     )
