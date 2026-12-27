@@ -224,28 +224,45 @@ class _BurgerDetailScreenState extends ConsumerState<BurgerDetailScreen> {
               () => _quantity = (_quantity - 1).clamp(1, 99),
             ),
             onIncrement: () => setState(() => _quantity++),
-            onAddToCart: () {
+            onAddToCart: () async {
               final optionIds = _selected.values
                   .expand((s) => s)
                   .toList(growable: false);
-              ref
+              final ok = await ref
                   .read(cartViewModelProvider.notifier)
                   .addToCart(
                     burger,
                     _quantity,
                     optionIds: optionIds.isEmpty ? null : optionIds,
                   );
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('${burger.name} × $_quantity をカートに追加しました 🛒'),
-                  backgroundColor: AppColors.primary,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              if (!context.mounted) return;
+              final messenger = ScaffoldMessenger.of(context);
+              if (ok) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text('${burger.name} × $_quantity をカートに追加しました 🛒'),
+                    backgroundColor: AppColors.primary,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                ),
-              );
-              context.pop();
+                );
+                context.pop();
+              } else {
+                // 失敗時は詳細画面に留まり、エラー文言だけ提示 (再試行可能)
+                final err = ref.read(cartViewModelProvider).error;
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(err ?? 'カートへの追加に失敗しました'),
+                    backgroundColor: AppColors.error,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                );
+              }
             },
           ),
         ],
