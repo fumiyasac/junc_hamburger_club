@@ -227,20 +227,26 @@
 
 ## 5. 跨ぎシナリオ (抜粋 / 詳細は qa_senario_testing.md)
 
-| # | シナリオ | 結果 |
-|---|---|---|
-| 5.1 | S1: 新規登録 → 注文 → admin status 進捗 → mobile 反映 | ☐ |
-| 5.2 | S2: user 側キャンセル | ☐ |
-| 5.3 | S3: admin キャンセル + 不正遷移エラー | ☐ |
-| 5.4 | S4: カート multi-device 永続化 | ☐ |
-| 5.5 | S5: 販売停止 → Mobile 品切れ | ☐ |
-| 5.6 | S6: カテゴリ CRUD → Mobile chip | ☐ |
-| 5.7 | S7: お知らせ (mobile / web) 整合 | ☐ |
-| 5.8 | S8: 認証ライフサイクル | ☐ |
-| 5.9 | S9: autofill / 強力パスワード事故防止 | ☐ |
-| 5.10 | S10: CSV エクスポート | ☐ |
-| 5.11 | S11: 受け取り満枠 | ☐ |
-| 5.12 | S12: refresh 自動復帰 | ☐ |
+「自動」列: `scripts/scenario_test.sh` (API 層跨ぎ) と `scripts/smoke.sh` (単体契約) で
+どこまでカバー済みかの印。手動では残りの UI 反映 (emoji / overlay / chip 等) を確認。
+
+| # | シナリオ | 自動 | 結果 |
+|---|---|---|---|
+| 5.1 | S1: 新規登録 → 注文 → admin status 進捗 → mobile 反映 | ✅ scenario (user→admin→user 3 段遷移) | ☐ |
+| 5.2 | S2: user 側キャンセル | ✅ smoke (user cancel + current=null) | ☐ |
+| 5.3 | S3: admin キャンセル + 不正遷移エラー | ✅ scenario (invalid→正常→user 反映) | ☐ |
+| 5.4 | S4: カート multi-device 永続化 | ✅ scenario (別セッション共有 + clear 伝播) | ☐ |
+| 5.5 | S5: 販売停止 → Mobile 品切れ | ✅ scenario (admin off → /burgers 消失→戻す) | ☐ |
+| 5.6 | S6: カテゴリ CRUD → Mobile chip | ✅ scenario (CRUD → /categories 追随) | ☐ |
+| 5.7 | S7: お知らせ (mobile / web) 整合 | ✅ scenario (/news 必須 field 保証) | ☐ |
+| 5.8 | S8: 認証ライフサイクル | ✅ smoke (register/login/me/refresh/logout) | ☐ |
+| 5.9 | S9: autofill / 強力パスワード事故防止 | — 手動のみ (iOS/Android keyboard) | ☐ |
+| 5.10 | S10: CSV エクスポート | ✅ smoke (csv shape, admin orders field 保証) | ☐ |
+| 5.11 | S11: 受け取り満枠 | ✅ scenario (capacity=1 → available=false) | ☐ |
+| 5.12 | S12: refresh 自動復帰 | ✅ smoke (refresh / post-logout TOKEN_INVALID) | ☐ |
+
+> ワンコマンド: `./scripts/smoke.sh && ./scripts/scenario_test.sh` が緑なら
+> 「自動」列は全て carrying。「結果」列は手動の UI 反映確認用 (demo 直前に埋める)。
 
 ---
 
