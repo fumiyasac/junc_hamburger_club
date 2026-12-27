@@ -164,11 +164,12 @@ class SupportScreen extends StatelessWidget {
                   _LinkTile(
                     icon: Icons.book_outlined,
                     label: 'オープンソースライセンス',
-                    onTap: () => showLicensePage(
-                      context: context,
-                      applicationName: 'JUNC Hamburger Club',
-                      applicationVersion: '1.0.0+1',
-                    ),
+                    // Flutter 標準 `showLicensePage` は Material 既定の
+                    // デザインでアプリと馴染まない + LicenseRegistry に
+                    // 同名 package が複数登録されていると GlobalKey 衝突で
+                    // 落ちる既知バグがあるため、自前の LicensesScreen に
+                    // ルーティングする。
+                    onTap: () => context.push('/licenses'),
                   ),
                 ],
               ),
