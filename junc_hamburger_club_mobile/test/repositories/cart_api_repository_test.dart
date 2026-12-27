@@ -44,11 +44,22 @@ void main() {
     expect(repo.getCart(), throwsA(isA<TokenInvalidException>()));
   });
 
-  test('clearCart: 204 → 空 Cart を返す (例外を投げない)', () async {
-    adapter.onDelete(
-      '/cart',
-      (server) => server.reply(204, null),
-    );
+  test('clearCart: DELETE → GET /cart で空エンベロープを再取得して返す', () async {
+    // サーバの DELETE /cart は {success, message} のみを返し Cart 全容は
+    // 返さないため、本 Repository は直後に GET /cart で最新エンベロープを
+    // 取り直す契約。(cart_api_repository.dart docstring 参照)
+    adapter
+      ..onDelete(
+        '/cart',
+        (server) => server.reply(200, {'success': true, 'message': 'cleared'}),
+      )
+      ..onGet(
+        '/cart',
+        (server) => server.reply(200, {
+          'success': true,
+          'data': {'items': [], 'subtotal': 0, 'tax': 0, 'total': 0},
+        }),
+      );
 
     final cart = await repo.clearCart();
     expect(cart.isEmpty, isTrue);
