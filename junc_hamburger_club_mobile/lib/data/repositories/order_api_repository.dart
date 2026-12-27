@@ -99,8 +99,17 @@ class ApiOrderRepository implements OrderRepository {
   @override
   Future<Order> cancelOrder(String id) async {
     try {
-      final res = await _client.put<Map<String, dynamic>>(
+      // user-api `PUT /orders/:id/cancel` は `{success, message}` のみを返し、
+      // 更新後の Order 本体は返さない。そのため直後に GET /orders/:id で
+      // 最新 Order を取り直して呼び出し元に渡す。
+      // (過去: 直接 res.data['data'] を Order.fromJson に流し込んでいたため、
+      //  DB は更新成功しているにもかかわらず mobile 側でパース例外 →
+      //  エラー SnackBar が表示される不具合になっていた。)
+      await _client.put<Map<String, dynamic>>(
         '${ApiConstants.orders}/$id/cancel',
+      );
+      final res = await _client.get<Map<String, dynamic>>(
+        '${ApiConstants.orders}/$id',
       );
       return Order.fromJson(res.data!['data'] as Map<String, dynamic>);
     } on DioException catch (e) {

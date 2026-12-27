@@ -133,22 +133,32 @@ void main() {
     expect(order, isNull);
   });
 
-  test('cancelOrder: 200 → 返却 Order が cancelled ステータス', () async {
-    adapter.onPut(
-      '/orders/o123/cancel',
-      (server) => server.reply(200, {
-        'success': true,
-        'data': {
-          'id': 'o123',
-          'orderNumber': 'JUNC-20261219-0001',
-          'status': 'cancelled',
-          'items': <dynamic>[],
-          'totalAmount': 1000,
-          'taxAmount': 90,
-          'createdAt': '2026-12-19T12:00:00+09:00',
-        },
-      }),
-    );
+  test('cancelOrder: PUT → GET /orders/:id で最新 Order を取り直して返す',
+      () async {
+    // server (order.controller.ts cancelOrder) は `{success, message}` だけで
+    // Order 本体を返さないので、Repository は PUT 直後に GET /orders/:id を
+    // 続けて呼び、最新 Order を取り直す契約。
+    adapter
+      ..onPut(
+        '/orders/o123/cancel',
+        (server) =>
+            server.reply(200, {'success': true, 'message': 'Order cancelled'}),
+      )
+      ..onGet(
+        '/orders/o123',
+        (server) => server.reply(200, {
+          'success': true,
+          'data': {
+            'id': 'o123',
+            'orderNumber': 'JUNC-20261219-0001',
+            'status': 'cancelled',
+            'items': <dynamic>[],
+            'totalAmount': 1000,
+            'taxAmount': 90,
+            'createdAt': '2026-12-19T12:00:00+09:00',
+          },
+        }),
+      );
 
     final order = await repo.cancelOrder('o123');
 
