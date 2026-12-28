@@ -275,18 +275,23 @@
 | シナリオ | 自動カバー | 手動確認が残る部分 |
 |---|---|---|
 | S1 | 注文作成 → admin 3 段遷移 → user status 追随 → current null | モバイル画面の emoji 反映 / MaterialBanner |
+| S2 | user cancel + Order shape 保証 + preparing 中は 409 | モバイル SnackBar / status badge |
 | S3 | admin 不正遷移 409 → 正常キャンセル → user 側反映 | admin UI のボタン非活性 |
 | S4 | 別セッションで同一カート共有 / 一方 clear で両方空 | モバイル再起動後の表示 |
 | S5 | admin availability off → user /burgers から消える → 戻す | モバイルの「現在品切れ」overlay |
 | S6 | admin カテゴリ追加 → user /categories +1 → 削除で元 | モバイル検索画面の chip 反映 |
 | S7 | /news エンベロープの field 保証 | モバイル 📰 お知らせ 3 件の見た目 |
+| S8 | register→logout→login→refresh→post-logout TOKEN_INVALID + 90s grace | モバイル autofill 事故防止 (S9) |
 | S11 | capacity 下げ → 対象 slot available=false | モバイル slot chip の「満」表示 |
 
-スクリプト実行:
+### `scripts/qa_all.sh` — 3 段ゲートの統合 runner
+
+smoke + scenario を 1 コマンドで通し、失敗したゲートを明示:
 
 ```bash
-./scripts/scenario_test.sh
-# → 全 27 ステップ ✅ (2026-12-28 時点)
+./scripts/qa_all.sh
+# → Gate1/smoke OK → Gate2/scenario OK → 全自動ゲート通過
+# (2026-12-28 時点: smoke 24 step + scenario 38 step = 62 step 全緑)
 ```
 
 Smoke → Scenario → 手動チェックリスト (`qa_checklist.md`) の 3 段で品質ゲート。
