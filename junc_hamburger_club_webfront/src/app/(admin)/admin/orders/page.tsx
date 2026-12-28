@@ -52,10 +52,18 @@ export default function AdminOrdersPage() {
   )
 
   // filter / sort が変わったら 1 ページ目に戻す (他のフィルタ条件で page 2 を
-  // 開いたまま別フィルタに切り替えると「存在しないページ」になり空になるため)
-  useEffect(() => {
+  // 開いたまま別フィルタに切り替えると「存在しないページ」になり空になるため)。
+  //
+  // React 公式の「adjusting state during render」パターンを使う。
+  // useEffect 内の setState は `react-hooks/set-state-in-effect` で禁止
+  // されているため、render 中に filter 変化を検知して直接 setPage する。
+  // https://react.dev/reference/react/useState#storing-information-from-previous-renders
+  const filterBase = `${selectedStatus}|${pickupDate}|${sort}`
+  const [prevFilterBase, setPrevFilterBase] = useState(filterBase)
+  if (prevFilterBase !== filterBase) {
+    setPrevFilterBase(filterBase)
     setPage(1)
-  }, [selectedStatus, pickupDate, sort])
+  }
 
   // 新着検知: data の変化と filter の変化を 1 本の effect で管理する。
   // 「初回取得 or filter 変更直後」の取得は seen に全 ID を入れて新着 0 件に。
