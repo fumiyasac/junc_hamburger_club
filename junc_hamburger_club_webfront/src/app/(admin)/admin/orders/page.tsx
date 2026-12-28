@@ -28,6 +28,7 @@ export default function AdminOrdersPage() {
   const [selectedStatus, setSelectedStatus] = useState('')
   const [pickupDate, setPickupDate] = useState('') // '' = 全日
   const [sort, setSort] = useState<'created_at' | 'pickup_at'>('created_at')
+  const [page, setPage] = useState(1)
 
   // ステータス変更中 (API 呼び出し中) は定期取得を止めて一覧の並び替えを避ける
   const [isMutating, setIsMutating] = useState(false)
@@ -36,18 +37,25 @@ export default function AdminOrdersPage() {
   const [overdueNow, setOverdueNow] = useState<number>(() => Date.now())
   const setGlobalNewCount = useSetNewOrderCount()
 
-  const filterKey = `${selectedStatus}|${pickupDate}|${sort}`
+  const filterKey = `${selectedStatus}|${pickupDate}|${sort}|${page}`
 
   // SWR polling: key に filter を含めて、変更で自動的に新しいキーに切り替え
   const { data, error, isLoading, lastUpdatedAt, mutate } = usePolling<OrdersResponse>(
-    ['/admin-orders', selectedStatus, pickupDate, sort],
+    ['/admin-orders', selectedStatus, pickupDate, sort, page],
     () => adminOrderApi.list({
       status: selectedStatus || undefined,
       pickupDate: pickupDate || undefined,
       sort,
+      page,
     }),
     { pausedByCaller: isMutating },
   )
+
+  // filter / sort が変わったら 1 ページ目に戻す (他のフィルタ条件で page 2 を
+  // 開いたまま別フィルタに切り替えると「存在しないページ」になり空になるため)
+  useEffect(() => {
+    setPage(1)
+  }, [selectedStatus, pickupDate, sort])
 
   // 新着検知: data の変化と filter の変化を 1 本の effect で管理する。
   // 「初回取得 or filter 変更直後」の取得は seen に全 ID を入れて新着 0 件に。
@@ -123,6 +131,7 @@ export default function AdminOrdersPage() {
   }
 
   const orders = data?.orders ?? []
+  const pagination = data?.pagination ?? null
   const lastUpdatedLabel = useMemo(() => {
     if (!lastUpdatedAt) return '—'
     const d = new Date(lastUpdatedAt)
@@ -329,6 +338,32 @@ export default function AdminOrdersPage() {
             })}
             {orders.length === 0 && (
               <div className="text-center py-20 text-gray-400">注文がありません</div>
+            )}
+
+            {pagination && pagination.pages > 1 && (
+              <div className="mt-2 flex items-center justify-between text-sm">
+                <span className="text-gray-500" data-testid="orders-pagination-info">
+                  {pagination.page} / {pagination.pages} ページ (全 {pagination.total} 件)
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    data-testid="orders-prev-page"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={pagination.page <= 1 || isMutating}
+                    className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    ← 前のページ
+                  </button>
+                  <button
+                    data-testid="orders-next-page"
+                    onClick={() => setPage((p) => Math.min(pagination.pages, p + 1))}
+                    disabled={pagination.page >= pagination.pages || isMutating}
+                    className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    次のページ →
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         )}
