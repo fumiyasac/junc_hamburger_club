@@ -46,6 +46,17 @@ class _FakeUserRepo implements UserRepository {
 
   @override
   Future<void> deleteAccount() async => throw UnimplementedError();
+
+  @override
+  Future<String?> requestPasswordReset(String email) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> confirmPasswordReset({
+    required String token,
+    required String newPassword,
+  }) async =>
+      throw UnimplementedError();
 }
 
 void main() {

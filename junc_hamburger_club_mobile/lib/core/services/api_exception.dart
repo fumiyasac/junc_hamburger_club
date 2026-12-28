@@ -69,6 +69,18 @@ class UserLoginFailedException extends ApiException {
       : super('USER_LOGIN_FAILED', message, null);
 }
 
+class PasswordResetTokenInvalidException extends ApiException {
+  const PasswordResetTokenInvalidException(
+      [String message = 'リセットトークンが無効です'])
+      : super('PASSWORD_RESET_TOKEN_INVALID', message, null);
+}
+
+class PasswordResetTokenExpiredException extends ApiException {
+  const PasswordResetTokenExpiredException(
+      [String message = 'リセットトークンの有効期限が切れています'])
+      : super('PASSWORD_RESET_TOKEN_EXPIRED', message, null);
+}
+
 // ── ドメイン (Phase 2 で使うが型だけ先に用意) ───────────────────
 class CartEmptyException extends ApiException {
   const CartEmptyException([String message = 'カートが空です'])

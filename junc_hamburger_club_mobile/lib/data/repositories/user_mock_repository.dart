@@ -144,6 +144,25 @@ class MockUserRepository implements UserRepository {
     // 登録一覧からも削除 (本実装は実 API を正とする前提の mock)
     _registeredUsers.removeWhere((u) => u.email == current.email);
   }
+
+  @override
+  Future<String?> requestPasswordReset(String email) async {
+    await Future.delayed(const Duration(milliseconds: 150));
+    // Mock では「常に demo 相当」の token を返して UI 検証を可能にする。
+    // 存在しない email でもサーバの enumeration 防止挙動に合わせて null は返さず
+    // ダミー token を返す (UI 的には同じ画面遷移になるので問題なし)。
+    return 'mock-reset-token-${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  @override
+  Future<void> confirmPasswordReset({
+    required String token,
+    required String newPassword,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 150));
+    // Mock では常に成功。実 API では token 検証 + パスワード更新 + 全
+    // セッション失効が走る。
+  }
 }
 
 class _StoredUser {

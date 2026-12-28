@@ -44,6 +44,8 @@ ApiException mapDioException(DioException e) {
     'TOKEN_REUSE_DETECTED' => TokenReuseDetectedException(message),
     'USER_DEACTIVATED' => UserDeactivatedException(message),
     'USER_LOGIN_FAILED' => UserLoginFailedException(message),
+    'PASSWORD_RESET_TOKEN_INVALID' => PasswordResetTokenInvalidException(message),
+    'PASSWORD_RESET_TOKEN_EXPIRED' => PasswordResetTokenExpiredException(message),
     'RATE_LIMIT_EXCEEDED' => RateLimitExceededException(
         (details?['retryAfterSeconds'] as int?) ?? 60,
         message,

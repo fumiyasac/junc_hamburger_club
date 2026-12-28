@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
-import { register, login, refresh, logout } from '../controllers/auth.controller';
+import { register, login, refresh, logout, requestPasswordReset, confirmPasswordReset } from '../controllers/auth.controller';
 import { validate } from '../middleware/validate.middleware';
 import { wrapAsync } from '../lib/errors';
 import { loginRateLimit, refreshRateLimit } from '../middleware/rate_limit.middleware';
@@ -22,5 +22,11 @@ router.post('/register', loginRateLimit, registerValidation, validate, wrapAsync
 router.post('/login',    loginRateLimit, loginValidation, validate, wrapAsync(login));
 router.post('/refresh',  refreshRateLimit, wrapAsync(refresh));
 router.post('/logout',   wrapAsync(logout));
+// パスワードリセット (ログイン不可ユーザの復旧経路)。
+// request は email を受けるだけなので loginRateLimit を流用 (ブルートフォース
+// 的な enumeration を防ぐ)。confirm は token を持っていることが前提なので
+// 別個の rate limit は付けない。
+router.post('/password-reset/request', loginRateLimit, wrapAsync(requestPasswordReset));
+router.post('/password-reset/confirm', wrapAsync(confirmPasswordReset));
 
 export default router;
