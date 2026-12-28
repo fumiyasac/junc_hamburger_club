@@ -95,6 +95,39 @@ LAST_RES=$(curl -s -H "Authorization: Bearer $AT" "$USER_API/orders/current")
 CUR=$(echo "$LAST_RES" | jq -r '.data // empty')
 _check '[[ -z "$CUR" || "$CUR" == "null" ]]' "current=null after completed"
 
+# ─── S2. user 側キャンセル (received 中のみ可能) ─────────────
+# smoke.sh の "user cancel" と重複するが、ここでは「shape 検証 (必須
+# field が揃っているか)」を追加して shape drift の早期検知を兼ねる。
+_scen "S2. user cancel (received 中)"
+CANCEL_ID=$(_create_order "$AT" "$SLOT")
+_check '[[ -n "$CANCEL_ID" ]]' "setup order for cancel" "id=$CANCEL_ID"
+
+LAST_RES=$(curl -s -X PUT "$USER_API/orders/$CANCEL_ID/cancel" -H "Authorization: Bearer $AT")
+OK=$(echo "$LAST_RES" | jq -r '.success')
+_check '[[ "$OK" == "true" ]]' "user cancel 2xx"
+
+# shape 保証: cancel 直後の GET /orders/:id が必須 field を全て含むか
+LAST_RES=$(curl -s -H "Authorization: Bearer $AT" "$USER_API/orders/$CANCEL_ID")
+SHAPE_OK=$(echo "$LAST_RES" | jq -r '
+  .data | (has("id") and has("orderNumber") and has("status") and
+           has("totalAmount") and has("createdAt") and has("items"))')
+_check '[[ "$SHAPE_OK" == "true" ]]' "cancelled Order shape 完全"
+
+STATUS=$(echo "$LAST_RES" | jq -r '.data.status')
+_check '[[ "$STATUS" == "cancelled" ]]' "status=cancelled" "$STATUS"
+
+# preparing 以降は user cancel 不可 (409)
+NEXT_ID=$(_create_order "$AT" "$SLOT")
+curl -s -X PUT "$ADMIN_API/orders/$NEXT_ID/status" -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" -d '{"status":"preparing"}' > /dev/null
+LAST_RES=$(curl -s -X PUT "$USER_API/orders/$NEXT_ID/cancel" -H "Authorization: Bearer $AT")
+CODE=$(echo "$LAST_RES" | jq -r '.error.code // empty')
+_check '[[ "$CODE" == "ORDER_CANCEL_NOT_ALLOWED" ]]' "preparing は user cancel 不可" "code=$CODE"
+
+# 後片付け
+curl -s -X PUT "$ADMIN_API/orders/$NEXT_ID/status" -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" -d '{"status":"cancelled"}' > /dev/null
+
 # ─── S3. admin キャンセル + 不正遷移エラー ──────────────────
 _scen "S3. admin キャンセル + 不正遷移"
 ORDER_ID=$(_create_order "$AT" "$SLOT")
@@ -219,6 +252,48 @@ _check '[[ "$OTHER_AV" -gt 0 ]]' "他枠は選択可" "available=$OTHER_AV"
 # capacity を元に戻す
 curl -s -X PUT "$ADMIN_API/pickup-settings" -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" -d "$(echo "$SETTINGS_BEFORE" | jq ".data | .slotCapacity=$CAP_ORIG")" > /dev/null
+
+# ─── S8. 認証ライフサイクル (register→logout→login→refresh→logout 後失効) ──
+_scen "S8. 認証ライフサイクル"
+EMAIL_S8="scen-s8-$(date +%s)-$$@test.com"
+REG=$(curl -s -X POST "$USER_API/auth/register" -H "Content-Type: application/json" \
+  -d "{\"name\":\"Scen S8\",\"email\":\"$EMAIL_S8\",\"password\":\"password123\"}")
+S8_AT=$(echo "$REG" | jq -r '.data.accessToken // empty')
+S8_RT=$(echo "$REG" | jq -r '.data.refreshToken // empty')
+_check '[[ -n "$S8_AT" && -n "$S8_RT" ]]' "register → tokens"
+
+# logout
+LAST_RES=$(curl -s -X POST "$USER_API/auth/logout" -H "Content-Type: application/json" \
+  -d "{\"refreshToken\":\"$S8_RT\"}")
+_check '[[ "$(echo "$LAST_RES" | jq -r .success)" == "true" ]]' "logout 2xx"
+
+# logout 後の accessToken で /users/me → TOKEN_INVALID (sid 失効)
+LAST_RES=$(curl -s -H "Authorization: Bearer $S8_AT" "$USER_API/users/me")
+CODE=$(echo "$LAST_RES" | jq -r '.error.code // empty')
+_check '[[ "$CODE" == "TOKEN_INVALID" ]]' "post-logout AT で 401 TOKEN_INVALID" "code=$CODE"
+
+# 同じメール/パスワードで再 login
+LAST_RES=$(curl -s -X POST "$USER_API/auth/login" -H "Content-Type: application/json" \
+  -d "{\"email\":\"$EMAIL_S8\",\"password\":\"password123\"}")
+S8_AT2=$(echo "$LAST_RES" | jq -r '.data.accessToken // empty')
+S8_RT2=$(echo "$LAST_RES" | jq -r '.data.refreshToken // empty')
+_check '[[ -n "$S8_AT2" && "$S8_AT2" != "$S8_AT" ]]' "再 login で新 tokens"
+
+# refresh で rotate → 新 refreshToken が発行される (JWT accessToken は iat が
+# 同秒だと同一になる可能性あるので refreshToken の rotate で判定する)
+LAST_RES=$(curl -s -X POST "$USER_API/auth/refresh" -H "Content-Type: application/json" \
+  -d "{\"refreshToken\":\"$S8_RT2\"}")
+S8_AT3=$(echo "$LAST_RES" | jq -r '.data.accessToken // empty')
+S8_RT3=$(echo "$LAST_RES" | jq -r '.data.refreshToken // empty')
+_check '[[ -n "$S8_AT3" && -n "$S8_RT3" && "$S8_RT3" != "$S8_RT2" ]]' "refresh で rotate (RT rotate)"
+
+# 注: rotate 前の RT は 90s grace period 内なら再利用成功 (リトライ耐性)。
+# grace を越えると TOKEN_REUSE_DETECTED になる仕様 (docs/flutter_auth_guide.md)。
+# scenario_test は秒以内に完走するので grace 内挙動のみ確認する。
+LAST_RES=$(curl -s -X POST "$USER_API/auth/refresh" -H "Content-Type: application/json" \
+  -d "{\"refreshToken\":\"$S8_RT2\"}")
+WITHIN_GRACE_OK=$(echo "$LAST_RES" | jq -r '.success // empty')
+_check '[[ "$WITHIN_GRACE_OK" == "true" ]]' "rotate 前 RT が 90s grace 内で再利用可能"
 
 # ─── まとめ ────────────────────────────────────────────────
 echo
