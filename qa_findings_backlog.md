@@ -17,15 +17,15 @@
 
 Mobile / Admin は既に sweep 済み。Public (ユーザ向け web) は **手付かず**。
 
-| # | 項目 | 優先度 | 根拠 |
+| # | 項目 | 優先度 | 状態 / 根拠 |
 |---|---|---|---|
-| 1.1 | `/mypage/*` ページ 4 本が `catch (err) { console.error }` の silent 失敗 | 🔴 | mobile と同じアンチパターン。/mypage, /mypage/profile, /mypage/orders, /mypage/orders/[id] |
-| 1.2 | `/auth` 失敗時のユーザ可視エラー | 🔴 | register/login 失敗で画面に何も出ない疑い |
-| 1.3 | `/news/[id]` 未存在時 404 対応確認 | 🟠 | mobile 側に news 詳細が無いのと対になるが public 側はルート存在 |
-| 1.4 | `/menu` filter / search 機能有無 | 🟠 | 20 品一覧しか無ければ scale 時に困る |
-| 1.5 | `/mypage/orders/[id]` の cancel UI | 🟠 | mobile 側は PR #212 で復旧、web 側は? |
+| 1.1 | ~~`/mypage/*` ページ 4 本が silent 失敗~~ | ✅ | **false alarm**. 再 audit で全 5 ファイル既に `setError`/`setNameMsg`/`setCancelError` で可視化済み。grep が `catch (err) { setError(...) }` も hit していたのが原因 |
+| 1.2 | ~~`/auth` 失敗時のユーザ可視エラー~~ | ✅ | **既に実装済**. `setError` + 画面上部 bannar (line 31/50/52) |
+| 1.3 | `/news/[id]` 未存在時 404 UX 対応確認 | 🟠 | ユーザが共有 URL を踏んで消えた記事に飛んだ時の挙動は未確認 |
+| 1.4 | `/menu` filter / search 機能有無 | 🟠 | 20 品固定のため scale 時に困る。カテゴリ chip + キーワード検索は未実装 |
+| 1.5 | ~~`/mypage/orders/[id]` の cancel UI~~ | ✅ | **既に実装済**. received 時のみ cancel ボタン + 確認 dialog + `setCancelError` 表示 |
 
-**対処**: Phase 4 として public sweep を 1 PR に束ねる。pattern は admin sweep と同じ流儀で (`setError` state + 赤バナー)。
+**実態 (2026-12-29 再 audit 後)**: Phase 4 として一括 PR を予定していたが、再 audit で 3/5 件は false alarm。残 🟠 2 件 (/news/[id] 404 UX + /menu filter/search) のみで優先度低下。
 
 ---
 
@@ -84,7 +84,7 @@ Mobile / Webfront の Repository が `res.data['data']` を直接参照してい
 |---|---|---|---|
 | 6.1 | mobile Flutter test 108 本の coverage 可視化 | 🟡 | `flutter test --coverage` は回しているが、% 目標・バジリーは無し |
 | 6.2 | Webfront Playwright E2E を smoke/scenario パイプに統合 | 🟡 | 現状独立。CI で gate する |
-| 6.3 | CI (`.github/workflows/`) で scenario_test.sh を自動実行 | 🟡 | 現状手動。backend compose + wait → scenario の順で組める |
+| 6.3 | ~~CI (`.github/workflows/`) で scenario_test.sh を自動実行~~ | ✅ | **PR #222 で対応**. `.github/workflows/qa-automation.yml` で compose up → health wait → `qa_all.sh` (smoke 24 + scenario 38) |
 | 6.4 | Docker ビルド速度改善 (user-api 毎回 `npm install`) | 🟢 | dev loop の時短 |
 | 6.5 | Node 16 環境でも最低限のチェックが回る fallback | 🟡 | 現 setup だと Next.js build / Playwright 走らず、CI も壊れる懸念 |
 
@@ -102,13 +102,17 @@ Mobile / Webfront の Repository が `res.data['data']` を直接参照してい
 
 ## 優先度ごとの PR 案
 
-### 次 (優先度順)
+### 次 (優先度順) — 2026-12-29 時点の最新
 
-1. 🔴 **Public webfront silent 失敗一掃** (`/mypage/*` + `/auth`) → Phase 4 PR
-2. 🟠 **smoke.sh に shape 検証ステップ追加** → 本 PR で同梱
-3. 🟠 **パスワードリセット API** (user-api + mobile UI)
-4. 🟠 **admin orders / burgers に pagination UI** (users の pattern を転用)
-5. 🟡 **CI で scenario_test.sh を回す workflow**
+1. ~~🔴 Public webfront silent 失敗一掃~~ → **✅ false alarm** (再 audit 済み、fix 不要)
+2. ~~🟠 smoke.sh に shape 検証ステップ追加~~ → **✅ 本 PR (#220) で同梱済み** (S2/S8)
+3. ~~🟠 admin orders / burgers に pagination UI~~ → **✅ PR #221 で対応済み** (orders 62件/2ページの 12 件露出)
+4. ~~🟡 CI で scenario_test.sh を回す workflow~~ → **✅ PR #222 で対応済み**
+5. 🟠 **パスワードリセット API** (user-api + mobile UI) — 残の最大 ticket
+6. 🟠 2.1 / 2.2: shape 検証 / Webfront 契約テスト
+7. 🟠 3.1〜3.5: rate limit / セキュリティ系
+8. 🟠 /news/[id] 404 UX + /menu filter/search
+9. 🟡 その他 (Modal UX / coverage / doc drift 等)
 6. 🟢 **options モーダル UX 保護 + pickup 数値ガード**
 
 ### 本 PR 同梱 (今回: 自動 QA 強化)
