@@ -1,0 +1,93 @@
+name: qa-automation
+
+# backend + scripts + docker-compose を触った PR / main push で、
+# 本物のバックエンドスタック (user-api + admin-api + mysql) を立ち上げて
+# smoke.sh + scenario_test.sh (= scripts/qa_all.sh) を回し、API 契約と
+# 跨ぎデータフローが壊れていないことを gate する。
+#
+# 既存の backend-user-api.yml / backend-admin-api.yml は個別 service の
+# typecheck / build を担うが、こちらは「3 service が揃った状態での疎通」
+# をカバーする相補的な位置づけ。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'junc_hamburger_club_backend/**'
+      - 'scripts/smoke.sh'
+      - 'scripts/scenario_test.sh'
+      - 'scripts/qa_all.sh'
+      - '.github/workflows/qa-automation.yml'
+  pull_request:
+    paths:
+      - 'junc_hamburger_club_backend/**'
+      - 'scripts/smoke.sh'
+      - 'scripts/scenario_test.sh'
+      - 'scripts/qa_all.sh'
+      - '.github/workflows/qa-automation.yml'
+
+concurrency:
+  group: qa-automation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke-and-scenario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Prepare .env (backend compose が読む値)
+        working-directory: junc_hamburger_club_backend
+        run: |
+          # .env.example を複製して使う。CI では secret 不要な demo 値で十分。
+          cp .env.example .env
+          # ADMIN_EMAIL は scripts/smoke.sh / scenario_test.sh が参照する。
+          grep -q '^ADMIN_EMAIL=' .env || echo 'ADMIN_EMAIL=admin@junc-hamburger.com' >> .env
+          # JWT_SECRET: 32 文字未満だと user-api が fatal で起動しない仕様。
+          grep -q '^JWT_SECRET=' .env || \
+            echo 'JWT_SECRET=ci-dummy-jwt-secret-must-be-at-least-32-chars-long' >> .env
+          grep -q '^ADMIN_JWT_SECRET=' .env || \
+            echo 'ADMIN_JWT_SECRET=ci-dummy-admin-jwt-secret-must-be-at-least-32-chars-long' >> .env
+
+      - name: Compose up (user-api + admin-api + mysql)
+        working-directory: junc_hamburger_club_backend
+        run: docker compose up -d --build
+
+      - name: Wait for backends to be healthy
+        run: |
+          # /health エンドポイントが 200 を返すまで最大 90s 待つ。
+          # user-api と admin-api の両方。mysql は docker compose の healthcheck
+          # 経由で user-api/admin-api の `depends_on` が待ってくれる想定。
+          wait_health() {
+            local url="$1" name="$2"
+            for i in $(seq 1 45); do
+              if curl -sf "$url" > /dev/null 2>&1; then
+                echo "✓ $name healthy ($i*2s 待機)"
+                return 0
+              fi
+              sleep 2
+            done
+            echo "✗ $name が healthy にならなかった" >&2
+            docker compose -f junc_hamburger_club_backend/docker-compose.yml logs --tail=50 || true
+            return 1
+          }
+          wait_health http://localhost:3100/health user-api
+          wait_health http://localhost:8081/health admin-api
+
+      - name: Install jq (scripts 依存)
+        run: sudo apt-get update && sudo apt-get install -y jq
+
+      - name: Run QA all (smoke + scenario)
+        run: ./scripts/qa_all.sh
+
+      - name: Dump backend logs on failure
+        if: failure()
+        working-directory: junc_hamburger_club_backend
+        run: docker compose logs --tail=200
+
+      - name: Compose down (cleanup)
+        if: always()
+        working-directory: junc_hamburger_club_backend
+        run: docker compose down -v
