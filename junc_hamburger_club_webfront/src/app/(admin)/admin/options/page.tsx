@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import { adminOptionsApi } from '@/lib/api'
 import type { OptionGroup } from '@/lib/types'
@@ -330,17 +330,17 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  // ESC キーで閉じる (アクセシビリティ)。render 中に document レベル listener を
-  // 張ってもクリーンアップが副作用を起こさないよう ref 経由で最新 onClose を参照。
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  // ESC キーで閉じる (アクセシビリティ)。`onClose` は親 render 毎に新しい関数
+  // インスタンスになるが、Modal は 1 件しか同時に開かないため依存配列に含めて
+  // listener を張り直すコストは許容する (render 中の ref.current 書き換えは
+  // react-hooks/purity で禁止されているため ref 経由にはしない)。
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current()
+      if (e.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [])
+  }, [onClose])
 
   // 背景クリックで閉じる挙動は廃止 (入力中の誤タップで作業がロストする事故を
   // 防ぐため)。閉じるには明示的な「キャンセル」ボタン or ESC キーに統一する。
