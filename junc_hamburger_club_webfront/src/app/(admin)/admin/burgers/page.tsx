@@ -4,32 +4,39 @@ import { useEffect, useState, useCallback } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { adminBurgerApi } from '@/lib/api'
-import { Burger } from '@/lib/types'
+import { Burger, PaginationMeta } from '@/lib/types'
 import { formatPrice, resolveBurgerImage } from '@/lib/utils'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 
 export default function AdminBurgersPage() {
   const [burgers, setBurgers] = useState<Burger[]>([])
+  const [pagination, setPagination] = useState<PaginationMeta | null>(null)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const fetchBurgers = useCallback(async () => {
     try {
       setError(null)
-      const result = await adminBurgerApi.list()
+      const result = await adminBurgerApi.list(page)
       setBurgers(result.burgers)
+      setPagination(result.pagination)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'バーガー一覧の取得に失敗しました')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
     let cancelled = false
     void (async () => { if (!cancelled) await fetchBurgers() })()
     return () => { cancelled = true }
   }, [fetchBurgers])
+
+  // 件数ヘッダは API の pagination.total を優先 (page=1 の表示件数 20 より正確)。
+  // pagination がまだ無い初回だけ暫定で burgers.length を使う。
+  const totalLabel = pagination ? pagination.total : burgers.length
 
   async function toggleAvailability(id: string) {
     try {
@@ -57,7 +64,7 @@ export default function AdminBurgersPage() {
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-black">バーガー管理</h1>
           <div className="flex items-center gap-3">
-            <span className="text-gray-500 text-sm">全 {burgers.length} 品</span>
+            <span className="text-gray-500 text-sm" data-testid="burgers-total">全 {totalLabel} 品</span>
             <Link
               href="/admin/burgers/new"
               data-testid="create-burger"
@@ -77,6 +84,7 @@ export default function AdminBurgersPage() {
         {loading ? (
           <div className="text-center py-20 text-gray-400">読み込み中...</div>
         ) : (
+          <>
           <div className="card overflow-hidden">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-gray-500 text-xs uppercase">
@@ -157,6 +165,33 @@ export default function AdminBurgersPage() {
               </tbody>
             </table>
           </div>
+
+          {pagination && pagination.pages > 1 && (
+            <div className="mt-4 flex items-center justify-between text-sm">
+              <span className="text-gray-500" data-testid="burgers-pagination-info">
+                {pagination.page} / {pagination.pages} ページ (全 {pagination.total} 品)
+              </span>
+              <div className="flex gap-2">
+                <button
+                  data-testid="burgers-prev-page"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={pagination.page <= 1}
+                  className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  ← 前のページ
+                </button>
+                <button
+                  data-testid="burgers-next-page"
+                  onClick={() => setPage((p) => Math.min(pagination.pages, p + 1))}
+                  disabled={pagination.page >= pagination.pages}
+                  className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  次のページ →
+                </button>
+              </div>
+            </div>
+          )}
+          </>
         )}
       </main>
     </div>
