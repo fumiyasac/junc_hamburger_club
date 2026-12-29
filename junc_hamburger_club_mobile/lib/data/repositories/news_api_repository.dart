@@ -33,4 +33,18 @@ class ApiNewsRepository implements NewsRepository {
       throw mapDioException(e);
     }
   }
+
+  @override
+  Future<NewsDetail?> getNewsById(String id) async {
+    try {
+      final res = await _client
+          .get<Map<String, dynamic>>('${ApiConstants.news}/$id');
+      final data = res.data!['data'] as Map<String, dynamic>;
+      return NewsDetail.fromJson(data);
+    } on DioException catch (e) {
+      // 404 (RESOURCE_NOT_FOUND / 未公開記事含む) は UI の fallback に委ねる
+      if (e.response?.statusCode == 404) return null;
+      throw mapDioException(e);
+    }
+  }
 }

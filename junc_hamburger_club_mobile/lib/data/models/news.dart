@@ -43,6 +43,35 @@ class News {
   int get hashCode => id.hashCode;
 }
 
+/// user-api `/api/v1/news/:id` 詳細レスポンス。一覧の `excerpt` が無い代わりに
+/// 本文 `body` (未畳 markdown テキスト) と audit 用の `createdAt` / `updatedAt`
+/// を持つ。モバイル詳細画面はまず `body` を単純表示する。
+class NewsDetail {
+  final String id;
+  final String title;
+  final NewsCategory category;
+  final String body;
+  final DateTime publishedAt;
+
+  const NewsDetail({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.body,
+    required this.publishedAt,
+  });
+
+  factory NewsDetail.fromJson(Map<String, dynamic> json) {
+    return NewsDetail(
+      id: json['id'].toString(),
+      title: json['title'] as String,
+      category: NewsCategory.fromCode(json['category'] as String),
+      body: json['body'] as String? ?? '',
+      publishedAt: DateTime.parse(json['publishedAt'] as String),
+    );
+  }
+}
+
 /// user-api 側 NewsCategory と対応 (`store` / `menu` / `campaign` / `app`)。
 /// 未知コードは `other` に畳む。
 enum NewsCategory {
