@@ -16,6 +16,9 @@ ENV TZ=Asia/Tokyo
 
 WORKDIR /app
 COPY --from=builder /app/admin-api .
+# Swagger UI が参照する openapi spec。router.go の /swagger/doc.yaml が読む
+# (SWAGGER_YAML_PATH env で上書き可、既定 docs/swagger.yaml)。
+COPY --from=builder /app/docs ./docs
 
 EXPOSE 8080
 CMD ["./admin-api"]

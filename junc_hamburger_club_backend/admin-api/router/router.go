@@ -22,6 +22,13 @@ func Setup(db *sql.DB, cfg *config.Config) *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "junc-admin-api"})
 	})
 
+	// Swagger UI (user-api の /api-docs と対称)。
+	// - GET /swagger/        … UI HTML (CDN 版)
+	// - GET /swagger/doc.yaml … openapi spec (docs/swagger.yaml)
+	// 認証なし (本番運用時は必要に応じて reverse proxy / BasicAuth で保護する)。
+	r.GET("/swagger/", handlers.ServeSwaggerUI)
+	r.GET("/swagger/doc.yaml", handlers.ServeSwaggerYAML)
+
 	authH := &handlers.AuthHandler{DB: db, AdminJWTSecret: cfg.AdminJWTSecret}
 	burgerH := &handlers.BurgerHandler{DB: db}
 	orderH := &handlers.OrderHandler{DB: db}
