@@ -51,6 +51,15 @@
 | 401 | `USER_LOGIN_FAILED` | メールアドレスまたはパスワードが違います |
 | 400 | `USER_PASSWORD_CURRENT_INVALID` | 現在のパスワードが違います |
 
+### パスワードリセット
+
+| HTTP | code | message | 発生箇所 |
+|---|---|---|---|
+| 400 | `PASSWORD_RESET_TOKEN_INVALID` | リセットトークンが無効です / このリセットトークンは使用済みです | `POST /auth/password-reset/confirm`。token hash が DB に無い or `used_at` が既に埋まっているとき |
+| 400 | `PASSWORD_RESET_TOKEN_EXPIRED` | リセットトークンの有効期限が切れています | `POST /auth/password-reset/confirm`。`password_reset_tokens.expires_at` を超過 |
+
+**補足**: `POST /auth/password-reset/request` は enumeration 防止のため、未登録 email でも常に 200 を返す。クライアントから存在判定はできない。
+
 ### カート
 
 | HTTP | code | message |

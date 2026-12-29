@@ -640,6 +640,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          description: |
+            `RATE_LIMIT_EXCEEDED` (details.retryAfterSeconds) —
+            loginRateLimit 共通枠で email+IP キーごと 60 秒 5 回超過。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /auth/login:
     post:
