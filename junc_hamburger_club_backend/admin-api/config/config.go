@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -20,6 +21,9 @@ type Config struct {
 	DBPassword     string
 	AdminJWTSecret string
 	GinMode        string
+	// login ブルートフォース対策の rate limit 閾値 (60 秒あたり max 回)。
+	// 既定 5。CI / E2E は ADMIN_LOGIN_RATE_LIMIT_MAX=1000 等で緩める。
+	AdminLoginRateLimitMax int
 }
 
 func Load() *Config {
@@ -41,9 +45,19 @@ func Load() *Config {
 		DBName:         getEnv("DB_NAME", "junc_hamburger"),
 		DBUser:         getEnv("DB_USER", "junc_user"),
 		DBPassword:     getEnv("DB_PASSWORD", "junc_password"),
-		AdminJWTSecret: secret,
-		GinMode:        getEnv("GIN_MODE", "debug"),
+		AdminJWTSecret:         secret,
+		GinMode:                getEnv("GIN_MODE", "debug"),
+		AdminLoginRateLimitMax: getEnvInt("ADMIN_LOGIN_RATE_LIMIT_MAX", 5),
 	}
+}
+
+func getEnvInt(key string, defaultVal int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+	}
+	return defaultVal
 }
 
 func NewDB(cfg *Config) (*sql.DB, error) {

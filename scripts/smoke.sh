@@ -191,11 +191,15 @@ OK=$(echo "$LAST_RES" | jq -r '.success')
 assert_ok "→ cancelled" '[[ "$OK" == "true" ]]' "preparing→cancelled"
 
 # ─── 13. refresh ────────────────────────────────────────────
+# 注: JWT の `iat` は秒精度。CI の高速環境では register と refresh が
+# 同じ秒内で発火し accessToken が偶然一致するケースがあるため、
+# **refreshToken の rotate** (常に新規発行される) を主判定に使う。
+# scenario_test.sh の S8 と同じ流儀。
 LAST_RES=$(curl -s -X POST "$USER_API/auth/refresh" -H "Content-Type: application/json" \
   -d "{\"refreshToken\":\"$RT\"}")
 NEW_AT=$(echo "$LAST_RES" | jq -r '.data.accessToken // empty')
-assert_ok "refresh" '[[ -n "$NEW_AT" && "$NEW_AT" != "$AT" ]]' "new accessToken (${NEW_AT:0:12}...)"
-NEW_RT=$(echo "$LAST_RES" | jq -r '.data.refreshToken')
+NEW_RT=$(echo "$LAST_RES" | jq -r '.data.refreshToken // empty')
+assert_ok "refresh" '[[ -n "$NEW_AT" && -n "$NEW_RT" && "$NEW_RT" != "$RT" ]]' "RT rotated (${NEW_RT:0:12}...)"
 
 # ─── 14. logout ──────────────────────────────────────────────
 LAST_RES=$(curl -s -X POST "$USER_API/auth/logout" -H "Content-Type: application/json" \

@@ -50,6 +50,12 @@ jobs:
             echo 'JWT_SECRET=ci-dummy-jwt-secret-must-be-at-least-32-chars-long' >> .env
           grep -q '^ADMIN_JWT_SECRET=' .env || \
             echo 'ADMIN_JWT_SECRET=ci-dummy-admin-jwt-secret-must-be-at-least-32-chars-long' >> .env
+          # scenario_test.sh は 1 回の run で admin login を複数回・orders を
+          # 複数回叩くため、本番既定 (login 5/min / orders 10/min) だと途中で
+          # 429 で落ちる。CI では rate limit を事実上無効化する。
+          echo 'LOGIN_RATE_LIMIT_MAX=1000' >> .env
+          echo 'ADMIN_LOGIN_RATE_LIMIT_MAX=1000' >> .env
+          echo 'ORDER_RATE_LIMIT_MAX=1000' >> .env
 
       - name: Compose up (user-api + admin-api + mysql)
         working-directory: junc_hamburger_club_backend
