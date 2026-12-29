@@ -3,6 +3,7 @@ package router
 import (
 	"database/sql"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/junc/admin-api/config"
@@ -33,7 +34,10 @@ func Setup(db *sql.DB, cfg *config.Config) *gin.Engine {
 
 	api := r.Group("/api/v1/admin")
 
-	api.POST("/login", authH.Login)
+	// 管理者 login にブルートフォース対策。
+	// user-api 側の loginRateLimit (60s/5) と揃える。admin アカウントは
+	// ユーザー数が少ないので IP ベースで十分 (CGNAT は実運用で使わない想定)。
+	api.POST("/login", middleware.RateLimit(60*time.Second, 5, "admin-login"), authH.Login)
 
 	protected := api.Group("")
 	protected.Use(middleware.AdminAuth(cfg.AdminJWTSecret))

@@ -58,3 +58,19 @@ const loginKey: KeyFn = (req) => {
 
 export const loginRateLimit = makeLimiter({ windowMs: 60_000, max: 5, keyPrefix: 'login', keyFn: loginKey });
 export const refreshRateLimit = makeLimiter({ windowMs: 60_000, max: 20, keyPrefix: 'refresh' });
+
+// 注文作成 (POST /orders) 用のレートリミット。
+// Idempotency-Key で重複注文は完全防御されているが、認証済みユーザーが
+// 誤って / 悪意で連打した際の DB 負荷 (createOrder は transaction + 複数
+// INSERT を走らせる) を抑えるため、ユーザーごとに 60 秒あたり 10 件まで。
+// authenticate middleware 通過後に req.user が入る前提。
+const orderKey: KeyFn = (req) => {
+  const userId = (req as unknown as { user?: { userId?: number } }).user?.userId ?? 'anon';
+  return `user:${userId}`;
+};
+export const orderRateLimit = makeLimiter({
+  windowMs: 60_000,
+  max: 10,
+  keyPrefix: 'order',
+  keyFn: orderKey,
+});
