@@ -736,6 +736,121 @@ paths:
         '200':
           description: OK
 
+  /auth/password-reset/request:
+    post:
+      tags: [Auth]
+      summary: パスワードリセット用トークンの発行要求
+      description: |
+        email を受けて、該当ユーザが存在すれば **リセットトークン** を発行する
+        (`password_reset_tokens` テーブルに hash 保存、既定 TTL あり)。
+
+        **enumeration 防止**: email が未登録・無効化ユーザであっても
+        **常に `200 OK`** を返す。クライアントはレスポンスの有無で存在判定できない。
+
+        - 本番相当 (`SMTP_ENABLED=true`): トークン自体は返さず、「メール送信した」旨の
+          メッセージのみ (`data.message`)。実際の通知はサーバ側の SMTP が担う
+        - デモモード (既定): `data.resetToken` に raw トークンを同梱して返す。
+          UI はこれをコピペして confirm 画面に貼る運用
+
+        `loginRateLimit` 配下 (60 秒あたり 既定 5 回 / email+IP キー) で、
+        enumeration + ブルートフォース両面を抑止。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: 受付成功 (ユーザ存在有無を外から判別できない統一レスポンス)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "reset token issued (demo mode: token exposed)"
+                      resetToken:
+                        type: string
+                        nullable: true
+                        description: デモモードのみ。SMTP_ENABLED=true では省略される。
+        '400':
+          description: |
+            `VALIDATION_FAILED` (details.issues) — email 未指定 / 形式不正
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: |
+            `RATE_LIMIT_EXCEEDED` (details.retryAfterSeconds) —
+            loginRateLimit 共通枠で email+IP キーごと 60 秒 5 回超過。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/password-reset/confirm:
+    post:
+      tags: [Auth]
+      summary: トークンと新パスワードを提示してパスワードを再設定
+      description: |
+        raw token (request で払い出した値) と新パスワードを受けて、
+        `password_reset_tokens.token_hash` と SHA-256 で照合する。成功すると:
+
+        - `users.password_hash` を更新
+        - 当該トークンを `used_at` マークで即失効 (使い回し不可)
+        - 当該ユーザの **全 refresh_sessions を `PASSWORD_CHANGED` で失効**
+          (他端末からもログアウト強制)
+
+        このエンドポイントは token の所有が前提のため、専用 rate limit は付けない。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                  description: 32-128 文字 base64url。`request` で払い出した raw 値をそのまま貼る。
+                newPassword:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: パスワード更新成功。全端末ログアウト扱い。
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "パスワードを更新しました"
+        '400':
+          description: |
+            `error.code` で詳細判別:
+              - `VALIDATION_FAILED` — token 形式 / newPassword 長さ (details.issues)
+              - `PASSWORD_RESET_TOKEN_INVALID` — 存在しない / 使用済みトークン
+              - `PASSWORD_RESET_TOKEN_EXPIRED` — 有効期限切れ
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   # ── Burgers ──────────────────────────────────────────────────────────
   /burgers:
     get:
@@ -1072,6 +1187,14 @@ paths:
         '422':
           description: |
             - `ORDER_IDEMPOTENCY_CONFLICT` (details.idempotencyKey) — 同じキーで異なる body
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: |
+            `RATE_LIMIT_EXCEEDED` (details.retryAfterSeconds) — 同一ユーザーで 60 秒あたり
+            10 件を超えた (既定値、env `ORDER_RATE_LIMIT_MAX` で上書き可)。
+            Idempotency-Key での重複防御とは別に、連打による DB 負荷抑制が目的。
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

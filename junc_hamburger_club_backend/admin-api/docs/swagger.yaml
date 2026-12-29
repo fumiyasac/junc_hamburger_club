@@ -465,6 +465,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          description: |
+            `RATE_LIMIT_EXCEEDED` (details.retryAfterSeconds) — IP ごとに
+            60 秒あたり 既定 5 回を超過 (env `ADMIN_LOGIN_RATE_LIMIT_MAX` で上書き可)。
+            ブルートフォース対策。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   # ── Dashboard ─────────────────────────────────────────────────────────
   /dashboard:
