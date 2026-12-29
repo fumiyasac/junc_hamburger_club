@@ -36,10 +36,13 @@ func (h *BurgerHandler) ListBurgers(c *gin.Context) {
 	var total int
 	_ = h.DB.QueryRow("SELECT COUNT(*) FROM burgers").Scan(&total)
 
+	// categories を LEFT JOIN。削除済カテゴリ (FK NULL) の場合は空文字で返す。
 	rows, err := h.DB.Query(`
-		SELECT b.id, b.category_id, b.name, b.description, b.price, b.image_url,
+		SELECT b.id, b.category_id, COALESCE(c.name, ''), COALESCE(c.emoji, ''),
+		       b.name, b.description, b.price, b.image_url,
 		       b.rating, b.review_count, b.is_popular, b.is_available, b.calories
 		FROM burgers b
+		LEFT JOIN burger_categories c ON c.id = b.category_id
 		ORDER BY b.id
 		LIMIT ? OFFSET ?`, limit, offset)
 	if err != nil {
@@ -51,7 +54,8 @@ func (h *BurgerHandler) ListBurgers(c *gin.Context) {
 	burgers := []models.Burger{}
 	for rows.Next() {
 		var b models.Burger
-		if err := rows.Scan(&b.ID, &b.CategoryID, &b.Name, &b.Description, &b.Price,
+		if err := rows.Scan(&b.ID, &b.CategoryID, &b.CategoryName, &b.CategoryEmoji,
+			&b.Name, &b.Description, &b.Price,
 			&b.ImageURL, &b.Rating, &b.ReviewCount, &b.IsPopular, &b.IsAvailable, &b.Calories); err != nil {
 			continue
 		}
@@ -75,10 +79,14 @@ func (h *BurgerHandler) GetBurger(c *gin.Context) {
 	var b models.Burger
 
 	err := h.DB.QueryRow(`
-		SELECT id, category_id, name, description, price, image_url,
-		       rating, review_count, is_popular, is_available, calories
-		FROM burgers WHERE id = ?`, id).
-		Scan(&b.ID, &b.CategoryID, &b.Name, &b.Description, &b.Price,
+		SELECT b.id, b.category_id, COALESCE(c.name, ''), COALESCE(c.emoji, ''),
+		       b.name, b.description, b.price, b.image_url,
+		       b.rating, b.review_count, b.is_popular, b.is_available, b.calories
+		FROM burgers b
+		LEFT JOIN burger_categories c ON c.id = b.category_id
+		WHERE b.id = ?`, id).
+		Scan(&b.ID, &b.CategoryID, &b.CategoryName, &b.CategoryEmoji,
+			&b.Name, &b.Description, &b.Price,
 			&b.ImageURL, &b.Rating, &b.ReviewCount, &b.IsPopular, &b.IsAvailable, &b.Calories)
 	if err == sql.ErrNoRows {
 		apierr.BurgerNotFound(c, id)

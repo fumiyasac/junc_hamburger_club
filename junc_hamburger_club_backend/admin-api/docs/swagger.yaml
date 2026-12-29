@@ -130,6 +130,13 @@ components:
         categoryId:
           type: string
           example: "1"
+        categoryName:
+          type: string
+          example: "クラシック"
+          description: categories テーブル JOIN 結果。カテゴリ削除済なら空文字。
+        categoryEmoji:
+          type: string
+          example: "🍔"
         name:
           type: string
         description:

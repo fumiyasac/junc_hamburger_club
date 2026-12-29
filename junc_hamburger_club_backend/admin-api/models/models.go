@@ -26,8 +26,13 @@ type BurgerCategory struct {
 }
 
 type Burger struct {
-	ID          int      `json:"id,string"`
-	CategoryID  int      `json:"categoryId,string"`
+	ID            int    `json:"id,string"`
+	CategoryID    int    `json:"categoryId,string"`
+	// 管理画面一覧 / 詳細で category 列を表示するため user-api と同じく
+	// JOIN 結果を同梱する。categories から削除された場合 (外部キー NULL) は
+	// 空文字で返す (webfront 側は '' をそのまま空セル表示)。
+	CategoryName  string `json:"categoryName"`
+	CategoryEmoji string `json:"categoryEmoji"`
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
 	Price       float64  `json:"price"`
