@@ -330,8 +330,27 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  // ESC キーで閉じる (アクセシビリティ)。`onClose` は親 render 毎に新しい関数
+  // インスタンスになるが、Modal は 1 件しか同時に開かないため依存配列に含めて
+  // listener を張り直すコストは許容する (render 中の ref.current 書き換えは
+  // react-hooks/purity で禁止されているため ref 経由にはしない)。
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
+
+  // 背景クリックで閉じる挙動は廃止 (入力中の誤タップで作業がロストする事故を
+  // 防ぐため)。閉じるには明示的な「キャンセル」ボタン or ESC キーに統一する。
+  // 背景 click は stopPropagation で swallow する。
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={onClose}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
+    >
       <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-black mb-4">{title}</h2>
         {children}
