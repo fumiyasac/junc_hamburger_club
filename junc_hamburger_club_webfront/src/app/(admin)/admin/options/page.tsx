@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import { adminOptionsApi } from '@/lib/api'
 import type { OptionGroup } from '@/lib/types'
@@ -330,8 +330,27 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  // ESC キーで閉じる (アクセシビリティ)。render 中に document レベル listener を
+  // 張ってもクリーンアップが副作用を起こさないよう ref 経由で最新 onClose を参照。
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current()
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [])
+
+  // 背景クリックで閉じる挙動は廃止 (入力中の誤タップで作業がロストする事故を
+  // 防ぐため)。閉じるには明示的な「キャンセル」ボタン or ESC キーに統一する。
+  // 背景 click は stopPropagation で swallow する。
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={onClose}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
+    >
       <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-black mb-4">{title}</h2>
         {children}
