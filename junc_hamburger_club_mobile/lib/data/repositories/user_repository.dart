@@ -28,4 +28,17 @@ abstract class UserRepository {
   /// 成功した呼び出し元は必ず `clearUser()` を続けて SharedPreferences /
   /// AuthStore を空にすること (セッションはサーバーで既に破棄済み)。
   Future<void> deleteAccount();
+
+  /// POST /auth/password-reset/request: email を server に渡して token を
+  /// 発行してもらう。enumeration 防止のため email 未登録でも 200 で返る。
+  /// サーバが demo mode (SMTP_ENABLED!=true) のとき resetToken が返る。
+  /// 本番相当では null。呼び出し元は「送信しました」とユーザに案内する。
+  Future<String?> requestPasswordReset(String email);
+
+  /// POST /auth/password-reset/confirm: token + 新パスワードを送って更新。
+  /// 失敗時は ApiException (PASSWORD_RESET_TOKEN_INVALID / _EXPIRED 等)。
+  Future<void> confirmPasswordReset({
+    required String token,
+    required String newPassword,
+  });
 }

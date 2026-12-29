@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../providers/providers.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../presentation/screens/onboarding/onboarding_screen.dart';
+import '../../presentation/screens/onboarding/password_reset_screen.dart';
 import '../../presentation/screens/onboarding/register_screen.dart';
 import '../../presentation/screens/main_shell/main_shell.dart';
 import '../../presentation/screens/home/home_screen.dart';
@@ -64,6 +65,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/password-reset',
+        builder: (context, state) => const PasswordResetScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => MainShell(child: child),

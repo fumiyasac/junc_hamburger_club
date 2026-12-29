@@ -327,3 +327,23 @@ CREATE TABLE IF NOT EXISTS refresh_sessions (
   KEY idx_rs_expires (expires_at),
   CONSTRAINT fk_rs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── パスワードリセットトークン ─────────────────────────────────
+-- /auth/password-reset/request で発行、/auth/password-reset/confirm で消費。
+-- token は平文を URL/メールで配り、ここには sha256 hash だけを保存する
+-- (refresh_sessions と同じ保存ポリシー)。
+-- expires_at は 30 分、used_at が null でなければ再利用不可。
+-- user_id への FK は ON DELETE CASCADE (アカウント削除で自動掃除)。
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id         INT          NOT NULL AUTO_INCREMENT,
+  user_id    INT          NOT NULL,
+  token_hash CHAR(64)     NOT NULL,
+  expires_at TIMESTAMP    NOT NULL,
+  used_at    TIMESTAMP    NULL,
+  created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_prt_token_hash (token_hash),
+  KEY idx_prt_user (user_id),
+  KEY idx_prt_expires (expires_at),
+  CONSTRAINT fk_prt_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -275,6 +275,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                // login モードのみ「パスワードを忘れた方」リンクを出す
+                // (register モードでは誤タップで /password-reset に飛ばないよう非表示)
+                if (!isRegister)
+                  Center(
+                    child: TextButton(
+                      onPressed: () => context.push('/password-reset'),
+                      child: Text(
+                        'パスワードを忘れた方はこちら',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                            ),
+                      ),
+                    ),
+                  ),
                 Center(
                   child: TextButton(
                     onPressed: _toggleMode,

@@ -144,4 +144,35 @@ class ApiUserRepository implements UserRepository {
       throw mapDioException(e);
     }
   }
+
+  @override
+  Future<String?> requestPasswordReset(String email) async {
+    try {
+      final res = await _client.post<Map<String, dynamic>>(
+        '/auth/password-reset/request',
+        data: {'email': email},
+      );
+      final data = res.data!['data'] as Map<String, dynamic>?;
+      // demo mode (SMTP_ENABLED!=true) のとき resetToken が返る。
+      // 本番相当では null が返り、呼び出し元はメール案内に倒す。
+      return data?['resetToken'] as String?;
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
+
+  @override
+  Future<void> confirmPasswordReset({
+    required String token,
+    required String newPassword,
+  }) async {
+    try {
+      await _client.post<Map<String, dynamic>>(
+        '/auth/password-reset/confirm',
+        data: {'token': token, 'newPassword': newPassword},
+      );
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
 }
