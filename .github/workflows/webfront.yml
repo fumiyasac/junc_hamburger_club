@@ -98,6 +98,11 @@ jobs:
           # E2E で access token の期限切れ挙動を確認するため、短い TTL に上書き。
           # 本番は .env.example 既定 (15 分)。
           echo "ACCESS_TOKEN_TTL_SEC=10" >> .env
+          # E2E は複数テストが admin / user login を連打するため rate limit を
+          # 緩める (本番 既定 5/min だと 2〜3 test で 429)。
+          echo "LOGIN_RATE_LIMIT_MAX=1000" >> .env
+          echo "ADMIN_LOGIN_RATE_LIMIT_MAX=1000" >> .env
+          echo "ORDER_RATE_LIMIT_MAX=1000" >> .env
 
       - name: Start backend (docker compose)
         working-directory: junc_hamburger_club_backend
