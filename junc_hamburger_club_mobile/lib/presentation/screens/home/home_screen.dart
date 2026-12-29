@@ -126,7 +126,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           final news = state.latestNews[i];
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: NewsCard(news: news),
+                            child: NewsCard(
+                              news: news,
+                              onTap: () => context.push('/news/${news.id}'),
+                            ),
                           );
                         },
                         childCount: state.latestNews.length,
@@ -189,11 +192,12 @@ class _SectionHeader extends StatelessWidget {
 }
 
 /// お知らせカード。1 件 = `/api/v1/news` 一覧レスポンスの要素と 1:1。
-/// 詳細画面は未実装なのでタップ無効 (後続 Issue で `/news/:id` を配線予定)。
+/// タップで `/news/:id` 詳細画面に遷移する (onTap は省略可)。
 class NewsCard extends StatelessWidget {
   final News news;
+  final VoidCallback? onTap;
 
-  const NewsCard({super.key, required this.news});
+  const NewsCard({super.key, required this.news, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +205,11 @@ class NewsCard extends StatelessWidget {
     return Semantics(
       identifier: 'news_card_${news.id}',
       label: news.title,
-      child: Container(
+      button: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: cs.surface,
@@ -249,6 +257,7 @@ class NewsCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

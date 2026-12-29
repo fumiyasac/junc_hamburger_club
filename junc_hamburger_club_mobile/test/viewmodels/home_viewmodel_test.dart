@@ -44,6 +44,9 @@ class _StubNewsRepo implements NewsRepository {
   @override
   Future<List<News>> getLatestNews({int limit = 3}) async =>
       news.take(limit).toList();
+
+  @override
+  Future<NewsDetail?> getNewsById(String id) async => null;
 }
 
 void main() {

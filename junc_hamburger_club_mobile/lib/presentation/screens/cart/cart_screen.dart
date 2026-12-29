@@ -51,18 +51,34 @@ class CartScreen extends ConsumerWidget {
                     ),
                   ),
                   Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      children: [
-                        for (int i = 0; i < cartState.items.length; i++) ...[
-                          _CartItemCard(item: cartState.items[i]),
-                          if (i != cartState.items.length - 1)
-                            const SizedBox(height: 12),
+                    child: RefreshIndicator(
+                      color: AppColors.primary,
+                      // サーバー側で別端末がカートを更新したケース (multi-device
+                      // 永続化) で手動で引っ張って最新を取る。pickup-slots も
+                      // 同時に再取得して満枠の反映を同期させる。
+                      onRefresh: () => Future.wait([
+                        ref.read(cartViewModelProvider.notifier).loadCart(),
+                        ref
+                            .read(pickupSlotViewModelProvider.notifier)
+                            .refresh(),
+                      ]),
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        // 空 cart から下に引っ張る時は _EmptyCart に行くので、
+                        // ここは items > 0 前提。physics で確実にスクロール開始
+                        // (contents が少ない時も pull-to-refresh 可能に)。
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          for (int i = 0; i < cartState.items.length; i++) ...[
+                            _CartItemCard(item: cartState.items[i]),
+                            if (i != cartState.items.length - 1)
+                              const SizedBox(height: 12),
+                          ],
+                          const SizedBox(height: 16),
+                          const _PickupSlotSection(),
+                          const SizedBox(height: 8),
                         ],
-                        const SizedBox(height: 16),
-                        const _PickupSlotSection(),
-                        const SizedBox(height: 8),
-                      ],
+                      ),
                     ),
                   ),
                   _OrderSummary(cartState: cartState),
