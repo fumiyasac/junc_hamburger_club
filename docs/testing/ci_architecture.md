@@ -39,13 +39,18 @@ flowchart LR
 
 ### 2.3 目標 vs 実測
 
-| 指標 | 設計目標 | 実測 |
-|---|---:|---|
-| 総実行時間 | **< 300s (5 分)** | 未計測 (Phase 11 初回 run で `$GITHUB_STEP_SUMMARY` に自動記録) |
-| Flutter setup (SDK cache hit 時) | < 30s | 未計測 |
-| `flutter pub get` | < 20s | 未計測 |
-| `flutter analyze` | < 30s | 未計測 |
-| `flutter test --coverage` | < 180s | 未計測 |
+**実測**: PR #230 の初回 CI run (`actions/runs/53052965615`) で取得。
+
+| 指標 | 設計目標 | 実測 (PR #230 初回 run) | 評価 |
+|---|---:|---:|---|
+| 総実行時間 (job 全体) | **< 300s (5 分)** | **132s (2m12s)** | ✅ 目標達成 |
+| Flutter setup (SDK cache cold = 初回) | < 30s | 38s | △ cache miss で若干オーバー、2 回目以降 pub cache hit で改善予定 |
+| `flutter pub get` | < 20s | 10s | ✅ |
+| `flutter analyze` | < 30s | 13s | ✅ |
+| `flutter test --coverage` | < 180s | 42s | ✅ |
+| Coverage summary | — | 10s | 参考値 |
+
+初回 run は SDK / Pub 共に cache miss。2 回目以降は Flutter setup が短縮される想定 (`subosito/flutter-action@v2` の cache 挙動)。
 
 ### 2.4 Phase 11 で変更した点
 
@@ -87,14 +92,19 @@ flowchart TD
 
 ### 3.4 目標 vs 実測
 
-| 指標 | 設計目標 | 実測 |
-|---|---:|---|
-| 総実行時間 (cold = snapshot miss) | < 900s | 未計測 |
-| 総実行時間 (warm = snapshot hit) | **< 600s (10 分)** | 未計測 |
-| AVD cold boot | 3〜5 分 | 未計測 (reactivecircus 公式の報告値) |
-| AVD warm boot | ~30s | 未計測 |
+**実測**: PR #230 の初回 CI run (`actions/runs/53052965718`) で取得。
 
-実測は本 workflow 初回 run の GH UI timing と `$GITHUB_STEP_SUMMARY` を参照する。
+| 指標 | 設計目標 | 実測 (PR #230 初回 run, AVD snapshot cache miss) | 評価 |
+|---|---:|---:|---|
+| 総実行時間 (job 全体) | < 900s (cold) | **513s (8m33s)** | ✅ 目標達成 (cold でも 10 分切り) |
+| 総実行時間 (snapshot hit) | **< 600s (10 分)** | 未計測 (2 回目以降で評価) | — |
+| Flutter setup | < 30s | 28s | ✅ |
+| `flutter pub get` | < 20s | 9s | ✅ |
+| AVD snapshot 作成 (cold boot) | 3〜5 分 | **98s (1m38s)** | ✅ 想定より速い |
+| Integration smoke test (AVD boot + 3 テスト実行) | — | **310s (5m10s)** | 参考値 (AVD boot 時間も含む) |
+| Post cache steps | — | 60s | 参考値 |
+
+AVD snapshot cache は**初回 run では miss** (`cache-hit != true` で cold boot → snapshot 作成)。2 回目以降の warm hit で `Create AVD snapshot` step はスキップされ、`Run integration smoke test` の AVD boot 部分も短縮される想定。2 回目の実測は後続 PR で収集する。
 
 ### 3.5 なぜ Android を "必須" にするか
 
@@ -147,9 +157,21 @@ PR #187 の `maestro.yml` は **Flutter stable / Maestro latest** だった。Ph
 
 | 指標 | 設計目標 | 実測 |
 |---|---:|---|
-| Android regression | < 20 min | 未計測 |
-| iOS regression (integration_test + Maestro smoke) | < 30 min | 未計測 |
-| **Level-3 全体** | **< 30 min** | 未計測 |
+| Android regression | < 20 min | 未計測 (※1) |
+| iOS regression (integration_test + Maestro smoke) | < 30 min | 未計測 (※1) |
+| **Level-3 全体** | **< 30 min** | 未計測 (※1) |
+
+**※1**: `workflow_dispatch` は **default branch (main) にワークフローファイルが存在することが前提** (GitHub Actions 仕様。feature branch から `gh workflow run` は HTTP 404)。本 PR マージ後の最初の nightly cron (JST 03:00) または manual dispatch で初回実測を取る。
+
+**参考**: iOS Simulator (ローカル iPhone 17 Pro Max / iOS 26.5) での integration_test 実測:
+
+| 実行 | 時間 | 結果 |
+|---|---:|---|
+| `flutter test integration_test/smoke_test.dart` (初回ビルド込) | 60s | 3/3 passed |
+| `flutter test integration_test/regression_test.dart` (初回ビルド込) | 58s | 4/4 passed |
+| 個別テスト平均 | 2〜7s | — |
+
+ローカル実測を根拠に、CI の iOS job は build/install/CocoaPods cache 考慮しても 20〜25 分以内に収まると推定する。
 
 Maestro smoke は `happy_path` 1 本のみで、L3 の時間を押し上げないことを狙う。
 `workflow_dispatch` の `run_full_maestro=true` で全 flow 実行する際は上限を超える想定なので、
