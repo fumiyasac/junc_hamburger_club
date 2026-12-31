@@ -109,8 +109,8 @@ graph LR
 | `flutter test integration_test/smoke_test.dart` (iOS Sim 26.5 / iPhone 17 Pro Max) | **3** | **3** | 0 | 0 | **実機 Simulator で実測済**。初回ビルド込 ~1 分、2 回目以降 ~40s。個別テスト 3〜6s |
 | `flutter test integration_test/regression_test.dart` (iOS Sim 同上) | **4** | **4** | 0 | 0 | **実機 Simulator で実測済**。初回ビルド込 ~58s、個別テスト 2〜7s |
 | `scripts/benchmark_mobile_tests.sh --target widget --runs 3` | 3 | 3 | 0 | 0 | **実測**: Median 21s / P95 23s / Min 20s / Max 23s (Flutter 3.50.0 / ローカル M-シリーズ Mac) |
-| **CI L1 `mobile.yml` (PR #230)** | 1 | 1 | 0 | 0 | **実測 2m12s** / 目標 < 5 分 ✅ / Flutter setup 38s + pub 10s + analyze 13s + test 42s |
-| **CI L2 `mobile-integration.yml` (PR #230, Android cold snapshot)** | 1 | 1 | 0 | 0 | **実測 8m33s** / 目標 < 10 分 ✅ / AVD cold boot 98s + integration smoke 310s |
+| **CI L1 `mobile.yml` (PR #230)** | 2 | 2 | 0 | 0 | 1 回目 **2m12s** / 2 回目 **1m24s** (cache warm, -36%) / 目標 < 5 分 ✅ |
+| **CI L2 `mobile-integration.yml` (PR #230)** | 2 | 2 | 0 | 0 | 1 回目 **8m33s** (AVD cold) / 2 回目 **5m57s** (AVD snapshot hit, -30%) / 目標 < 10 分 ✅ |
 | CI L3 `mobile-regression.yml` | — | — | — | — | workflow_dispatch は default branch にファイルが必要。マージ後に初回計測 |
 | Maestro | 0 | — | — | — | 本 PoC スコープ外 |
 

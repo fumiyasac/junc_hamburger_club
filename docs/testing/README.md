@@ -49,8 +49,8 @@ Phase 0 〜 12 すべて実装:
 | `flutter test integration_test/smoke_test.dart` (iPhone 17 Pro Max, iOS 26.5) | **3 / 3 passed** (実測 ~40〜60s, 個別 3〜6s) |
 | `flutter test integration_test/regression_test.dart` (同上) | **4 / 4 passed** (実測 ~58s, 個別 2〜7s) |
 | `scripts/benchmark_mobile_tests.sh --target widget --runs 3` | 3/3 pass, Median 21s / P95 23s (ローカル実測) |
-| **CI Level-1** (`mobile.yml`, PR #230 初回 run) | **2m12s pass** (目標 < 5 分 ✅) |
-| **CI Level-2** (`mobile-integration.yml`, Android API 34 cold snapshot) | **8m33s pass** (目標 < 10 分 ✅) |
+| **CI Level-1** (`mobile.yml`) | 1 回目 **2m12s** / 2 回目 **1m24s** pass (cache 効果で 36% 短縮、目標 < 5 分 ✅) |
+| **CI Level-2** (`mobile-integration.yml`) | 1 回目 **8m33s** (AVD cold) / 2 回目 **5m57s** (AVD snapshot cache hit, 30% 短縮、目標 < 10 分 ✅) |
 | CI Level-3 (`mobile-regression.yml`) | マージ後に実測 (workflow_dispatch は default branch 配置が前提) |
 | Maestro | 本セッションのスコープ外 (次 PR) |
 

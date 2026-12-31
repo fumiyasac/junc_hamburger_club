@@ -15,22 +15,38 @@
 | `flutter test integration_test/smoke_test.dart` (IT-001〜003) | iPhone 17 Pro Max (iOS 26.5) | 初回ビルド込 **~60s**、個別 3〜6s、**3/3 passed** |
 | `flutter test integration_test/regression_test.dart` (IT-004〜007) | 同上 | 初回ビルド込 **~58s**、個別 2〜7s、**4/4 passed** |
 
-### 実測済 (2027-01-01, GitHub Actions / PR #230 初回 run)
+### 実測済 (2027-01-01, GitHub Actions / PR #230)
+
+#### 1 回目 (cache cold)
 
 | 項目 | ランナー | 実測 | 目標 |
 |---|---|---:|---:|
 | **L1 total** (`mobile.yml`) | ubuntu-latest | **132s (2m12s)** | < 300s ✅ |
-| L1 Flutter setup (cache cold) | 同上 | 38s | < 30s △ |
+| L1 Flutter setup | 同上 | 38s | < 30s △ |
 | L1 flutter pub get | 同上 | 10s | < 20s ✅ |
 | L1 flutter analyze | 同上 | 13s | < 30s ✅ |
 | L1 flutter test --coverage | 同上 | 42s | < 180s ✅ |
-| **L2 total** (`mobile-integration.yml`) | ubuntu-latest + Android API 34 | **513s (8m33s)** | < 600s (warm) / < 900s (cold) ✅ |
+| **L2 total** (`mobile-integration.yml`) | ubuntu-latest + Android API 34 | **513s (8m33s)** | < 900s (cold) ✅ |
 | L2 AVD snapshot cold boot | 同上 | 98s (1m38s) | 3〜5 分 ✅ 想定より速い |
 | L2 integration smoke (AVD boot + 3 tests) | 同上 | 310s (5m10s) | — |
 
+#### 2 回目 (cache warm — AVD snapshot cache hit)
+
+| 項目 | ランナー | 1 回目 | **2 回目** | 短縮率 |
+|---|---|---:|---:|---:|
+| **L1 total** | ubuntu-latest | 132s | **84s (1m24s)** | **-36%** ✅ 目標 < 300s を楽に達成 |
+| L1 Flutter setup | 同上 | 38s | 20s | -47% (SDK cache) |
+| L1 flutter pub get | 同上 | 10s | 1s | -90% (Pub cache) |
+| L1 flutter test | 同上 | 42s | 38s | -10% |
+| **L2 total** | ubuntu-latest + Android API 34 | 513s | **357s (5m57s)** | **-30%** ✅ warm で < 600s を達成 |
+| L2 flutter pub get | 同上 | 9s | 0s | -100% (Pub cache hit) |
+| L2 AVD snapshot 作成 | 同上 | 98s | 0s (skipped) | -100% (snapshot cache hit) |
+| L2 integration smoke | 同上 | 310s | 259s | -16% (snapshot restore で AVD boot 短縮) |
+
+**キャッシュ効果まとめ**: AVD snapshot cache (98s → 0s) + Pub cache (10s → 0s + 9s → 0s) + Flutter SDK cache (38s → 20s) が意図通り動作。cold → warm で L1 は -48s、L2 は -156s (2m36s) の短縮。
+
 ### 未計測 (マージ後に取得)
 
-- CI Level-2 (`mobile-integration.yml`) の **2 回目以降 (AVD snapshot warm hit)** 実測
 - CI Level-3 (`mobile-regression.yml`) iOS job + Android job (workflow_dispatch は default branch 配置が前提のため、マージ後に初回 nightly または手動 dispatch で取得)
 - Maestro smoke 単体 (L3 内) 実行時間
 - 初回成功率 (20〜30 run での統計) — `scripts/benchmark_mobile_tests.sh --runs 20` + `scripts/detect_flaky_tests.sh` を macOS + Android emulator 環境で回したもの

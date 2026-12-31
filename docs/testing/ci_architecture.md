@@ -39,18 +39,18 @@ flowchart LR
 
 ### 2.3 目標 vs 実測
 
-**実測**: PR #230 の初回 CI run (`actions/runs/53052965615`) で取得。
+**実測**: PR #230 の 1 回目 (`actions/runs/53052965615`) と 2 回目 (`actions/runs/53056917195`) から取得。
 
-| 指標 | 設計目標 | 実測 (PR #230 初回 run) | 評価 |
-|---|---:|---:|---|
-| 総実行時間 (job 全体) | **< 300s (5 分)** | **132s (2m12s)** | ✅ 目標達成 |
-| Flutter setup (SDK cache cold = 初回) | < 30s | 38s | △ cache miss で若干オーバー、2 回目以降 pub cache hit で改善予定 |
-| `flutter pub get` | < 20s | 10s | ✅ |
-| `flutter analyze` | < 30s | 13s | ✅ |
-| `flutter test --coverage` | < 180s | 42s | ✅ |
-| Coverage summary | — | 10s | 参考値 |
+| 指標 | 設計目標 | 1 回目 (cache cold) | **2 回目 (cache warm)** | 評価 |
+|---|---:|---:|---:|---|
+| 総実行時間 (job 全体) | **< 300s (5 分)** | 132s (2m12s) | **84s (1m24s)** | ✅ 目標達成 (warm で 36% 短縮) |
+| Flutter setup | < 30s | 38s | **20s** | ✅ (Flutter SDK cache 効果) |
+| `flutter pub get` | < 20s | 10s | **1s** | ✅ (Pub cache 効果) |
+| `flutter analyze` | < 30s | 13s | 10s | ✅ |
+| `flutter test --coverage` | < 180s | 42s | 38s | ✅ |
+| Coverage summary | — | 10s | 8s | 参考値 |
 
-初回 run は SDK / Pub 共に cache miss。2 回目以降は Flutter setup が短縮される想定 (`subosito/flutter-action@v2` の cache 挙動)。
+キャッシュ戦略が意図通り機能していることを **2 run の実測差分**で確認。
 
 ### 2.4 Phase 11 で変更した点
 
@@ -92,19 +92,23 @@ flowchart TD
 
 ### 3.4 目標 vs 実測
 
-**実測**: PR #230 の初回 CI run (`actions/runs/53052965718`) で取得。
+**実測**: PR #230 の 1 回目 (`actions/runs/53052965718`) と 2 回目 (`actions/runs/53056917142`) から取得。
 
-| 指標 | 設計目標 | 実測 (PR #230 初回 run, AVD snapshot cache miss) | 評価 |
-|---|---:|---:|---|
-| 総実行時間 (job 全体) | < 900s (cold) | **513s (8m33s)** | ✅ 目標達成 (cold でも 10 分切り) |
-| 総実行時間 (snapshot hit) | **< 600s (10 分)** | 未計測 (2 回目以降で評価) | — |
-| Flutter setup | < 30s | 28s | ✅ |
-| `flutter pub get` | < 20s | 9s | ✅ |
-| AVD snapshot 作成 (cold boot) | 3〜5 分 | **98s (1m38s)** | ✅ 想定より速い |
-| Integration smoke test (AVD boot + 3 テスト実行) | — | **310s (5m10s)** | 参考値 (AVD boot 時間も含む) |
-| Post cache steps | — | 60s | 参考値 |
+| 指標 | 設計目標 | 1 回目 (cold, cache miss) | **2 回目 (warm, AVD snapshot hit)** | 評価 |
+|---|---:|---:|---:|---|
+| 総実行時間 (job 全体) | < 600s (warm) / < 900s (cold) | 513s (8m33s) | **357s (5m57s)** | ✅ 目標達成 (warm で 30% 短縮) |
+| Flutter setup | < 30s | 28s | 25s | ✅ |
+| Gradle cache restore | — | 1s | 25s | ※ cache restore 自体のコスト |
+| `flutter pub get` | < 20s | 9s | **0s** | ✅ (Pub cache hit) |
+| AVD snapshot 作成 | 3〜5 分 | **98s (cold boot)** | **0s (skipped, cache hit)** | ✅ 100% 短縮 |
+| Integration smoke test (AVD boot + 3 テスト実行) | — | 310s (5m10s) | **259s (4m19s)** | ✅ snapshot restore で 51s 短縮 |
+| Post AVD cache | — | 26s | 0s | — (warm run は save 不要) |
 
-AVD snapshot cache は**初回 run では miss** (`cache-hit != true` で cold boot → snapshot 作成)。2 回目以降の warm hit で `Create AVD snapshot` step はスキップされ、`Run integration smoke test` の AVD boot 部分も短縮される想定。2 回目の実測は後続 PR で収集する。
+**実データ要点**:
+- AVD snapshot cache が意図通り機能 (98s → 0s)
+- `Run integration smoke test` 内の AVD boot も snapshot 復元で短縮 (310s → 259s)
+- Pub cache hit (9s → 0s)
+- Flutter SDK cache は既に warm (cold でも 28s、warm 25s とほぼ変わらず = 1 回目で既に cache hit だった可能性)
 
 ### 3.5 なぜ Android を "必須" にするか
 
