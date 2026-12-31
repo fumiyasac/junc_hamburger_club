@@ -1,0 +1,162 @@
+name: mobile-integration
+
+# Level-2: Integration Smoke
+#   - 目的: PR 必須チェックとして integration_test/smoke_test.dart (IT-001/002/003) を
+#          Android Emulator で実行し、Repository Fake + Riverpod override の統合が
+#          動作することを保証する
+#   - 目標時間: 10 分以内 (docs/testing/ci_architecture.md §3)
+#   - 実測値: 未計測 (本 PR で初回実行となるため、初期 run の duration を参考値に
+#            する。設計目標は `docs/testing/benchmark_results.md` を参照)
+#
+# **本 workflow は macOS runner を使わない**:
+#   iOS Simulator は L3 Regression で iOS-specific な verification に限定する
+#   (macos ランナーは ubuntu の 10 倍コスト相当)。
+#
+# **AVD snapshot キャッシュ**:
+#   reactivecircus/android-emulator-runner@v2 は `avd-boot-image` のキャッシュに
+#   対応しており、`actions/cache` + `AVD_HOME` のセットアップで再利用できる。
+#   初回実行では snapshot が無いため cold boot (3〜5 分) になる。2 回目以降で
+#   warm boot (~30 秒) に落ちることを期待する。
+on:
+  pull_request:
+    paths:
+      - 'junc_hamburger_club_mobile/**'
+      - '.github/workflows/mobile-integration.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-integration-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: junc_hamburger_club_mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start timer
+        id: t0
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM (for Android Emulator on Ubuntu)
+        # https://github.com/ReactiveCircus/android-emulator-runner#configurations
+        # KVM を有効にしないとエミュレータが soft rendering になり boot も実行も重くなる
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up JDK (Android build)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('junc_hamburger_club_mobile/android/**/*.gradle*', 'junc_hamburger_club_mobile/android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Set up Flutter
+        id: setup_flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Timestamp before build
+        id: t_before_build
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      # Phase 11: AVD snapshot cache で 2 回目以降の boot を高速化する。
+      # Flutter 3.50 / Android 34 / x86_64 の組み合わせ。
+      - name: AVD snapshot cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api-34-x86_64
+
+      - name: Create AVD snapshot (cold boot, first run only)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: echo "AVD snapshot created"
+
+      - name: Run integration smoke test (Android)
+        id: run_integration
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          working-directory: junc_hamburger_club_mobile
+          script: |
+            adb wait-for-device
+            # Phase 11: integration_test は Repository を Fake で override しているので
+            # USE_MOCK dart-define は原理上不要。混乱回避のため指定しない。
+            flutter test integration_test/smoke_test.dart --reporter=expanded
+
+      - name: Timestamp after integration test
+        id: t_after_integration
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Write timing summary
+        if: always()
+        run: |
+          T0=${{ steps.t0.outputs.ts }}
+          TB=${{ steps.t_before_build.outputs.ts }}
+          TI=${{ steps.t_after_integration.outputs.ts }}
+          {
+            echo "## Level-2 Android integration smoke timing"
+            echo ""
+            echo "| Phase | Duration (s) |"
+            echo "|---|---:|"
+            echo "| Setup (checkout / JDK / Flutter / pub) | $((TB - T0)) |"
+            echo "| AVD boot + integration_test | $((TI - TB)) |"
+            echo "| **Total measured** | $((TI - T0)) |"
+            echo ""
+            echo "Target (docs/testing/ci_architecture.md §3): **< 600s**"
+            echo ""
+            echo "AVD snapshot cache hit: ${{ steps.avd-cache.outputs.cache-hit }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # 失敗時のみ Flutter の test report を残す (JSON + 実行時の stderr)。
+      # integration_test は通常画面キャプチャ機能を持たないため、ログのみ。
+      - name: Upload integration artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-integration-logs
+          path: |
+            junc_hamburger_club_mobile/build/
+            junc_hamburger_club_mobile/.dart_tool/
+          retention-days: 7
+          if-no-files-found: ignore

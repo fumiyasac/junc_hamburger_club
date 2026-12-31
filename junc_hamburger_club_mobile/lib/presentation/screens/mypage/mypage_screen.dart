@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_keys.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/order.dart';
 import '../../../providers/providers.dart';
@@ -120,6 +121,7 @@ class _MypageScreenState extends ConsumerState<MypageScreen> {
             child: const Text('キャンセル'),
           ),
           ElevatedButton(
+            key: AppKeys.mypageSignOutConfirmButton,
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('ログアウト'),
@@ -598,6 +600,7 @@ class _SignOutButton extends StatelessWidget {
       width: double.infinity,
       height: 48,
       child: OutlinedButton.icon(
+        key: AppKeys.mypageSignOutButton,
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.error,

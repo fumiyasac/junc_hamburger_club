@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/app_keys.dart';
 import '../../../core/theme/app_theme.dart';
 import 'package:intl/intl.dart';
 import '../../../data/models/cart_item.dart';
@@ -34,6 +35,7 @@ class CartScreen extends ConsumerWidget {
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         TextButton.icon(
+                          key: AppKeys.cartClearAllButton,
                           onPressed: () => _confirmClear(context, ref),
                           icon: Icon(
                             Icons.delete_outline_rounded,
@@ -101,6 +103,7 @@ class CartScreen extends ConsumerWidget {
             child: const Text('キャンセル'),
           ),
           ElevatedButton(
+            key: AppKeys.cartClearConfirmButton,
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('削除する'),
@@ -217,6 +220,7 @@ class _QuantityControl extends ConsumerWidget {
             identifier: 'cart_item_${item.burgerId}_qty_dec',
             button: true,
             child: GestureDetector(
+              key: AppKeys.cartItemDecrement(item.burgerId),
               onTap: () {
                 if (item.quantity > 1) {
                   ref
@@ -250,6 +254,7 @@ class _QuantityControl extends ConsumerWidget {
             identifier: 'cart_item_${item.burgerId}_qty_inc',
             button: true,
             child: GestureDetector(
+              key: AppKeys.cartItemIncrement(item.burgerId),
               onTap: () {
                 ref
                     .read(cartViewModelProvider.notifier)
@@ -317,6 +322,7 @@ class _OrderSummary extends ConsumerWidget {
             width: double.infinity,
             height: 54,
             child: ElevatedButton.icon(
+              key: AppKeys.cartSubmitOrderButton,
               onPressed: cartState.isLoading
                   ? null
                   : () => _placeOrder(context, ref),
