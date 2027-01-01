@@ -559,6 +559,16 @@ class _LinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // `Container(decoration: BoxDecoration(color: ...)) > ListTile` 配置は
+    // Flutter の debug 検査で "ListTile background color or ink splashes may
+    // be invisible" assertion を発火させる。これは integration_test IT-007 で
+    // benign 警告として `FlutterError.onError` で回避していたが、本 PR で根本
+    // 対策: `Material` 祖先を明示して ink splash を正しいレイヤーに描画させる。
+    //
+    // `Material(color: Colors.transparent)` で包むことで:
+    //   - 背景色は外側 Container が維持 (視覚上の変化なし)
+    //   - ink splash は Material 上で描画され、assertion が解消
+    //   - ClipRRect で角丸内に ink splash を収める
     return Container(
       decoration: BoxDecoration(
         color: cs.surface,
@@ -571,19 +581,24 @@ class _LinkRow extends StatelessWidget {
           ),
         ],
       ),
-      child: ListTile(
-        leading: Icon(icon, color: cs.onSurfaceVariant),
-        title: Text(
-          label,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: Icon(icon, color: cs.onSurfaceVariant),
+          title: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: cs.onSurface.withValues(alpha: 0.45),
+          ),
+          onTap: onTap,
         ),
-        trailing: Icon(
-          Icons.chevron_right_rounded,
-          color: cs.onSurface.withValues(alpha: 0.45),
-        ),
-        onTap: onTap,
       ),
     );
   }

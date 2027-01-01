@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -177,20 +176,11 @@ void main() {
   testWidgets(
     'IT-007 マイページでログアウトすると /onboarding にリダイレクトされる',
     (tester) async {
-      // Mypage のリストアイテムは DecoratedBox で ListTile を包んでおり、
-      // Flutter debug 検査で "ListTile background color" assertion が
-      // **各リビルドごとに**立つ (ink splash の視覚警告で挙動には無関係)。
-      // 本テスト全体を通してこの benign 警告だけを消化する。他の例外は
-      // 通常通り伝播する。本質修正は lib/ 側 ListTile 配置見直し (別 PR)。
-      final prevOnError = FlutterError.onError;
-      FlutterError.onError = (FlutterErrorDetails details) {
-        if (details.exceptionAsString().contains('ListTile background color')) {
-          return;
-        }
-        prevOnError?.call(details);
-      };
-      addTearDown(() => FlutterError.onError = prevOnError);
-
+      // 2027-01 の本 PR (feature/post-poc-cleanup) で lib/ 側の `_LinkRow` を
+      // `Material(color: transparent)` で包む根本対策を入れたため、以前の
+      // `FlutterError.onError` override による benign 警告の消化コードは
+      // **削除した**。もし ListTile assertion が将来復活した場合は lib/ 側を
+      // 修正する方針 (テスト側で assertion を飲まない)。
       final env = TestEnvironment.forScenario(
         TestScenario.authenticatedWithHistory,
       );
