@@ -1,16 +1,18 @@
 # Maestro の全フロー共通設定。
 # 各フローの先頭 `appId` と合わせて使う。
 #
-# Phase 10 で tags を導入 (非破壊 / 既存 flow は維持):
+# Tag 戦略 (Phase 10 で導入):
 #   - smoke       : Level-3 regression の Smoke 枠 (= happy_path のみ)
 #   - critical    : PR 必須チェック候補 (現状は schedule / workflow_dispatch のみ)
-#   - broken      : 現行実装と乖離している flow (active_order_banner のみ、
-#                   代替は integration_test IT-004)
+#
+# (2027-01 cleanup: active_order_banner.yaml は `_disabled/` に退役。
+#  現行 lib/ 側の home_screen にインラインバナーが存在しないため、
+#  Maestro での検証は integration_test IT-004 に置き換えた。履歴は
+#  `.maestro/flows/_disabled/README.md` 参照)
 #
 # 想定呼び出し:
 #   maestro test --include-tags=smoke .maestro/flows      # 1 本 (happy_path)
-#   maestro test --exclude-tags=broken .maestro/flows     # 15 本 (broken 除く)
-#   maestro test .maestro                                 # 現行全 16 本 (executionOrder 強制)
+#   maestro test .maestro                                 # 現行全 active 15 本 (executionOrder 強制)
 appId: com.junc.juncHamburgerClub
 ---
 # この executionOrder は `maestro test .maestro/flows` と指定したときの実行順。
@@ -29,7 +31,6 @@ executionOrder:
     - search_flow
     - burger_detail_display
     - popular_badge
-    - active_order_banner
     - pickup_and_order
     - options_and_order
     - cart_quantity_and_clear
