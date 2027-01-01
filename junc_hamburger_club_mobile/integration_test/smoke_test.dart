@@ -65,18 +65,23 @@ void main() {
 
       await cart.verifyCartHeaderDisplayed();
       await cart.verifyItemQuantity(env.seededBurgerId, 1);
+      // 初期 cart (¥980 × 1, 税率 10%): subtotal 980 / tax 98 / total 1078
+      await cart.verifyTotalPrice(1078);
 
-      // +1 → 2
+      // +1 → 2 (¥980 × 2, 税率 10%): subtotal 1960 / tax 196 / total 2156
       await cart.increment(env.seededBurgerId);
       await cart.verifyItemQuantity(env.seededBurgerId, 2);
+      await cart.verifyTotalPrice(2156);
 
-      // -1 → 1
+      // -1 → 1 (合計も元に戻る)
       await cart.decrement(env.seededBurgerId);
       await cart.verifyItemQuantity(env.seededBurgerId, 1);
+      await cart.verifyTotalPrice(1078);
 
-      // 全削除
+      // 全削除 → `_EmptyCart` widget が body を占有し、submit ボタン非表示
       await cart.clearAll();
       await cart.verifyEmpty();
+      await cart.verifySubmitAbsent();
     },
   );
 
@@ -119,6 +124,13 @@ void main() {
       expect(stored, isNotEmpty);
       final orderNumber = stored.first.orderNumber;
       await order.verifyOrderNumberShown(orderNumber);
+
+      // 注文確定後、`_placeOrder` 内の `cartVM.clearCart()` によりカートは空。
+      // UI 経由で /cart に戻るのは order complete のアニメ待ちで遅いので、
+      // Fake の内部状態を直接検証する (scenario_matrix IT-003 "カート空に戻る")。
+      final remainingCart = await env.cartRepository.getCart();
+      expect(remainingCart.isEmpty, isTrue,
+          reason: '注文完了後はサーバー側でも cart が空になっているはず');
     },
   );
 }

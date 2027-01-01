@@ -87,34 +87,38 @@ run_once() {
       echo "ERROR: unknown target: $TARGET" >&2; exit 2 ;;
   esac
 
-  # NDJSON の中から testDone イベントを拾い、
-  # (testName, status) を抽出して NDJSON に追記する。
-  # Flutter の reporter=json の testDone event schema:
-  #   { "type":"testDone", "testID": <int>, "result":"success|failure|error", "time": <ms> }
-  # testStart イベントで testID → test.name を引ける。
-  jq -c --arg run "$idx" '
-    (
-      [ inputs | select(.type == "testStart") | { (.test.id|tostring): .test.name } ]
-      | add // {}
-    ) as $names
-    | inputs
-  ' "$json_out" > /dev/null 2>&1 || true
-
-  # 上の jq は 1-pass では難しいので、Python 風に 2 段に分ける:
-  # 1. まず id → name の辞書を作る
-  # 2. 次に testDone を回して name を引く
+  # NDJSON の中から testDone イベントを拾い、(testName, status) を抽出。
+  # Flutter `--reporter=json` の event schema:
+  #   testStart: { "type":"testStart", "test":{ "id":<int>, "name":<string>, "url":<string?> } }
+  #   testDone:  { "type":"testDone", "testID":<int>, "result":"success|failure|error",
+  #                "skipped":<bool>, "hidden":<bool>, "time":<ms> }
+  #
+  # **集計から除外する pseudo-test** (これらを除外しないと毎 run で
+  # "stable な pass" のカサ増しや "name=loading ..." の架空エントリが出る):
+  #
+  #   - hidden: true         → group/file の synthetic wrapper。実ユーザーテストではない
+  #   - name が "loading "   → `loading /path/to/test.dart` 読み込み pseudo-test
+  #   - skipped: true        → スキップは pass / fail どちらでもないので独立カウント
+  #
+  # また、`jq -s` (slurp) が NDJSON パース失敗時に silent drop すると 1 run 分の
+  # データが丸ごと消える。`|| true` を外して明示的にエラー検知できるようにする。
   jq -s --arg run "$idx" '
     (
-      map(select(.type == "testStart")) | map({ (.test.id|tostring): .test.name }) | add // {}
+      map(select(.type == "testStart"))
+      | map({ (.test.id|tostring): .test.name })
+      | add // {}
     ) as $names
     |
-    map(select(.type == "testDone")) | .[] |
-    {
-      run: ($run|tonumber),
-      name: ($names[(.testID|tostring)] // "unknown"),
-      status: .result
-    } | tojson
-  ' "$json_out" >> "$RUN_LOG" || true
+    map(select(.type == "testDone"))
+    | map(select(.hidden != true))
+    | map({
+        run: ($run|tonumber),
+        name: ($names[(.testID|tostring)] // "<unknown_id_\(.testID)>"),
+        status: (if (.skipped == true) then "skipped" else .result end)
+      })
+    | map(select(.name | startswith("loading ") | not))
+    | .[] | tojson
+  ' "$json_out" >> "$RUN_LOG"
 
   rm -f "$json_out"
 }
@@ -125,12 +129,21 @@ for i in $(seq 1 "$RUNS"); do
   echo "[$i/$RUNS] DONE"
 done
 
-# 集計: 各テストごとの pass / fail カウント
+# 集計: 各テストごとの pass / fail / skipped カウント。
+# RUN_LOG は `{"run":N,"name":"...","status":"success|failure|error|skipped"}` の NDJSON。
+# jq の出力が空でないこと (= 1 run 以上記録されている) を事前に確認する。
+if [[ ! -s "$RUN_LOG" ]]; then
+  echo "ERROR: $RUN_LOG が空。flutter test --reporter=json の出力を NDJSON に変換できなかった可能性。" >&2
+  exit 3
+fi
+
 TMP=$(mktemp)
+# `fromjson` 時点で壊れた行があれば jq が non-zero で exit する。silent drop させない。
 jq -r '. | fromjson | "\(.name)\t\(.status)"' "$RUN_LOG" > "$TMP"
 
 declare -A PASS_COUNT
 declare -A FAIL_COUNT
+declare -A SKIP_COUNT
 declare -A SEEN
 
 while IFS=$'\t' read -r name status; do
@@ -138,6 +151,11 @@ while IFS=$'\t' read -r name status; do
   case "$status" in
     success) PASS_COUNT["$name"]=$((${PASS_COUNT["$name"]:-0} + 1)) ;;
     failure|error) FAIL_COUNT["$name"]=$((${FAIL_COUNT["$name"]:-0} + 1)) ;;
+    skipped) SKIP_COUNT["$name"]=$((${SKIP_COUNT["$name"]:-0} + 1)) ;;
+    *)
+      # 未知 status は警告を stderr に出しつつ処理を継続する。
+      echo "WARN: unknown status '$status' for test '$name'" >&2
+      ;;
   esac
 done < "$TMP"
 rm -f "$TMP"
@@ -150,44 +168,65 @@ rm -f "$TMP"
   echo "## 判定基準"
   echo ""
   echo "- **flaky**: 同一テストが $RUNS 回中 **1 回以上 PASS** し、かつ **1 回以上 FAIL** した"
-  echo "- **always fail**: $RUNS 回全てで FAIL (バグなので flaky 扱いしない)"
-  echo "- **stable**: $RUNS 回全て PASS"
+  echo "- **always fail**: 1 回以上 FAIL、PASS は 0 回 (バグなので flaky 扱いしない)"
+  echo "- **stable**: 1 回以上 PASS、FAIL は 0 回"
+  echo "- **skipped** は判定対象外 (参考値として Skipped 列に表示)"
   echo ""
   echo "## Flaky 一覧"
   echo ""
-  echo "| Test | Pass | Fail |"
-  echo "|---|---:|---:|"
+  echo "| Test | Pass | Fail | Skipped |"
+  echo "|---|---:|---:|---:|"
 
   found=0
   for name in "${!SEEN[@]}"; do
     p=${PASS_COUNT["$name"]:-0}
     f=${FAIL_COUNT["$name"]:-0}
+    s=${SKIP_COUNT["$name"]:-0}
     if [[ "$p" -gt 0 && "$f" -gt 0 ]]; then
-      echo "| $name | $p | $f |"
+      echo "| $name | $p | $f | $s |"
       found=1
     fi
   done
   if [[ "$found" -eq 0 ]]; then
-    echo "| (flaky なし) | — | — |"
+    echo "| (flaky なし) | — | — | — |"
   fi
 
   echo ""
   echo "## 常に失敗"
   echo ""
-  echo "| Test | Fail |"
-  echo "|---|---:|"
+  echo "| Test | Fail | Skipped |"
+  echo "|---|---:|---:|"
   any_fail=0
   for name in "${!SEEN[@]}"; do
     p=${PASS_COUNT["$name"]:-0}
     f=${FAIL_COUNT["$name"]:-0}
+    s=${SKIP_COUNT["$name"]:-0}
     if [[ "$p" -eq 0 && "$f" -gt 0 ]]; then
-      echo "| $name | $f |"
+      echo "| $name | $f | $s |"
       any_fail=1
     fi
   done
   if [[ "$any_fail" -eq 0 ]]; then
-    echo "| (常に失敗するテストなし) | — |"
+    echo "| (常に失敗するテストなし) | — | — |"
   fi
+
+  echo ""
+  echo "## 集計サマリ"
+  echo ""
+  total_tests=${#SEEN[@]}
+  total_pass=0
+  total_fail=0
+  total_skip=0
+  for name in "${!SEEN[@]}"; do
+    total_pass=$((total_pass + ${PASS_COUNT["$name"]:-0}))
+    total_fail=$((total_fail + ${FAIL_COUNT["$name"]:-0}))
+    total_skip=$((total_skip + ${SKIP_COUNT["$name"]:-0}))
+  done
+  echo "- Unique tests observed   : $total_tests"
+  echo "- Total pass records      : $total_pass"
+  echo "- Total fail records      : $total_fail"
+  echo "- Total skipped records   : $total_skip"
+  echo "- Runs requested          : $RUNS"
 } > "$REPORT"
 
 echo ""
