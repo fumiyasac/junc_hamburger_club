@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/app_keys.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/news.dart';
 import '../../../viewmodels/home_viewmodel.dart';
@@ -103,6 +104,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       (context, i) {
                         final burger = state.popularBurgers[i];
                         return BurgerCard(
+                          key: AppKeys.burgerCard(burger.id),
                           burger: burger,
                           onTap: () => context.push('/burger/${burger.id}'),
                         );

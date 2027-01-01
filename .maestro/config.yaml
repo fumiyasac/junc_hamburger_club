@@ -1,5 +1,16 @@
 # Maestro の全フロー共通設定。
 # 各フローの先頭 `appId` と合わせて使う。
+#
+# Phase 10 で tags を導入 (非破壊 / 既存 flow は維持):
+#   - smoke       : Level-3 regression の Smoke 枠 (= happy_path のみ)
+#   - critical    : PR 必須チェック候補 (現状は schedule / workflow_dispatch のみ)
+#   - broken      : 現行実装と乖離している flow (active_order_banner のみ、
+#                   代替は integration_test IT-004)
+#
+# 想定呼び出し:
+#   maestro test --include-tags=smoke .maestro/flows      # 1 本 (happy_path)
+#   maestro test --exclude-tags=broken .maestro/flows     # 15 本 (broken 除く)
+#   maestro test .maestro                                 # 現行全 16 本 (executionOrder 強制)
 appId: com.junc.juncHamburgerClub
 ---
 # この executionOrder は `maestro test .maestro/flows` と指定したときの実行順。

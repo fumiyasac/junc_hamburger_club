@@ -1,5 +1,10 @@
 name: mobile
 
+# Level-1: Fast Feedback
+#   - 目的: PR 必須チェック (Unit / Widget / analyze / coverage)
+#   - 目標時間: 5 分以内 (`docs/testing/ci_architecture.md` §2)
+#   - 実測値 (本 PoC 時点): 未計測。GH Actions UI のステップ duration を参照
+#     しつつ、$GITHUB_STEP_SUMMARY に本ワークフロー内で集計を出力する
 on:
   push:
     branches: [main]
@@ -18,29 +23,58 @@ concurrency:
 jobs:
   analyze-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: junc_hamburger_club_mobile
     steps:
       - uses: actions/checkout@v7
 
+      # Phase 11: ステップ別の経過時間を $GITHUB_STEP_SUMMARY に流す。
+      # GH Actions UI でも各 step の duration は見えるが、CI 比較表 (改善前後)
+      # を残すには summary に自分でサマリ行を書く方が追跡しやすい。
+      - name: Start timer
+        id: t0
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Flutter
+        id: setup_flutter
         uses: subosito/flutter-action@v2
         with:
+          # Phase 11: `stable` 無条件 pin を外し、.fvmrc と揃った 3.50.0 に固定する。
+          # (バージョン drift を避け、ローカルと CI の挙動一致を優先)
+          flutter-version: '3.50.0'
           channel: stable
           cache: true
 
+      - name: Timestamp after setup
+        id: t_setup
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: flutter pub get
+        id: pubget
         run: flutter pub get
 
+      - name: Timestamp after pub get
+        id: t_pub
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: flutter analyze
+        id: analyze
         run: flutter analyze
 
+      - name: Timestamp after analyze
+        id: t_analyze
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: flutter test (with coverage)
+        id: test
         # しきい値は設けず、lcov.info を artifact に残して PR 上で数値だけ確認する目的。
-        # カバレッジは `lcov --summary coverage/lcov.info` で表示される数値を参考に、
-        # 低い場合は flutter-reviewer に「テストの有無 + 4 状態網羅」で指摘してもらう。
         run: flutter test --coverage
+
+      - name: Timestamp after test
+        id: t_test
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
 
       - name: Coverage summary
         if: always()
@@ -49,6 +83,30 @@ jobs:
             sudo apt-get install -y lcov > /dev/null 2>&1 || true
             lcov --summary coverage/lcov.info || cat coverage/lcov.info | head -5
           fi
+
+      # Phase 11: 実測値を summary に書き出す。
+      # 各値は同じ job 内の step 間で経過秒を計算したもの。
+      - name: Write timing summary
+        if: always()
+        run: |
+          T0=${{ steps.t0.outputs.ts }}
+          T1=${{ steps.t_setup.outputs.ts }}
+          T2=${{ steps.t_pub.outputs.ts }}
+          T3=${{ steps.t_analyze.outputs.ts }}
+          T4=${{ steps.t_test.outputs.ts }}
+          {
+            echo "## Level-1 timing (seconds)"
+            echo ""
+            echo "| Step | Duration |"
+            echo "|---|---:|"
+            echo "| Flutter setup (incl. SDK cache lookup) | $((T1 - T0)) |"
+            echo "| flutter pub get | $((T2 - T1)) |"
+            echo "| flutter analyze | $((T3 - T2)) |"
+            echo "| flutter test (coverage) | $((T4 - T3)) |"
+            echo "| **Total measured** | $((T4 - T0)) |"
+            echo ""
+            echo "Target (docs/testing/ci_architecture.md §2): **< 300s**"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload coverage
         if: always()

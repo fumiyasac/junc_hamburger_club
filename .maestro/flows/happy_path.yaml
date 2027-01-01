@@ -7,6 +7,12 @@
 #       完全にリセットされる (launchApp with clearState)。
 appId: com.junc.juncHamburgerClub
 name: happy_path
+# Phase 10 で付与。`maestro test --include-tags=smoke` で Level-3 Regression
+# の Smoke 枠として呼び出す。`critical` は PR Must-Pass 候補を示す (運用上は
+# nightly / workflow_dispatch のみで、PR 必須チェックには含めない方針)。
+tags:
+  - smoke
+  - critical
 ---
 - launchApp:
     clearState: true

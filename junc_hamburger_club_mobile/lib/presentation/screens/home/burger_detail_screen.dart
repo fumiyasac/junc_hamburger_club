@@ -3,6 +3,7 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
+import '../../../core/constants/app_keys.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/burger.dart';
 import '../../../data/models/burger_option.dart';
@@ -619,6 +620,7 @@ class _BottomBar extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton(
+                key: AppKeys.burgerDetailAddToCartButton,
                 onPressed: isEnabled ? onAddToCart : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor:

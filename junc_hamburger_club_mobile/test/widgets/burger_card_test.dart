@@ -55,8 +55,22 @@ void main() {
     await pumpCard(tester, burger: burger);
     expect(find.text('テストバーガー'), findsOneWidget);
     expect(find.textContaining('680'), findsOneWidget);
-    // 人気バッジのラベル (実装依存)。少なくとも isPopular で何か追加表示が
-    // あることをカウントで確認するのは実装過剰なので、名前と価格に絞る。
+    // 人気バッジ (isPopular=true のときだけ出る "人気" ラベル) を確実に
+    // assert する。Maestro `popular_badge.yaml` 代替。
+    expect(find.text('人気'), findsOneWidget);
+  });
+
+  testWidgets('isPopular=false のときは人気バッジが出ない', (tester) async {
+    const notPopular = Burger(
+      id: '3',
+      categoryId: '1',
+      name: 'ふつうのバーガー',
+      description: '',
+      price: 500,
+      isPopular: false,
+    );
+    await pumpCard(tester, burger: notPopular);
+    expect(find.text('人気'), findsNothing);
   });
 
   testWidgets('空状態: 名前が空文字でもクラッシュしない (lint 的な回帰防止)', (tester) async {

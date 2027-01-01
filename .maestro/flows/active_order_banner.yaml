@@ -4,6 +4,17 @@
 #   - バナーをタップすると注文状況画面 (/order-status/:id) に遷移する
 appId: com.junc.juncHamburgerClub
 name: active_order_banner
+# Phase 10 note:
+#   このフローが期待する "オーダー中" インラインバナーは
+#   lib/presentation/screens/home/home_screen.dart の冒頭コメントで
+#   撤去済みと明示されており、現行コードに該当文言が存在しない。
+#   `broken` タグを付与して Level-3 の includeTags=smoke から除外し、
+#   `--exclude-tags=broken` で全体実行時にも落とせるようにする。
+#   退役 (`_disabled/` 送り or 削除) は別 PR で実施予定
+#   (docs/testing/migration_report.md §未解決課題 を参照)。
+#   代替検証: integration_test IT-004 (OrderCompleteScreen → /order-status)。
+tags:
+  - broken
 ---
 - launchApp:
     clearState: true

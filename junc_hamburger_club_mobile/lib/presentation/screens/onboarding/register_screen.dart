@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/app_keys.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/providers.dart';
 import '../../../viewmodels/auth_viewmodel.dart';
@@ -260,6 +261,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         : 'login_submit_button',
                     button: true,
                     child: ElevatedButton(
+                      key: AppKeys.authSubmitButton,
                       onPressed: _isLoading ? null : _submit,
                       child: _isLoading
                           ? const SizedBox(
@@ -293,6 +295,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                 Center(
                   child: TextButton(
+                    key: AppKeys.authModeToggleButton,
                     onPressed: _toggleMode,
                     child: RichText(
                       text: TextSpan(
