@@ -9,7 +9,6 @@ import 'core/router/app_router.dart';
 import 'data/models/user.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/theme_mode_viewmodel.dart';
-import 'providers/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,9 +31,12 @@ Future<void> main() async {
 
   runApp(
     ProviderScope(
-      overrides: [
-        userRepositoryProvider,
-      ],
+      // 以前ここに `overrides: [userRepositoryProvider,]` があったが、これは
+      // override ではなく Provider インスタンスを列挙しているだけの no-op
+      // (overrides は `Override` 型を要求、`overrideWithValue` 等で生成する)。
+      // 本番では override を行わないため空リストを渡す。
+      // テスト側の override は `integration_test/helpers/test_app.dart` で
+      // 専用の `createTestApp(env)` を通して行う。
       child: _App(initialUser: storedUser),
     ),
   );

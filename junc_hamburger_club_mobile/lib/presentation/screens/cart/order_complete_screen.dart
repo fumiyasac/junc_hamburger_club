@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/app_keys.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../viewmodels/order_viewmodel.dart';
 
@@ -18,6 +19,7 @@ class OrderCompleteScreen extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
+      key: AppKeys.orderCompleteScreen,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -144,6 +146,7 @@ class OrderCompleteScreen extends ConsumerWidget {
                     width: double.infinity,
                     height: 54,
                     child: ElevatedButton.icon(
+                      key: AppKeys.orderCompleteCheckStatusButton,
                       // push で遷移すると注文状況の AppBar 戻るボタンで
                       // この注文完了画面に戻れる (他経路 mypage / main_shell も
                       // push で統一されている)。.go だとスタックが置き換えに
@@ -158,6 +161,7 @@ class OrderCompleteScreen extends ConsumerWidget {
                     width: double.infinity,
                     height: 54,
                     child: OutlinedButton.icon(
+                      key: AppKeys.orderCompleteBackHomeButton,
                       onPressed: () => context.go('/home'),
                       icon: const Icon(Icons.home_rounded),
                       label: const Text('ホームに戻る'),

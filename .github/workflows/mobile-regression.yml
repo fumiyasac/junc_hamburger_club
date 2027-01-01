@@ -1,0 +1,247 @@
+name: mobile-regression
+
+# Level-3: Nightly Regression
+#   - 目的: integration_test (smoke + regression) + Maestro smoke を Android /
+#          iOS 双方で実行し、プラットフォーム固有の退行を検知する
+#   - 目標時間: 30 分以内 (docs/testing/ci_architecture.md §4)
+#   - Trigger: 日次 schedule + workflow_dispatch のみ
+#   - **PR 必須チェックには含めない** (nightly / on-demand のみ)
+#   - 実測値: 未計測。初期 run の GH UI duration と $GITHUB_STEP_SUMMARY を参照
+#
+# **本 workflow は PR #187 (feature/ci-maestro-workflow) の後継**:
+#   iOS Simulator + Maestro の実行は PR #187 の maestro.yml が提供していた機能。
+#   Phase 11 では "Maestro 単発 workflow" を廃止し、integration_test (Android+iOS)
+#   と Maestro (iOS Smoke のみ) をまとめて Regression として扱う。
+#   詳細は `docs/testing/pr_187_disposition.md` 参照。
+on:
+  schedule:
+    # Nightly JST 深夜 03:00 (UTC 18:00 前日) に走らせる。業務時間帯を避ける。
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+    inputs:
+      run_full_maestro:
+        description: 'Maestro を smoke tag のみでなく全 flow 実行する (broken タグは除外)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: mobile-regression-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-regression:
+    name: Android integration regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: junc_hamburger_club_mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start timer
+        id: t0
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('junc_hamburger_club_mobile/android/**/*.gradle*', 'junc_hamburger_club_mobile/android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: AVD snapshot cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api-34-x86_64
+
+      - name: Run smoke + regression (Android)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          working-directory: junc_hamburger_club_mobile
+          # Phase 8 で smoke / regression を 2 ファイルに分けているため、
+          # 両方を同じ AVD セッション内で実行して AVD cold boot のコストを 1 回に抑える。
+          script: |
+            adb wait-for-device
+            flutter test integration_test/smoke_test.dart --reporter=expanded
+            flutter test integration_test/regression_test.dart --reporter=expanded
+
+      - name: Timing summary (Android)
+        if: always()
+        run: |
+          T0=${{ steps.t0.outputs.ts }}
+          NOW=$(date +%s)
+          {
+            echo "## Android regression timing"
+            echo ""
+            echo "| Phase | Duration (s) |"
+            echo "|---|---:|"
+            echo "| Total (checkout → test complete) | $((NOW - T0)) |"
+            echo ""
+            echo "Target: **< 1200s (20 min)** / Level-3 全体の target: < 1800s"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ios-regression:
+    name: iOS integration + Maestro smoke
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: junc_hamburger_club_mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start timer
+        id: t0
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: CocoaPods cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            junc_hamburger_club_mobile/ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('junc_hamburger_club_mobile/ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      # iOS Simulator UDID を動的に選択。
+      # ハードウェアキーボードを事前に無効化しておく (Maestro 既知の落とし穴、
+      # PR #187 のコメントから引用)。
+      - name: Boot iOS simulator
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[].value[] | select(.name | startswith("iPhone "))] | .[0].udid')
+          if [[ -z "$UDID" || "$UDID" == "null" ]]; then
+            echo "No iPhone simulator available" >&2
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Booting UDID: $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Timestamp after sim boot
+        id: t_sim
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Run integration smoke + regression (iOS)
+        working-directory: junc_hamburger_club_mobile
+        run: |
+          flutter test integration_test/smoke_test.dart -d "$SIM_UDID" --reporter=expanded
+          flutter test integration_test/regression_test.dart -d "$SIM_UDID" --reporter=expanded
+
+      - name: Timestamp after integration
+        id: t_integration
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Build Flutter app for iOS simulator (for Maestro)
+        working-directory: junc_hamburger_club_mobile
+        # Maestro は実インストール済みアプリに対して Semantics tree 経由で操作する。
+        # USE_MOCK=true でバックエンド依存を外す (PR #187 と同じ方針)。
+        run: flutter build ios --simulator --debug --dart-define=USE_MOCK=true
+
+      - name: Install app to simulator
+        working-directory: junc_hamburger_club_mobile
+        run: xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
+
+      - name: Install Maestro CLI
+        # Phase 11: バージョンを固定する (PR #187 は `latest` で drift リスクあり)。
+        # MAESTRO_VERSION は適宜更新する — 固定値にすることで CI 再現性を優先。
+        env:
+          MAESTRO_VERSION: '1.40.3'
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Maestro smoke (tags=smoke)
+        if: ${{ github.event.inputs.run_full_maestro != 'true' }}
+        working-directory: ${{ github.workspace }}
+        # Phase 10 で happy_path にのみ付与した `smoke` tag を使う。
+        # 1 flow のみの実行で分単位の実行時間になる想定。
+        run: maestro test --include-tags=smoke .maestro/flows
+
+      - name: Run Maestro full (except broken)
+        if: ${{ github.event.inputs.run_full_maestro == 'true' }}
+        working-directory: ${{ github.workspace }}
+        # workflow_dispatch で明示的にフル実行を選んだ場合のみ。
+        # active_order_banner (broken タグ付) は除外する。
+        run: maestro test --exclude-tags=broken .maestro/flows
+
+      - name: Timing summary (iOS)
+        if: always()
+        run: |
+          T0=${{ steps.t0.outputs.ts }}
+          TS=${{ steps.t_sim.outputs.ts }}
+          TI=${{ steps.t_integration.outputs.ts }}
+          NOW=$(date +%s)
+          {
+            echo "## iOS regression timing"
+            echo ""
+            echo "| Phase | Duration (s) |"
+            echo "|---|---:|"
+            echo "| Setup (checkout / Flutter / pub / pods cache) | $((TS - T0)) |"
+            echo "| integration_test (smoke + regression) | $((TI - TS)) |"
+            echo "| build + install + Maestro | $((NOW - TI)) |"
+            echo "| **Total** | $((NOW - T0)) |"
+            echo ""
+            echo "Target: **< 1800s (30 min)**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Maestro artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-artifacts
+          path: ~/.maestro/tests/**
+          retention-days: 7
+          if-no-files-found: ignore
