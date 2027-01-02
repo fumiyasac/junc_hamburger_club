@@ -58,7 +58,7 @@ jobs:
           java-version: '17'
 
       - name: Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
@@ -85,7 +85,7 @@ jobs:
       # Phase 11: AVD snapshot cache で 2 回目以降の boot を高速化する。
       # Flutter 3.50 / Android 34 / x86_64 の組み合わせ。
       - name: AVD snapshot cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: avd-cache
         with:
           path: |
