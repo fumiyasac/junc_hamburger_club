@@ -92,7 +92,11 @@ UNIT=$(echo "$LAST_RES" | jq -r '.data.unitPrice // empty')
 assert_ok "add to cart" '[[ "$OK" == "true" && -n "$UNIT" ]]' "unitPrice=$UNIT"
 
 # ─── 7. pickup slots ─────────────────────────────────────────
-TODAY=$(date +%Y-%m-%d)
+# backend は JST で動作する (user-api の mysql2 pool / admin-api DSN いずれも
+# +09:00 固定)。runner が UTC の CI で `date +%Y-%m-%d` を使うと、UTC 深夜帯
+# (JST 09:00 前) に「JST では昨日」の日付が得られて、pickup-slots 取得が
+# `closedReason: past` で空になる。TZ を明示して JST 日付を取る。
+TODAY=$(TZ=Asia/Tokyo date +%Y-%m-%d)
 LAST_RES=$(curl -s "$USER_API/pickup-slots?date=$TODAY" -H "Authorization: Bearer $AT")
 SLOT=$(echo "$LAST_RES" | jq -r '.data.slots[]? | select(.available == true) | .startAt' | head -1)
 SCOUNT=$(echo "$LAST_RES" | jq -r '[.data.slots[]? | select(.available == true)] | length')

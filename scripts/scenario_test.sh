@@ -61,7 +61,11 @@ _create_order() {
     -d "{\"pickupAt\":\"$slot\"}")
   echo "$LAST_RES" | jq -r '.data.id // empty'
 }
-TODAY=$(date +%Y-%m-%d)
+# backend は JST 固定 (user-api mysql2 pool / admin-api DSN いずれも +09:00)。
+# CI runner の UTC `date +%Y-%m-%d` だと、JST 未明 (UTC 16:xx〜23:xx 帯) に
+# 「JST では翌日」の日付を問うことになり、pickup-slots が `closedReason: past`
+# で空扱いになる。TZ 明示で JST 日付を取る (scripts/smoke.sh も同様)。
+TODAY=$(TZ=Asia/Tokyo date +%Y-%m-%d)
 SLOTS=$(curl -s "$USER_API/pickup-slots?date=$TODAY" -H "Authorization: Bearer $AT")
 SLOT=$(echo "$SLOTS" | jq -r '.data.slots[]? | select(.available==true) | .startAt' | head -1)
 [[ -n "$SLOT" ]] || { echo "available slot なし" >&2; exit 1; }
